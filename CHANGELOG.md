@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Carried-route teaching now uses its NumPy calculation when a CPU brain requests
+  `learning_compiled_moment=True` and the optional compiled kernels are unavailable.
+  The same lessons, including those with open motor slots, can continue in a NumPy-only install.
+
 ## 0.104.2 - 2026-11-27
 
 ### Fixed
