@@ -169,6 +169,27 @@ def test_the_other_lesson_paths_take_open_slots() -> None:
     assert report["accepted"] == 1.0 and learned.nudged is not None
 
 
+def test_open_lessons_train_carried_routes_when_compiled_passes_are_unavailable(monkeypatch):
+    from cadence import _moment
+
+    monkeypatch.setattr(_moment, "available", lambda: False)
+    monkeypatch.setattr(_moment, "route_contrast", lambda *args: pytest.fail("unavailable compiled route"))
+    ordinary, x, labels = slotted(recall=True, learning_surprise=False)
+    requested = copy.deepcopy(ordinary)
+    requested.retune(learning_compiled_moment=True)
+    labels[::2, 1] = OPEN
+    labels[1::2, 0] = OPEN
+    before = ordinary.carried_gains.copy()
+    for brain in (ordinary, requested):
+        brain.act(x[::-1].copy(), greedy=True)
+        report = brain.lesson(x, labels)
+        assert report["accepted_presentations"] == len(x)
+    assert ordinary.carried_gains != before
+    assert requested.carried_gains == pytest.approx(ordinary.carried_gains, abs=1e-12, rel=0)
+    np.testing.assert_allclose(parameters(requested), parameters(ordinary), atol=1e-12, rtol=0)
+    np.testing.assert_array_equal(requested.act(x, greedy=True), ordinary.act(x, greedy=True))
+
+
 def test_open_slots_are_refused_where_a_memory_keeps_every_slot() -> None:
     tokens = cd.Brain.compose(
         10, sum(SLOTS), modules=(16,), seed=5, slots=SLOTS,
