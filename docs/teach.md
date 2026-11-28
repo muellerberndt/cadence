@@ -154,8 +154,24 @@ assert speaker.last_learning["demonstrations"] == 4.0
   the brain. No synapse learns an answer for it from that row.
 - **Every row labels a slot.** A row with every slot open is refused, as is `-1` in a brain of
   one slot. `accuracy`, `fit` and the batched lives take labels for every slot.
-- A brain with `recall_tokens` or `memory_choice=True` refuses open slots: both keep every slot
-  of a shown action.
+- `recall_tokens` judges every output slot and requires a complete label. With
+  `memory_choice=True`, an episodic demonstration records a complete shown action. Use
+  `lesson(..., record_demo=False)` when the teacher knows only some slots. The episodic vote
+  still contributes to surprise judgments and subsequent choices. Executed actions continue
+  to write their observed outcomes. Native recall uses its ordinary address lesson.
+
+For a batch with both complete and partial actions, pass one boolean per stream. Here the
+second row records the complete action. The first row teaches only the first motor slot.
+
+```python
+from cadence import Brain
+import numpy as np
+
+student = Brain.compose(4, 6, slots=(2, 2, 2), modules=(8,), seed=4,
+                        learned_code=4, recall_heads=2, memory_choice=True)
+shown = np.array([[1, -1, -1], [1, 0, 1]])
+student.lesson(np.eye(4)[:2], shown, record_demo=(shown >= 0).all(axis=1))
+```
 
 A lesson that labels every slot is the lesson above to the bit. The grammar chamber reads a motor
 of a stem and a number that leaves the number of a word without one open

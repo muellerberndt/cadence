@@ -623,6 +623,11 @@ def _matched_slots(answer: Any, labels: Any) -> float:
     return float(np.count_nonzero(given == shown)) if given.shape == shown.shape else 0.0
 
 
+def _demo_options(record_demo: Any) -> dict[str, Any]:
+    """An ordinary lesson calls existing teaching hooks with their original arguments."""
+    return {} if record_demo is True else {"record_demo": record_demo}
+
+
 def _count(name: str, value: Any, low: int = 0) -> int:
     """A Python or NumPy integer of at least ``low``; booleans are refused."""
     if (
@@ -2367,7 +2372,9 @@ def _load_episodes(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any]) 
         or moments.shape != (int(lengths.sum()), width)
         or labels.shape != ((len(lengths),) if slots == 1 else (len(lengths), slots))
         or labels.dtype.kind not in "iu"
-        or (labels < 0).any()
+        or (labels < (-1 if slots > 1 else 0)).any()
+        or (slots > 1 and (labels == -1).all(axis=1).any())
+        or (brain.recall is not None and brain.recall.tokens is not None and (labels < 0).any())
         or (labels >= learner.slot_sizes).any()
         or not np.isfinite(heard).all()
         or not np.isfinite(moments).all()
@@ -6122,6 +6129,7 @@ class Brain:
         *,
         targets: Any = None,
         weights: Any = None,
+        record_demo: Any = True,
     ) -> dict[str, float]:
         """Teach the labels of the present observations without acting on them.
 
@@ -6150,9 +6158,13 @@ class Brain:
         With several motor slots a label of -1 (``cadence.learning.OPEN``) leaves that slot
         open at that row: the lesson neither judges the slot nor pulls it (its target in the
         nudged phases is what the slot says in the lesson's own free phase), so a row that has
-        no answer for a slot teaches the slot nothing. A row labels at least one slot; a brain
-        with ``recall_tokens`` or an episodic memory, which keep every slot of a shown action,
-        refuses open slots.
+        no answer for a slot teaches the slot nothing. A row labels at least one slot.
+        ``recall_tokens`` requires every slot's label. With ``memory_choice=True``, every row
+        offered to the episodic demonstration store also requires a complete action.
+        ``record_demo=False`` excludes this lesson from that store. A boolean per row selects
+        which complete actions may be recorded. The cortex and the recall heads still receive
+        the lesson, and the episodic vote still participates in its surprise judgment and in
+        subsequent choices. Outcomes of issued actions follow their ordinary reward path.
 
         ``targets``, in place of ``labels``, teaches a distribution over the actions per row,
         ``(rows, actions)`` (with several motor slots each slot's columns side by side, each
@@ -6169,7 +6181,14 @@ class Brain:
         refuses weights other than one.
         """
         x = self._observations(observations)
-        labels, targets, weights = self._lesson_arguments(x, labels, targets, weights)
+        if isinstance(record_demo, (bool, np.bool_)):
+            record_demo = bool(record_demo)
+        else:
+            record_demo = np.asarray(record_demo)
+            if record_demo.shape != (len(x),) or record_demo.dtype != np.bool_:
+                raise ValueError("record_demo must be a boolean or one boolean per observation")
+        recording = _demo_options(record_demo)
+        labels, targets, weights = self._lesson_arguments(x, labels, targets, weights, **recording)
         current = self.basal_ganglia.state
         if current is not None and _batch_of(current) != len(x):
             raise ValueError("lesson batch must match the live streams; reset for new streams")
@@ -6194,7 +6213,7 @@ class Brain:
                 stacklevel=3,  # the caller, past the operation wrapper
             )
         self.last_learning = {}
-        return self._given_lesson(x, labels, targets, weights)
+        return self._given_lesson(x, labels, targets, weights, **recording)
 
     def _live_lesson(self, x: np.ndarray, lesson: Any) -> tuple[np.ndarray, Any]:
         """``live``'s ``lesson=(targets, weights)``, validated as ``lesson`` takes them: the
@@ -6211,11 +6230,12 @@ class Brain:
 
     def _given_lesson(
         self, x: np.ndarray, labels: np.ndarray | None, targets: np.ndarray | None,
-        weights: np.ndarray | None,
+        weights: np.ndarray | None, *, record_demo: Any = True,
     ) -> dict[str, float]:
         """A lesson of validated arguments at the moment ``x``, the fields learning from its
         frames: ``lesson``'s, and ``live``'s with ``lesson=``."""
-        report = dict(self._lesson(x, labels, targets=targets, weights=weights))
+        report = dict(self._lesson(x, labels, targets=targets, weights=weights,
+                                   **_demo_options(record_demo)))
         if self.fields is not None:  # a row of weight zero supplies no training frame
             frames = x[:, : self.fields.inputs]
             if weights is not None:
@@ -6225,7 +6245,7 @@ class Brain:
         return report
 
     def _lesson_arguments(
-        self, x: np.ndarray, labels: Any, targets: Any, weights: Any
+        self, x: np.ndarray, labels: Any, targets: Any, weights: Any, *, record_demo: Any = True
     ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
         """A lesson's labels or targets and its weights for the moment ``x``, validated as
         ``lesson`` takes them, refused before anything changes; a weight of one everywhere is
@@ -6237,7 +6257,7 @@ class Brain:
             labels = self.learner._labels(np.asarray(labels), open=True)
             if len(labels) != len(x):
                 raise ValueError("labels must match the observation batch")
-            self._open_labels(labels)
+            self._open_labels(labels, **_demo_options(record_demo))
         else:
             targets = np.asarray(targets, dtype=float)
             self.learner.soft_targets(targets)  # refused before anything changes
@@ -6275,20 +6295,23 @@ class Brain:
         *,
         targets: np.ndarray | None = None,
         weights: np.ndarray | None = None,
+        record_demo: Any = True,
     ) -> dict[str, float]:
         """The lesson of validated observations and labels (or targets, and weights);
         ``last_learning`` takes its report with the ``demonstration_`` prefix."""
         if self.learned_code is None:  # ``_code_attempt`` without a code: the moment alone
             moment = self._coded_moment
             try:
-                return self._teach(x, labels, targets=targets, weights=weights)
+                return self._teach(x, labels, targets=targets, weights=weights,
+                                   **_demo_options(record_demo))
             except BaseException:
                 self._coded_moment = moment
                 raise
         with self._code_attempt():
-            return self._teach(x, labels, targets=targets, weights=weights)
+            return self._teach(x, labels, targets=targets, weights=weights,
+                               **_demo_options(record_demo))
 
-    def _open_labels(self, labels: np.ndarray) -> bool:
+    def _open_labels(self, labels: np.ndarray, *, record_demo: Any = True) -> bool:
         """Whether a lesson's labels leave a motor slot open (a label of -1, with several
         slots): refused, before anything changes, where a memory keeps or judges every slot of
         a shown action (``recall_tokens``, the episodic records' demonstrations)."""
@@ -6300,7 +6323,8 @@ class Brain:
                 "of a brain with declared tokens"
             )
         episodic = self._episodic
-        if episodic is not None and episodic.demonstrations:
+        if (episodic is not None and episodic.demonstrations
+                and np.any(record_demo & np.any(labels < 0, axis=1))):
             raise ValueError(
                 "the episodic records keep a shown action's every slot; label every slot of a "
                 "brain with an episodic memory"
@@ -6328,6 +6352,7 @@ class Brain:
         replayed: bool = False,
         targets: np.ndarray | None = None,
         weights: np.ndarray | None = None,
+        record_demo: Any = True,
     ) -> dict[str, float]:
         """The provisional code phase and the local demonstration consuming it. A ``replayed``
         lesson (``learning_rehearsal``) teaches the cortex and the recall read as any lesson
@@ -6458,6 +6483,8 @@ class Brain:
         if weights is not None:  # a row of weight zero shows nothing
             shown = shown & (np.asarray(weights) > 0)
         episodic = self._episodic
+        if episodic is not None and record_demo is not True:
+            shown = shown & record_demo
         if (
             episodic is not None and episodic.demonstrations and shown.any() and not replayed
             and labels is not None
