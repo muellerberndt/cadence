@@ -1610,7 +1610,8 @@ impl Brain {
 
     /// `_teach(x, None, targets=, weights=)`: the moment's drive as an act reads it, the
     /// learner's step from the stream's activity, then the recall memory's and the carried
-    /// gains' lessons on its phases.
+    /// gains' lessons on its phases. A lesson whose row weighs zero reads the moment's drive
+    /// and teaches nothing: no phase runs, and no memory takes a lesson from it.
     fn teach(&mut self, x: &[f64], target: &[f64], weights: Option<&[f64]>) -> Result<(), Error> {
         self.prepare(x)?;
         let drive = self.moment_drive(x)?;
@@ -1619,6 +1620,12 @@ impl Brain {
             let learner = self.learner.as_mut().ok_or_else(|| fault("no learner"))?;
             let graph = self.brain.as_mut().ok_or_else(|| fault("no graph"))?;
             learner.lesson(graph, &graph_rows(&drive), warm.as_ref(), target, weights)?
+        };
+        let Some(learned) = learned else {
+            // the lesson of no row: the read's and the carried gains' lessons find no phase
+            self.prepared = None;
+            self.basal_ganglia.as_mut().unwrap().drive = None;
+            return Ok(());
         };
         let n = self.graph()?.n();
         let (plus, minus) = (&learned.nudged, &learned.opposite);

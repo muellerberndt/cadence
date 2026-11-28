@@ -48,6 +48,8 @@ def _graph(held: Map) -> dict[str, Any]:
     flat = np.asarray(arrays.pop("flat"), dtype=np.float64)
     if arrays.pop("flat_apical") is not flat or arrays["has_apical"]:
         raise ValueError("the core settles a map's plain graph, with no apical compartment")
+    # a plain graph's one pool fraction (the kernels take one a pool), as the number it is
+    arrays["fraction"] = np.float64(np.asarray(arrays["fraction"], dtype=np.float64).reshape(-1)[0])
     at = np.flatnonzero(flat.view(np.uint64))  # every entry that is not +0.0
     out: dict[str, Any] = {"graph.flat.size": np.int64(flat.size),
                            "graph.flat.at": at.astype(np.int64),

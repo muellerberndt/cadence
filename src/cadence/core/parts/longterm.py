@@ -1,7 +1,9 @@
 """``cadence.longterm.LongTermMemory`` in the core: its settings, its records and their sums.
 
 The core holds a store read whole (no coarse stage), in float64, without a source's signature
-(Wild's stores; the core refuses another)."""
+(Wild's stores; the core refuses another). A write's ``spare`` crosses as slots, its judge
+(``revisable``) as the judge's marks on the held slots (``calling``), and a moment's ``awaited``
+as slots."""
 
 from __future__ import annotations
 
@@ -56,7 +58,11 @@ def restore(store: LongTermMemory, state: dict[str, Any]) -> None:
 
 
 def _write(key: Any, value: Any, recognised: int | None = None, source: Any = None,
-           surprise: float | None = None) -> dict[str, Any]:
+           surprise: float | None = None, spare: Any = None, *,
+           revisable: Any = None) -> dict[str, Any]:
+    """A write's arguments. ``spare`` crosses as the slots it names. ``revisable`` is the
+    caller's judge, which reads the store: it crosses as its marks on the held slots before
+    the write, which ``calling`` names (``revisable``)."""
     out: dict[str, Any] = {"key": np.asarray(key, dtype=np.float64),
                            "value": np.asarray(value, dtype=np.float64)}
     if recognised is not None:
@@ -65,14 +71,35 @@ def _write(key: Any, value: Any, recognised: int | None = None, source: Any = No
         out["source"] = np.asarray(source, dtype=np.float64)
     if surprise is not None:
         out["surprise"] = np.float64(surprise)
+    if spare is not None:
+        out["spare"] = np.asarray(spare, dtype=np.int64).reshape(-1)
     return out
+
+
+def _moment(awaited: Any = None) -> dict[str, Any]:
+    if awaited is None:
+        return {}
+    return {"awaited": np.asarray(awaited, dtype=np.int64).reshape(-1)}
 
 
 def _written(value: tuple[int, bool]) -> dict[str, Any]:
     return {"slot": np.int64(value[0]), "revised": np.bool_(value[1])}
 
 
+def calling(store: LongTermMemory, method: str, args: tuple[Any, ...], kwargs: dict[str, Any]
+            ) -> tuple[tuple[Any, ...], dict[str, Any], Any]:
+    """A call's arguments as the Python takes them, and what the core reads besides: of a
+    write with a judge (``revisable``, which reads the store's values), the judge's mark on
+    every held slot, read before the write."""
+    named: dict[str, Any] = {}
+    judge = kwargs.get("revisable") if method == "write" else None
+    if judge is not None:
+        marks = np.asarray(judge(np.arange(store.count)), dtype=bool) if store.count else ()
+        named["revisable"] = np.array(marks, dtype=bool).reshape(store.count)
+    return args, kwargs, lambda: named
+
+
 METHODS = {
     "write": (_write, _written),
-    "moment": (lambda: {}, lambda value: {}),
+    "moment": (_moment, lambda value: {}),
 }

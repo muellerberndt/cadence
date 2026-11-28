@@ -35,6 +35,7 @@ from . import _moment
 from ._configuration import real
 from .brain import _MLX_MAP_ENTRIES, BrainState, _MlxMatrix, _resident
 from .brain import Brain as NeuralGraph
+from .brain import _on_host as _phase_on_host
 from .connectome import Connectome
 from .learning import LearnedState
 from .resident import (
@@ -162,9 +163,27 @@ def columns(index: np.ndarray) -> slice | np.ndarray:
     return np.asarray(index, dtype=np.int64)
 
 
-def _left(p: np.ndarray) -> np.ndarray:
-    """The share of each slot a head's attention ``p`` leaves to the heads after it."""
-    return np.clip(1.0 - p, 0.0, 1.0)
+def _unit_key(key: np.ndarray) -> np.ndarray:
+    """Normalize one key per row, leaving silent keys zero without squaring large inputs."""
+    peak = np.max(np.abs(key), axis=-1, keepdims=True)
+    scaled = np.divide(key, peak, out=np.zeros_like(key), where=peak > 0)
+    norm = np.linalg.norm(scaled, axis=-1, keepdims=True)
+    return np.asarray(np.divide(scaled, norm, out=np.zeros_like(key), where=norm > 0))
+
+
+# what rounding leaves of a slot the heads read whole, in shares of the slot: nothing
+_TAKEN = 1e-12
+
+
+def _left(p: np.ndarray, available: np.ndarray | float = 1.0) -> np.ndarray:
+    """The share of each slot left to the heads after this one: what was ``available`` (the
+    whole slot before the first head) less the absolute share ``p`` this head read. After a
+    later head, a share below ``_TAKEN`` is what rounding left of a slot read whole, and counts
+    as nothing: the next head reads none of it and takes no lesson from it."""
+    left = np.clip(available - p, 0.0, 1.0)
+    if isinstance(available, np.ndarray):
+        left[left < _TAKEN] = 0.0
+    return np.asarray(left)
 
 
 def _share(logits: np.ndarray, left: np.ndarray, mass: np.ndarray) -> np.ndarray:
@@ -1017,9 +1036,9 @@ class HeldMessage(Message):
     # -- the memory contract
 
     def branch(self) -> HeldMessage:
-        """A private copy for an imagined branch: its streams its own, its maps shared."""
-        branch = copy(self)
-        branch.trace, branch.told = self.trace.copy(), self.told.copy()
+        """A private copy for an imagined branch: its streams its own (the trace, the tellings,
+        what each role heard and where a boundary held), its maps shared."""
+        branch = cast(HeldMessage, Message.branch(self))
         branch.previous = self.previous.copy()
         branch.last = None
         return branch
@@ -1432,10 +1451,15 @@ class Recall:
     grid: tuple[int, ...] = ()
     # the motor neurons a slot's command covers with ``action``: a brain passes its motor width
     actions: int = 0
+    # the motor slots a lesson's nudge shares ``beta`` among (``Learner.nudge_for``), which the
+    # bound of the gains' step counts (``_gain_rates``): a brain passes its learner's
+    motor_slots: int = 1
     # the read's drive is one more carried route (``Hearing``): ``hearing`` multiplies the amplitude
     # on every port and ``trace`` keeps what the ports held at the latest read, at amplitude one
     drive_gain: bool = False
     hearing: float = 1.0
+    # Unit key geometry leaves every value and successor in the original event coordinates.
+    key_norm: bool = False
     # every map reads the cortex of the moment before at unit norm per stream, the event's
     # energy, so a lesson's step on its columns weighs no more than the step on the event's rows
     cortex_norm: bool = False
@@ -1481,11 +1505,11 @@ class Recall:
         "address_reward", "position_reward", "window", "heads", "position",
         "position_rate", "boundary", "tokens", "action", "anchor",
         "relative", "slope", "when", "gain", "grid", "drive_gain", "cortex_norm",
-        "gain_after", "gain_next", "strength", "again", "kept",
+        "gain_after", "gain_next", "strength", "again", "kept", "key_norm",
     )
     CONSTRUCTION_OPTIONS = ("window", "heads", "position", "tokens", "action", "anchor",
                             "relative", "slope", "when", "gain", "grid", "drive_gain",
-                            "cortex_norm", "gain_after", "gain_next", "strength")
+                            "cortex_norm", "gain_after", "gain_next", "strength", "key_norm")
     # what ``Brain.compose(..., recall=True)`` gives a new brain's memory over the founders above,
     # ordinary settings a caller's value overrides. The founder stays what a saved memory without
     # the setting means, so a saved brain keeps the values it was saved with
@@ -1504,7 +1528,9 @@ class Recall:
     SLOPE = 8.0  # the age at which the slope's lean reaches one unit of the slope
     # the gains' step (``gain``): a row's rate is bounded by this over the energy of its reads, so
     # a row taught alone moves its own drive on a motor neuron by at most this many times the
-    # neuron's movement between the nudged phases
+    # neuron's movement between the nudged phases. A lesson's nudge carries ``beta /
+    # motor_slots`` on each motor slot, which moves that much less, so a lesson's bound is
+    # ``motor_slots`` times this
     GAIN_BOUND = 5.0
     # the strength law's constants: the capacities of moments a depth below ``kept`` is kept
     # over (``LongTermMemory.hold`` is eight of its own), and the newest share of the capacity
@@ -1601,7 +1627,7 @@ class Recall:
             return number
         if name in (
             "next", "boundary", "action", "anchor", "relative", "when", "drive_gain",
-            "cortex_norm", "strength",
+            "cortex_norm", "strength", "key_norm",
         ):
             if not isinstance(value, bool):
                 raise ValueError(f"{name} must be boolean")
@@ -1780,6 +1806,8 @@ class Recall:
         for name in (*self.RUNTIME, *self.CONSTRUCTION, *self.OPTIONS):
             setattr(self, name, self.setting(name, getattr(self, name)))
         self._law(self.strength, self.again, self.kept)
+        if self.key_norm and self.action:
+            raise ValueError("key_norm reads observations and their windows without recall_action")
         for name, given in (("heads", self.heads > 1), ("window", self.window > 1),
                             ("action", self.action), ("when", self.when)):
             if self.strength and given:
@@ -1816,6 +1844,13 @@ class Recall:
         self.actions = int(self.actions)
         if self.action and not self.actions:
             raise ValueError("action needs the motor width a slot's command covers (actions)")
+        if (
+            isinstance(self.motor_slots, (bool, np.bool_))
+            or not isinstance(self.motor_slots, (int, np.integer))
+            or self.motor_slots < 1
+        ):
+            raise ValueError("motor_slots must be a positive integer: the learner's motor slots")
+        self.motor_slots = int(self.motor_slots)
         # the command coordinates of a slot, of its key and of the maps' inputs
         self.command_width = self.actions if self.action else 0
         self.observed: np.ndarray = np.asarray(populations[self.source], dtype=np.int64)
@@ -1852,6 +1887,19 @@ class Recall:
             self._heads.append((recall, following))
         self._head_columns = [(columns(r), columns(n)) for r, n in self._heads]
         self._head_synapses = [(self._synapses(r), self._synapses(n)) for r, n in self._heads]
+        # The address map still takes the previous association as its query context.
+        # Credit, however, returns through the projections the read actually drives.
+        # Keep the standard association-only execution path and its arithmetic intact.
+        pre, post = np.asarray(self.connectome.pre), np.asarray(self.connectome.post)
+        source = np.concatenate([region for pair in self._heads for region in pair])
+        other = np.setdiff1d(post[np.isin(pre, source)], self.association)
+        self._address_receivers = np.concatenate((self.association, other))
+        self._local_address_routes = bool(len(other))
+        self._learning_synapses = (
+            [(self._synapses(r, self._address_receivers),
+              self._synapses(n, self._address_receivers))
+             for r, n in self._heads] if self._local_address_routes else self._head_synapses
+        )
         # with ``when`` every head's when region: its neurons, columns and synapses into the
         # association
         self._whens: list[tuple[np.ndarray, Any, tuple[np.ndarray, np.ndarray, np.ndarray]]] = []
@@ -1908,6 +1956,12 @@ class Recall:
         offset = self.key_width - len(self.observed)
         self._token_values = np.array([offset + t for t, _ in pairs], dtype=np.int64)
         self._token_motors = np.array([j for _, j in pairs], dtype=np.int64)
+        # per value coordinate, the motor neurons that read it as their token, at least one;
+        # None where no coordinate is read by two (``_gain_rates`` counts a shared one for each)
+        readers = np.bincount(self._token_values, minlength=self.value_width)
+        self._token_readers: np.ndarray | None = (
+            np.maximum(readers, 1).astype(float) if readers.max(initial=0) > 1 else None
+        )
         self.last: _Moment | None = None
         self._attended: np.ndarray | None = None  # the attention of the latest read
         # every head's address and attention of the latest read (head 0's are ``last.address``
@@ -1945,7 +1999,8 @@ class Recall:
         return (
             self.heads == 1 and self.window == 1 and not self.action and not self.when
             and not self.gain and self.tokens is None and self.target == "recall"
-            and not self.cortex_norm and not self.strength
+            and not self.cortex_norm and not self.strength and not self.key_norm
+            and not self._local_address_routes
         )
 
     def reside(self, kernel: Any) -> None:
@@ -2563,6 +2618,8 @@ class Recall:
             past = _of(self.past, n)
             scale = self.heard * self.window_decay ** np.arange(1, self.window)
             key = np.concatenate([key, (scale[None, :, None] * past).reshape(n, -1)], axis=1)
+        if self.key_norm:
+            key = _unit_key(key)
         inputs = x
         if self.action:
             # the command coordinates of the key are the slot's own command, written after the
@@ -2727,7 +2784,7 @@ class Recall:
             return False
         if (
             self.heads != 1 or self.window != 1 or self.action or self._whens or self.gain
-            or self.strength
+            or self.strength or self.key_norm or self._local_address_routes
             or (begun and (not self.slots or self.streams != rows))
             or not isinstance(self.head_maps[0][0], np.ndarray)
         ):
@@ -2809,17 +2866,34 @@ class Recall:
         s_minus = np.atleast_2d(np.asarray(minus.activation, dtype=float))
         return np.asarray((s_plus - s_minus)[:, self.motor], dtype=float)
 
-    def _gain_rates(self, reads: Sequence[np.ndarray | None]) -> np.ndarray:
-        """Each row's rate of the gains' step, ``min(gain, GAIN_BOUND / E)``, ``E`` the energy of
-        the row's reads over every port: the drive on a motor neuron reads them all together, so a
-        row taught alone moves its own drive by at most ``GAIN_BOUND`` times the neuron's
-        movement. A row that read nothing keeps the rate; its step is zero."""
+    def _gain_rates(
+        self, reads: Sequence[np.ndarray | None], motor_slots: int | None = None
+    ) -> np.ndarray:
+        """Each row's rate of the gains' step, ``min(gain, S * GAIN_BOUND / E)``, ``E`` the
+        energy of the row's reads over every port: the drive on a motor neuron reads them all
+        together, and the bound keeps the drive a row taught alone adds within ``S *
+        GAIN_BOUND`` times the motor region's movement. ``S`` is the number of slots the
+        movement's nudge shared ``beta`` among. A lesson's nudge carries ``beta / motor_slots``
+        on each motor slot (``Learner.nudge_for``), so each slot moves ``1 / motor_slots`` as far
+        while ``E`` sums the reads of all of them: a lesson's rate takes the memory's
+        ``motor_slots``, the default, and a brain of many motor slots steps its gains as a
+        brain of one does. Where several slots read one coordinate as their token, ``E`` counts
+        the coordinate once for each motor neuron that reads it, as it counts the coordinates
+        of slots that read their own. A sampled act's nudge carries the whole ``beta`` on every
+        slot, and its rate takes one slot and the energy as it is. A row that read nothing
+        keeps the rate; its step is zero."""
+        shared = self.motor_slots if motor_slots is None else motor_slots
+        readers = self._token_readers if shared > 1 else None
         energy = np.zeros(self.streams)
         for r in reads:
-            if r is not None:
+            if r is None:
+                continue
+            if readers is None:
                 energy = energy + np.einsum("bi,bi->b", r, r)
+            else:
+                energy = energy + np.einsum("bi,i,bi->b", r, readers, r)
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            return np.minimum(self.gain, self.GAIN_BOUND / energy)
+            return np.minimum(self.gain, shared * self.GAIN_BOUND / energy)
 
     def _gain_step(self, read: np.ndarray, movement: np.ndarray) -> np.ndarray:
         """Per row, the sum over the tokens of a port's read of the token times its motor
@@ -2840,10 +2914,12 @@ class Recall:
         """The gains' lesson after a teacher lesson whose phases are ``learned``, at its taught
         rows: each port's gain takes the mean over the rows of the row's rate (``_gain_rates``)
         times ``_gain_step`` on the port's read (``_port_reads``, what the port held at the moment
-        the lesson's drive addressed) and the motor region's movement between the nudged phases. A
-        step that is not finite is refused whole. Returns ``gain_rows``, the rows that moved, and
-        ``gain_refused``, the rows a refused step left as they were; nothing without the option,
-        and both zero for a lesson without a nudged phase or a moment."""
+        the lesson's drive addressed) and the motor region's movement between the nudged phases,
+        which the lesson's nudge made at ``beta / motor_slots`` on each motor slot: the rate's
+        bound is ``motor_slots`` times the bound of one slot. A step that is not finite is
+        refused whole. Returns ``gain_rows``, the rows that moved, and ``gain_refused``, the
+        rows a refused step left as they were; nothing without the option, and both zero for a
+        lesson without a nudged phase or a moment."""
         if not self.gain:
             return {}
         quiet = {"gain_rows": 0.0, "gain_refused": 0.0}
@@ -2889,12 +2965,13 @@ class Recall:
     ) -> None:
         """The gains' eligibility of a sampled act, written into the last columns of ``out``
         (``contrast_rows``' array) on the array's first row: per row and port, the row's rate
-        (``_gain_rates``) times ``_gain_step`` on the act's two nudged phases, the step the lesson
-        would take were the act's action the label; a row whose step is not finite keeps none."""
+        (``_gain_rates`` of one motor slot: the act's nudge carries the whole ``beta`` on every
+        slot) times ``_gain_step`` on the act's two nudged phases, the step the lesson would take
+        were the act's action the label; a row whose step is not finite keeps none."""
         start = out.shape[2] - len(self.gains)
         movement = self._motor_movement(plus, minus)
         reads = self._port_reads(self._held_attention(moment))
-        rate = self._gain_rates(reads)
+        rate = self._gain_rates(reads, 1)
         for k, r in enumerate(reads):
             if r is None:
                 continue
@@ -2917,7 +2994,7 @@ class Recall:
                     held = None if self.held.all() else self.held
                     logits = self._attention(address, self.keys, held, position)
                     p = _share(logits, left, p.sum(axis=1))
-                left = _left(p) if left is None else left * _left(p)
+                left = _left(p) if left is None else _left(p, left)
             attended.append(p)
         return attended
 
@@ -3259,15 +3336,18 @@ class Recall:
 
     # -- the address lesson
 
-    def _synapses(self, region: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """The synapses from ``region`` into the association region: their indices, and the
-        source and association coordinate of each."""
+    def _synapses(
+        self, region: np.ndarray, receivers: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The synapses from ``region`` to its named receivers, in the two ranges' order."""
         connectome = self.connectome
         pre, post = np.asarray(connectome.pre), np.asarray(connectome.post)
         local_source = -np.ones(connectome.n, dtype=np.int64)
         local_source[region] = np.arange(len(region))
         local_cortex = -np.ones(connectome.n, dtype=np.int64)
-        local_cortex[self.association] = np.arange(len(self.association))
+        if receivers is None:
+            receivers = self.association
+        local_cortex[receivers] = np.arange(len(receivers))
         synapses = np.flatnonzero((local_source[pre] >= 0) & (local_cortex[post] >= 0))
         return synapses, local_source[pre[synapses]], local_cortex[post[synapses]]
 
@@ -3279,15 +3359,21 @@ class Recall:
         sum over its synapses of effective weight times the movement of its association
         neuron."""
         recall_synapses, next_synapses = self._head_synapses[head]
-        synapses, rows, cols = recall_synapses if region == "recall" else next_synapses
+        wiring = recall_synapses if region == "recall" else next_synapses
         width = len(self._heads[head][0 if region == "recall" else 1])
+        return self._routed_back(graph, wiring, width, len(self.association), movement)
+
+    @staticmethod
+    def _routed_back(
+        graph: NeuralGraph, wiring: tuple[np.ndarray, np.ndarray, np.ndarray], width: int,
+        receivers: int, movement: np.ndarray,
+    ) -> np.ndarray:
+        synapses, rows, cols = wiring
         if graph.layout.parallel_synapses:
-            w = np.zeros((width, len(self.association)))
+            w = np.zeros((width, receivers))
             np.add.at(w, (rows, cols), graph._weights[synapses])
         else:  # one synapse per entry: the sum with zero that np.add.at would make, in one pass
-            w = _route_matrix(
-                graph, synapses, rows * len(self.association) + cols, (width, len(self.association))
-            )
+            w = _route_matrix(graph, synapses, rows * receivers + cols, (width, receivers))
             w += 0.0
         return np.asarray(movement @ w.T)
 
@@ -3297,18 +3383,30 @@ class Recall:
         """Head ``head``'s two ``readback`` reads: on the blocks where the synapses rest on the
         MLX device, in one launch."""
         kernel = graph._mlx
-        if kernel is not None and graph._efficacy is None:
+        if kernel is not None and graph._efficacy is None and not self._local_address_routes:
             ports = [
                 (*synapses, len(neurons)) for synapses, neurons in zip(
-                    self._head_synapses[head], self._heads[head], strict=True
+                    self._learning_synapses[head], self._heads[head], strict=True
                 )
             ]
             read = kernel.read_back(ports if self.next else ports[:1], movement)
             if read is not None:
                 return read[0], read[1] if self.next else None
-        d_value = self.readback(graph, "recall", movement, head)
-        d_next = self.readback(graph, "next", movement, head) if self.next else None
+        v, n = self._learning_synapses[head]
+        value, following = self._heads[head]
+        receivers = len(self._address_receivers)
+        d_value = self._routed_back(graph, v, len(value), receivers, movement)
+        d_next = (
+            self._routed_back(graph, n, len(following), receivers, movement) if self.next else None
+        )
         return d_value, d_next
+
+    def _local_address_movement(self, plus: BrainState, minus: BrainState) -> np.ndarray:
+        """The signed response at all receiving neurons of a custom recall layout."""
+        cols = columns(self._address_receivers)
+        pos = np.atleast_2d(_phase_on_host(plus, "activation"))
+        neg = np.atleast_2d(_phase_on_host(minus, "activation"))
+        return np.asarray(pos[:, cols] - neg[:, cols])
 
     def learn(
         self, graph: NeuralGraph, learned: LearnedState, content: np.ndarray | None = None
@@ -3352,11 +3450,13 @@ class Recall:
             rows = rows[np.asarray(content, dtype=bool)[rows]]
         if not self.slots or not len(rows) or self.streams != len(moment.address):
             return quiet
-        plus = np.atleast_2d(learned.nudged.activation)
-        minus = np.atleast_2d(
-            learned.free.activation if learned.opposite is None else learned.opposite.activation
-        )
-        movement = (plus - minus)[:, self.association]
+        reference = learned.free if learned.opposite is None else learned.opposite
+        if self._local_address_routes:
+            movement = self._local_address_movement(learned.nudged, reference)
+        else:
+            plus = np.atleast_2d(learned.nudged.activation)
+            minus = np.atleast_2d(reference.activation)
+            movement = (plus - minus)[:, self.association]
         if (
             self._compiles(len(moment.address)) and graph._efficacy is not None
             and (not self.slope_maps or self._slope_as_bank(rows))
@@ -3659,7 +3759,8 @@ class Recall:
         positions = bool(self.position_reward) and bool(self.position_maps)
         if not (self.address_reward or positions or self.gain):
             return None
-        movement = self.activity(plus) - self.activity(minus)
+        movement = (self._local_address_movement(plus, minus) if self._local_address_routes
+                    else self.activity(plus) - self.activity(minus))
         batch, width, columns_ = len(movement), self.map_width, self.address_width
         count = self.position_buckets
         if self.address_reward:

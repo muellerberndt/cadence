@@ -21,7 +21,6 @@ import numpy as np  # noqa: E402
 from cadence import _wasm, fused  # noqa: E402
 
 assert _wasm.available(), "the WebAssembly kernels did not load"
-engine.fit_32_bit_numpy()
 EVERY = 1
 
 fake = types.ModuleType("numba")
@@ -110,8 +109,10 @@ for name in WRAPPERS:
 
 
 def report():
+    """What was checked and what differed, then the script's verdict (``engine.finish``): a
+    difference fails the page, and so ``run.py``'s exit status."""
     print("checked", {k: v for k, v in checked.items() if v})
     print("failures", len(failures))
     for f in failures[:20]:
         print("  ", f)
-    print("PASS" if not failures else "FAIL")
+    engine.finish(not failures)

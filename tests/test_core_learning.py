@@ -7,8 +7,10 @@ products' and the critic's dot products' order (natively NumPy sums them in its 
 from __future__ import annotations
 
 import copy
+import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -83,6 +85,24 @@ def test_states_round_trip_in_python():
                       "maturity": fresh.maturity}[place]
             module.restore(target, {k: np.array(v) for k, v in state.items()})
             assert pack(module.state_of(target)) == pack(state), place
+
+
+def test_the_teaching_options_of_0_104_are_refused_by_name():
+    """A learner with the drive budget, the credit window, calibration or transport, or
+    surprise lessons by slot is refused by name; one without them crosses under the names a
+    learner made before them crossed under."""
+    held = brain()
+    names = ("drive_budget", "credit_window", "credit_calibration", "credit_transport",
+             "surprise_slots")
+    state = LEARNER.state_of(held.learner)
+    assert not any(f"config.{name}" in state for name in names)
+    for name, value in zip(names, (2.0, 5, 3, 2.0, True), strict=True):
+        other = copy.deepcopy(held).learner
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            other.config = replace(other.config, surprise=True, **{name: value})
+        with pytest.raises(ValueError, match=name):
+            LEARNER.state_of(other)
 
 
 core_built = pytest.mark.skipif(not _default_library().exists(),

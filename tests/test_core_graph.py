@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
-from cadence.brain import Brain, Nudge
+from cadence.brain import Apical, Brain, Nudge
 from cadence.connectome import Connectome
 from cadence.core import Core, Refused, _default_library, pack
 from cadence.core.parts import part
@@ -27,6 +27,16 @@ def deep() -> Brain:
     """A composed brain's graph with the deep lesson's apical compartment."""
     return cd.Brain.compose(6, 3, modules=(12, 12), apical=0.25, teaching="deep", seed=3,
                             recall=False).brain
+
+
+def pooled() -> Brain:
+    """The deep graph with a fraction of its own for each apical pool (``pool_fractions``)."""
+    graph = deep()
+    held = graph.apical
+    fractions = tuple(0.15 + 0.2 * k for k in range(len(held.members)))
+    assert len(set(fractions)) > 1
+    return graph._with_apical(Apical(held.synapses, held.groups, held.fraction, held.floor,
+                                     pool_fractions=fractions))
 
 
 def plain() -> Brain:
@@ -51,7 +61,7 @@ def adapting() -> Brain:
     return Brain(c, model, bias=rng.normal(0, 0.1, n))
 
 
-GRAPHS = (deep, plain, adapting)
+GRAPHS = (deep, pooled, plain, adapting)
 core_built = pytest.mark.skipif(not _default_library().exists(),
                                 reason="the core library is not built")
 
@@ -63,6 +73,18 @@ def test_state_round_trips_in_python(make):
     fresh = copy.copy(graph)
     GRAPH.restore(fresh, {k: np.array(v) for k, v in state.items()})
     assert pack(GRAPH.state_of(fresh)) == pack(state)
+
+
+def test_pool_fractions_cross_under_a_name_of_their_own():
+    """A compartment whose pools share one fraction crosses as it did before the pools could
+    hold fractions of their own; one whose pools do not names them, and comes back with them."""
+    assert "apical.pool_fractions" not in GRAPH.state_of(deep())
+    graph = pooled()
+    state = GRAPH.state_of(graph)
+    assert np.array_equal(state["apical.pool_fractions"], graph.apical.fractions)
+    fresh = deep()
+    GRAPH.restore(fresh, {k: np.array(v) for k, v in state.items()})
+    assert fresh.apical.pool_fractions == graph.apical.pool_fractions
 
 
 @core_built

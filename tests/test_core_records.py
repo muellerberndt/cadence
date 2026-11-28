@@ -161,11 +161,15 @@ def same(ours: dict, theirs: dict) -> None:
 def made(core: Core, name: str, module: Any, held: Any, method: str, *args: Any,
          **kwargs: Any) -> Any:
     """The call made in the core on ``held``'s state and in the Python on ``held`` itself,
-    their results and the states after compared; what the Python's call returned."""
+    their results and the states after compared; what the Python's call returned. A part's
+    ``calling`` names what the core reads besides (a write's judge, as its marks)."""
     before = module.state_of(held)
     arguments, result = module.METHODS[method]
+    named: Any = dict
+    if hasattr(module, "calling"):
+        args, kwargs, named = module.calling(held, method, args, kwargs)
     value = getattr(held, method)(*args, **kwargs)
-    after, out = core.call(name, method, before, arguments(*args, **kwargs))
+    after, out = core.call(name, method, before, {**arguments(*args, **kwargs), **named()})
     same(out, result(value))
     same(after, module.state_of(held))
     return value
@@ -184,6 +188,155 @@ def test_longterm_calls_in_the_core():
                 made(core, "longterm", LONGTERM, held, "write", rng.normal(size=6),
                      rng.normal(size=5), recognised=int(rng.integers(-1, held.count)))
             made(core, "longterm", LONGTERM, held, "moment")
+
+
+def full_stores() -> list[LongTermMemory]:
+    """Full stores of each rule a write replaces by: the most faded record not kept (``keep``),
+    the most faded (the fade alone) and the next from the cursor (no fade)."""
+    rng = np.random.default_rng(7)
+    out = []
+    for options in ({"keep": 3.0, "forget": 30.0}, {}, {"fade": False}):
+        held = LongTermMemory(6, 5, 4, cosine=True, revise=0.95, seed=2, **options)
+        for k in range(7):
+            held.write(rng.normal(size=6), rng.normal(size=5), surprise=float(k % 3))
+            held.moment()
+        assert held.count == held.capacity
+        out.append(held)
+    return out
+
+
+@core_built
+def test_longterm_spares_and_judges_in_the_core():
+    """0.103's writes: the slots a write that revises nothing does not replace (``spare``), a
+    caller's judge of the records a write may revise (``revisable``), and a moment that
+    forgets no record a caller awaits something for (``awaited``)."""
+    core, rng = Core(), np.random.default_rng(5)
+    for held in stores() + full_stores():
+        slots = np.arange(held.capacity)
+        for k in range(5):
+            key = rng.normal(size=6)
+            spare = rng.choice(slots, size=int(rng.integers(0, held.capacity)), replace=False)
+            empty = held.count < held.capacity  # an empty slot is taken whatever is spared
+            slot, revised = made(core, "longterm", LONGTERM, held, "write", key,
+                                 rng.normal(size=5), spare=np.append(spare, [-1, 99]))
+            assert revised or empty or slot not in spare
+            # the key told again, the record it holds judged another event: a slot of its own
+            other, again = made(core, "longterm", LONGTERM, held, "write", key + 1e-4,
+                                rng.normal(size=5), spare=[slot],
+                                revisable=lambda at, slot=slot: np.asarray(at) != slot)
+            assert other != slot and not again
+            # judged the same event: revised, recognised by the write or by the caller
+            assert made(core, "longterm", LONGTERM, held, "write", key + 2e-4,
+                        rng.normal(size=5), revisable=lambda at: np.ones(len(at), bool))[1]
+            for judged in (True, False):
+                found = made(core, "longterm", LONGTERM, held, "write", rng.normal(size=6),
+                             rng.normal(size=5), recognised=slot,
+                             revisable=lambda at, judged=judged: np.full(len(at), judged))
+                assert found[1] == judged
+            if held.count == held.capacity:  # every record spared: nothing is written
+                writes = held.writes
+                assert made(core, "longterm", LONGTERM, held, "write", rng.normal(size=6),
+                            rng.normal(size=5), spare=slots) == (-1, False)
+                assert held.writes == writes
+            if held.keep and k == 3:  # every record open to the write kept: the shallowest
+                held.kept[:] = True
+                made(core, "longterm", LONGTERM, held, "write", rng.normal(size=6),
+                     rng.normal(size=5), spare=slots[:2])
+            for _ in range(3 if held.forget else 1):
+                made(core, "longterm", LONGTERM, held, "moment", awaited=spare)
+    # a record that fades to ``forget`` is forgotten, unless it is awaited
+    held = LongTermMemory(6, 5, 3, cosine=True, keep=50.0, forget=1.5, seed=1)
+    for _ in range(3):
+        held.write(rng.normal(size=6), rng.normal(size=5))
+    for _ in range(4):
+        made(core, "longterm", LONGTERM, held, "moment", awaited=[1])
+    assert held.gone.tolist() == [True, False, True]
+
+
+def event(sound: int | None, said: int | None, eyes: float = 0.5) -> np.ndarray:
+    """One moment's row: the same senses at every call, a heard sound and a said one."""
+    out = np.zeros(INPUTS)
+    out[0:4] = [eyes, 0.2, 0.0, 0.7]
+    out[8:12] = [1.0, 0.0, 0.3, 0.6]
+    if sound is not None:
+        out[4:8] = np.eye(4)[sound]
+    if said is not None:
+        out[12:16] = np.eye(4)[said]
+    return out
+
+
+@core_built
+def test_bound_events_in_the_core():
+    """0.103's records: a moment told again with another sound is another event, the streams
+    of one moment share its record and its pay, and a record a reward is awaited for is
+    neither revised by another moment, replaced nor forgotten before the reward."""
+    core = Core()
+    held = BoundRecords(SENSES, WIDTH, INPUTS, 4, voice="voice", heard="heard", seed=3)
+    coder = Coder(held, 5)
+
+    def hear(*rows: np.ndarray, acted: bool = True, surprise: Any = None) -> None:
+        stacked = np.stack(rows)
+        made(core, "bound", BOUND, held, "hear", stacked, coder.code(stacked),
+             surprise=surprise, acted=acted)
+
+    def pay(*reward: float) -> None:
+        made(core, "bound", BOUND, held, "pay", list(reward))
+
+    hear(event(0, 1))
+    first = int(held.written[0])
+    hear(event(0, 1), surprise=[0.5])
+    assert held.written[0] == first and held.store.count == 1  # told again: its record
+    hear(event(0, 2))
+    assert held.written[0] != first and held.store.count == 2  # another sound: another event
+    hear(event(0, None))
+    assert held.store.count == 3  # and no sound: a third
+    hear(event(0, None))
+    assert held.store.count == 3
+    # two streams at one event share its record; the reward one of them is paid pays it
+    hear(event(0, 2), event(0, 2))
+    shared = int(held.written[0])
+    assert held.written[1] == shared
+    pay(-1.0, 1.0)
+    assert held.paid[shared] > 0 and not held.refused[shared]
+    pay(-1.0, 0.0)
+    assert held.refused[shared]
+    pay(float("nan"), 0.5)
+    assert not held.refused[shared]
+    # two streams at two events: the later one does not replace the slot the earlier took
+    hear(event(1, 3, eyes=0.1), event(2, 0, eyes=0.9))
+    assert held.written[0] != held.written[1] and held.store.count == 4
+    hear(event(3, 1, eyes=0.3), event(1, 2, eyes=0.7))  # a full store: two records replaced
+    assert held.written[0] != held.written[1]
+    # a record that awaits its reward: a moment only sensed revises it where it holds that
+    # moment exactly, and else takes another slot; the awaited records are not replaced
+    awaited = [int(s) for s in held.written]
+    value = held.store.values[awaited[1]].copy()
+    hear(event(3, 1, eyes=0.3), event(1, 2, eyes=0.7001), acted=False)
+    assert held.written.tolist() == awaited
+    assert np.array_equal(held.store.values[awaited[1]], value)
+    for k in range(3):
+        hear(event(k, k, eyes=0.2 * k), event(k, None, eyes=0.9 - 0.2 * k), acted=False)
+        assert np.array_equal(held.store.values[awaited[1]], value)
+    # forgotten while it awaited the reward, then paid: held again
+    held.store.gone[awaited[0]] = True
+    pay(1.0, -1.0)
+    assert not held.store.gone[awaited[0]] and held.refused[awaited[1]]
+    # where every record awaits a reward, a moment only sensed is not written
+    one = BoundRecords(SENSES, WIDTH, INPUTS, 1, voice="voice", heard="heard", seed=3)
+    rows = np.stack([event(0, 1)])
+    made(core, "bound", BOUND, one, "hear", rows, coder.code(rows))
+    writes = one.store.writes
+    rows = np.stack([event(2, 3, eyes=0.9)])
+    made(core, "bound", BOUND, one, "hear", rows, coder.code(rows), acted=False)
+    assert one.store.writes == writes and one.written.tolist() == [0]
+    # records without a voice: a moment told again is its record, whatever was heard
+    plain = BoundRecords({k: v for k, v in SENSES.items() if k != "voice"}, WIDTH, 12, 3, seed=1)
+    projection = np.random.default_rng(4).normal(size=(12, WIDTH))
+    for acted in (True, True, False, False):
+        rows = np.stack([event(1, None)[:12], event(2, None, eyes=0.9)[:12]])
+        made(core, "bound", BOUND, plain, "hear", rows, np.maximum(rows @ projection, 0.0),
+             acted=acted)
+    assert plain.store.count == 2
 
 
 @core_built

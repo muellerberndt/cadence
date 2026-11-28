@@ -71,7 +71,16 @@ from .arousal import Arousal, ArousalConfig
 from .blocks import Layout
 from .blocks import layout as make_layout
 from .bound import BoundRecords
-from .brain import Apical, Backend, BrainState, Equilibrium, _host_copy, _resident
+from .brain import (
+    Apical,
+    Backend,
+    BrainState,
+    Equilibrium,
+    _held_drive,
+    _host_copy,
+    _resident,
+    _trusted,
+)
 from .brain import Brain as NeuralGraph
 from .code import LearnedCode
 from .connectome import Connectome
@@ -89,7 +98,7 @@ from .learning import (
 from .longterm import LongTermRecords
 from .memories import EpisodicRecords, Memories, Moment, command, record_action
 from .memory import SynapticMemory
-from .plasticity import ActorCritic, ActorCriticConfig, Maturity, _batch_of, _held_drive
+from .plasticity import ActorCritic, ActorCriticConfig, Maturity, _batch_of
 from .regions import Region, cortex, motor_cortex, prefrontal_cortex, visual_cortex
 from .resident import (
     _backend_of_the_run,
@@ -140,10 +149,17 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # ``longterm_motor``, #325), ``recall_strength`` (the recall memory's slots keep a depth and
 # a full bank gives up its weakest: ``recall_strength``, #336), ``surprise`` (the brain's
 # surprise and the focus it draws, #337), ``map`` (a held map of things whose sheet carries
-# values or reads surprise, which a reader of 0.99.1 cannot build) and ``bound`` (records of
-# bound moments, ``compose(bound=records)``, 0.101).
+# values or reads surprise, which a reader of 0.99.1 cannot build), ``bound`` (records of
+# bound moments, ``compose(bound=records)``, 0.101) and ``cortex_reads`` (a cortex that reads the
+# observation itself beside or in place of its fixed code, ``compose(cortex_reads=...)``, 0.102.0),
+# ``recall_key_norm`` (unit-normalized recall keys), ``learning_credit`` (optional lesson
+# controls and reports, 0.104.0) and ``learning_surprise_slots`` (surprise lessons that leave
+# the slots already answered as shown open).
 FEATURES_FORMAT = "cadence-brain/5"
-FEATURES = frozenset({"strength", "heads", "recall_strength", "surprise", "map", "bound"})
+FEATURES = frozenset(
+    {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
+     "recall_key_norm", "learning_credit", "learning_surprise_slots"}
+)
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
 _MEMORY_PREFIXES = {
@@ -623,6 +639,49 @@ def _code_units(code: Any) -> int:
     return 0 if code is None else _count("code", code)
 
 
+# What the cortex of a vector brain with a fixed code reads (``cortex_reads``): the code (the
+# founder, the sensory region is the code); the observation itself (the sensory region holds it,
+# and the code keys the memories alone); or both (the sensory region is the code, and a region of
+# one neuron per input beside it, ``observation``, holds the observation itself). Every memory
+# keys on the code whichever the cortex reads: a held message hears the sensory region's code,
+# and the observation itself is refused beside one.
+_CORTEX_READS = ("code", "observation", "both")
+_OBSERVATION = "observation"  # the region that holds the observation itself beside the code
+
+
+def _cortex_reads(value: Any) -> str:
+    """``cortex_reads`` as given: ``"code"``, ``"observation"`` or ``"both"``; None, unset, is the
+    founder ``"code"``."""
+    if value is None:
+        return "code"
+    if not isinstance(value, str) or value not in _CORTEX_READS:
+        raise ValueError(
+            'cortex_reads is what the cortex of a brain with code=units reads: "code" (the '
+            'founder), "observation" or "both"'
+        )
+    return value
+
+
+def _cortex_reads_refusal(reads: str, *, image: bool = False, learned: bool = False) -> str:
+    """The refusal of ``cortex_reads`` other than ``"code"`` on a brain without a fixed code, with
+    a learned code or with an image."""
+    if image:
+        return (
+            f'cortex_reads="{reads}" is for a vector brain: an image brain\'s cortex reads the '
+            "image through its visual cortex or its learned fields; leave cortex_reads unset"
+        )
+    if learned:
+        return (
+            f'cortex_reads="{reads}" is for a fixed code (code=units): a learned code is what the '
+            "cortex reads, and its key joins the observation itself; leave cortex_reads unset"
+        )
+    return (
+        f'cortex_reads="{reads}" chooses what the cortex reads of its observation and of the '
+        "fixed code its memories key on: compose the brain with code=units, such as "
+        f'Brain.compose(inputs=64, actions=2, code=256, cortex_reads="{reads}")'
+    )
+
+
 def _code_winners(units: int) -> int:
     """The active units of a code of ``units``: one in ten, at least 24. Too sparse a code
     leaves the cortex and the memory too little overlap between a question and the moment it
@@ -931,7 +990,7 @@ _CONSTRUCTION = frozenset({
     "longterm", *(f"longterm_{name}" for name in _LONGTERM_FOUNDERS),
     "carried_gain",
     *_EPISODIC_SETTINGS, "recall", *(f"recall_{name}" for name in Recall.CONSTRUCTION),
-    *(f"recall_{name}" for name in Recall.CONSTRUCTION_OPTIONS), "code",
+    *(f"recall_{name}" for name in Recall.CONSTRUCTION_OPTIONS), "code", "cortex_reads",
     "learned_code", *(f"learned_code_{name}" for name in LearnedCode.GENES),
     "attention", "apical", "maturity", "tied", "trained", "surprise", "bound", "voice",
 })
@@ -1137,9 +1196,15 @@ def _load_composition(value: Any, learner: Learner) -> dict[str, Any] | None:
                 "sensory_scale", "working_memory_scale", "seed"}
     if not isinstance(value, dict) or set(value) - {
         "history_scale", "recall_scale", "image", "code", "learned_code", "attention", "apical",
-        "learned_fields", "ports", "tied", "fields_motor",
+        "learned_fields", "ports", "tied", "fields_motor", "cortex_reads",
     } != expected:
         raise ValueError("invalid saved composition provenance")
+    if "cortex_reads" in value and (
+        value["cortex_reads"] not in ("both", "observation")
+        or ("code" in value) != (value["cortex_reads"] == "both")
+        or "image" in value
+    ):
+        raise ValueError("invalid saved composition cortex_reads")
     if "tied" in value and not _saved_tied(value["tied"]):
         raise ValueError("invalid saved composition tied projections")
     compartment = learner.brain.apical
@@ -2063,6 +2128,12 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
         out.append("surprise")
     if "bound" in saved:
         out.append("bound")
+    if "cortex_reads" in saved:
+        out.append("cortex_reads")
+    if saved.get("learning_credit") is True:
+        out.append("learning_credit")
+    if saved.get("learning_surprise_slots") is True:
+        out.append("learning_surprise_slots")
     memories = saved.get("memories")
     if not isinstance(memories, dict):
         return sorted(out)
@@ -2073,6 +2144,8 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
         out.append("heads")
     if isinstance(recalled, dict) and bool(recalled.get("strength")):
         out.append("recall_strength")
+    if isinstance(recalled, dict) and bool(recalled.get("key_norm")):
+        out.append("recall_key_norm")
     if (isinstance(records, dict) and bool(records.get("strength"))) or (
             isinstance(store, dict) and bool(store.get("fade_keep"))):
         out.append("strength")
@@ -2345,12 +2418,14 @@ def _layout(
     ports: int = 0,
     tied: Any = None,
     fields_motor: float = 0.0,
+    cortex_reads: str | None = "code",
 ) -> tuple[Genome, dict[str, Any]]:
     """The layout ``Brain.compose`` develops (``Genome.composed``) and the settings it resolved.
     ``options`` are compose's other settings; the efference copy, the heard history, the recall
     memory and the learned code's ``cortex`` and ``identity`` add regions and projections, and
     the rest do not change the layout. ``tied`` marks projections of the layout as tied
-    (``Projection.tied``), each named by its two regions."""
+    (``Projection.tied``), each named by its two regions. ``cortex_reads`` (with ``code``) is
+    what the sensory regions hold: the code, the observation itself, or both."""
     for name in options:
         refusal = rescaled(name)
         if refusal is not None:
@@ -2391,7 +2466,12 @@ def _layout(
             "ports are read beside learned fields: inputs=(height, width[, channels]) with "
             "learned_fields=features"
         )
-    coded_cortex = bool(units) and image is None
+    reads = _cortex_reads(cortex_reads)
+    if reads != "code" and (not units or image is not None):
+        raise ValueError(
+            _cortex_reads_refusal(reads, image=image is not None, learned=bool(learned))
+        )
+    coded_cortex = bool(units) and image is None and reads != "observation"
     sensory_width = units if coded_cortex else inputs
     if fields:
         sensory_width = _learned_fields_width(fields) + beside
@@ -2571,6 +2651,14 @@ def _layout(
                 projections.append(
                     Projection(name, "motor", scale=longterm["motor"], reciprocal=False)
                 )
+    if reads == "both":
+        # Appended last, after every memory: the brain whose cortex reads both is the brain whose
+        # cortex reads the code plus one neuron per input, which holds the observation itself,
+        # and their one projection into the first module at the sensory scale
+        regions.append(Region(_OBSERVATION, inputs))
+        projections.append(
+            Projection(_OBSERVATION, names[0], scale=sensory_scale, reciprocal=False)
+        )
     shared = _tied_map(tied)
     for (pre, post), blocks in shared.items():
         # one set of synapses for every block of a projection of this layout
@@ -2616,6 +2704,7 @@ def _layout(
         "fields": fields,
         "ports": beside,
         "coded_cortex": coded_cortex,
+        "cortex_reads": reads,
         "image": image,
         "lateral": lateral,
         "widths": widths,
@@ -2677,7 +2766,14 @@ class Brain:
     cortex reads and every memory keys on. With
     ``inputs`` (the width of the observations) the sensory region is the code: every
     observation is coded before the drive, and ``inputs`` must then be named beside a
-    ``code`` of the region's width.
+    ``code`` of the region's width. ``cortex_reads`` (with ``code``) names what the cortex
+    reads: ``"code"`` (with ``inputs``), ``"observation"`` (without ``inputs``: the sensory
+    region holds the observation itself) or ``"both"`` (with ``inputs`` and a population named
+    ``observation`` of one neuron per input, which holds the observation itself beside the
+    code, ``observation_index``); unset, the code with ``inputs`` and the observation without.
+    Every memory keys on the code whichever the cortex reads; ``"observation"`` refuses a held
+    message, which hears what the sensory region holds. A population named ``observation`` is
+    driven only with ``"both"``.
     ``sparse_code`` holds the ``PatternSeparator``, ``code_width`` the key width
     (``Genome.observation_width`` gives it before the brain is built, to size the ``recall`` and
     ``next`` regions of a custom anatomy). A memory keyed on the code numbers its key
@@ -2741,6 +2837,7 @@ class Brain:
         precision: str | None = None,
         inputs: int | None = None,
         code: int | None = None,
+        cortex_reads: str | None = None,
         learned_code: int | None = None,
         apical: float = 0.0,
         dense_limit: int | None = None,
@@ -2800,6 +2897,41 @@ class Brain:
                 f"with inputs the sensory region is the code: {len(self.sensory_index)} "
                 f"neurons for a code of {units} units"
             )
+        # what the cortex reads of a fixed code (``cortex_reads``): unset, the code where
+        # ``inputs`` is named and the observation itself where it is not
+        if cortex_reads is None:
+            reads = "code" if self.coded_cortex else "observation"
+        else:
+            reads = _cortex_reads(cortex_reads)
+            if not units or self.fields is not None or sensory != "sensory":
+                raise ValueError(_cortex_reads_refusal(
+                    reads, image=self.fields is not None or sensory != "sensory",
+                    learned=bool(learned_code),
+                ))
+            if reads == "observation" and self.coded_cortex:
+                raise ValueError(
+                    'cortex_reads="observation" holds the observation itself in the sensory '
+                    "region: pass no inputs"
+                )
+            if reads != "observation" and not self.coded_cortex:
+                raise ValueError(
+                    f'cortex_reads="{reads}" makes the sensory region the code: pass inputs, the '
+                    "width of the observations"
+                )
+        self._cortex_reads = reads
+        observed = populations.get(_OBSERVATION) if reads == "both" else None
+        if reads == "both" and (observed is None or len(observed) != self.inputs):
+            raise ValueError(
+                f'cortex_reads="both" holds the observation itself in a population named '
+                f"{_OBSERVATION!r} of {self.inputs} neurons beside the code; Brain.compose adds it"
+            )
+        # the neurons the observation drives: the sensory region, then with cortex_reads="both"
+        # the observation region, which holds the observation itself beside the code
+        self.observation_index = np.asarray(() if observed is None else observed, dtype=np.int64)
+        self._sensed_index = (
+            self.sensory_index if observed is None
+            else np.concatenate([self.sensory_index, self.observation_index])
+        )
         self.sparse_code: PatternSeparator | None = (
             _sparse_code(self.inputs, units, _code_seed(seed)) if units else None
         )
@@ -2813,8 +2945,6 @@ class Brain:
             raise ValueError(_LEARNED_CODE_TOGETHER)
         if learned and sensory != "sensory":
             raise ValueError("a learned code needs a vector brain with a 'sensory' population")
-        if learned and backend == "torch":
-            raise ValueError("a learned code settles on the cpu or mlx backend in this version")
         for name in ("code", "prefrontal") if learned else ():
             if name not in populations:
                 raise ValueError(
@@ -2841,6 +2971,12 @@ class Brain:
         self._coded_keys = bool(units) or bool(learned) or self.fields is not None
         recalled = _recall_genes(recall, genes)  # the recall_* genes leave ``genes`` here
         messaged = _message_genes(message, genes)  # and the message_* genes here
+        if messaged and cortex_reads == "observation":
+            raise ValueError(
+                'cortex_reads="observation" holds the observation itself in the sensory region, '
+                "which a held message hears and long-term records key on: compose the brain with "
+                'cortex_reads="both", whose sensory region and message hold the code'
+            )
         for name in [name for name in genes if name.startswith("message_")]:
             del genes[name]
         kept_records = _longterm_genes(longterm, genes)  # and the longterm_* genes here
@@ -2951,6 +3087,8 @@ class Brain:
         # dopamine leave them alone.
         self.learned_code: LearnedCode | None = None
         self._code_synapses: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+        # on torch: the region's synapses as one array, which the kernel indexes once
+        self._code_region: np.ndarray | None = None
         # the neurons that read a learned code at unit length (``_learned_code_forward``)
         self._code_readers: np.ndarray = self.association_index
         plastic_synapses = plastic_neurons = None
@@ -2962,14 +3100,27 @@ class Brain:
                 seed=seed,
                 **{name: learned[name] for name in LearnedCode.GENES},
             )
+            kernel = brain._torch
+            if kernel is not None and kernel.device.type != "mps":
+                # on torch the region's own phase runs on the brain's device, in float64
+                # whatever the brain's precision; MPS has no float64, and keeps it on the host
+                self.learned_code.place(kernel.device)
             self._code_synapses = self._learned_code_synapses()
             self._code_forward = self._learned_code_forward()
-            # the first module reads the code alone: the sensory neurons project to the code
-            # region and nowhere else
+            # the neurons that read the code read it alone (``_code_readers``, the first
+            # module): no sensory synapse lands on them beside the code. To any other region an
+            # anatomy of its own may project the sensory neurons one way (a reflex arc to the
+            # motor region): ordinary synapses of the whole graph, plastic as in a brain
+            # without the region, from neurons that hold the observation as a source there.
+            # Nothing leads back into the sensory neurons (``_learned_code_synapses``), so the
+            # region's phase reads the same activation with or without them.
             pre, post = np.asarray(connectome.pre), np.asarray(connectome.post)
-            if (np.isin(pre, self.sensory_index) & ~np.isin(post, self.code_index)).any():
+            beside = np.isin(pre, self.sensory_index) & ~np.isin(post, self.code_index)
+            if beside.any() and np.isin(post[beside], self._code_readers).any():
                 raise ValueError(
-                    "a learned code's sensory neurons project to the code region alone"
+                    "the neurons that read a learned code read the code alone: a sensory "
+                    "projection beside the code goes one way to a region that does not read "
+                    "the code"
                 )
             brain = self._installed(brain)
             plastic_synapses = np.ones(connectome.synapses, dtype=bool)
@@ -3103,6 +3254,8 @@ class Brain:
                 connectome, **recalled, source=sensory,
                 inputs=self.code_width if coded_memory else 0,
                 actions=len(self.motor_index),
+                # the slots a lesson's nudge shares beta among: the gains' bound counts them
+                motor_slots=self.learner.slot_count,
             )
             # with ``recall_address_reward`` the actor keeps the address map's eligibility
             self.basal_ganglia.memory = self.recall
@@ -3384,8 +3537,9 @@ class Brain:
         ran for the preceding outcome; ``recorded`` that the outcome which woke
         the brain was written to its memory. ``sweeps`` counts the free-solve
         sweeps of this moment's forecast and answer; ``learning_sweeps`` the
-        eligibility and feedback sweeps. These are counts of numerical work,
-        not energy. Diagnostics are not checkpointed.
+        eligibility and feedback sweeps (a lesson given to the moment reports its own, as
+        ``lesson`` does: ``last_learning["demonstration_total_steps"]``). These are counts
+        of numerical work, not energy. Diagnostics are not checkpointed.
         """
         return self._last_arousal
 
@@ -3472,7 +3626,8 @@ class Brain:
         ]
         return min(holding, key=len) if holding else reached
 
-    def _unit_read(self, x: np.ndarray, drive: np.ndarray, *, memory: bool) -> np.ndarray:
+    def _unit_read(self, x: np.ndarray, drive: np.ndarray, *, memory: bool,
+                   phase: BrainState | None = None) -> np.ndarray:
         """The drive with the code's terms from the moment's phase. The code units' drive is
         the phase's potential less their bias: nothing leads into them in the whole graph,
         so they sit at the phase's fixed
@@ -3483,10 +3638,11 @@ class Brain:
         code = self.learned_code
         assert code is not None
         coded = self._coded_moment
-        if coded is not None and coded[0] is x and coded[2] is not None:
-            phase = coded[2]
-        else:
-            phase = self._settle_code(x, context=False, report=False).state
+        if phase is None:
+            if coded is not None and coded[0] is x and coded[2] is not None:
+                phase = coded[2]
+            else:
+                phase = self._settle_code(x, context=False, report=False).state
         s = np.atleast_2d(np.asarray(phase.activation, dtype=float))
         if len(s) != len(drive):
             return drive
@@ -3512,6 +3668,30 @@ class Brain:
         weights and predictor act in the region's own phase."""
         code = self.learned_code
         assert code is not None
+        kernel = graph._torch
+        if kernel is not None:
+            # on a torch device the parameters rest there and the kernel takes the new ones in
+            # place, as it takes a lesson's: its plan and workspaces stay, and a state settled
+            # on it continues on it
+            torch = kernel.torch
+            scale, placed = kernel.scale, kernel.bias_param.clone()
+            placed[kernel.index_of(self.code_index)] = kernel._placed(-code.thresholds)
+            region = self._code_region
+            if region is None:
+                region = self._code_region = np.concatenate(
+                    [synapses for synapses, _, _ in self._code_synapses.values()]
+                )
+            index = kernel.index_of(region)
+            # every one of the region's synapses +0.0: read as integers, a negative zero is not
+            whole = torch.int64 if scale.dtype == torch.float64 else torch.int32
+            moved = bool(scale[index].view(whole).any().item())
+            if moved:
+                scale = scale.clone()
+                scale[index] = 0.0
+            installed = graph._with_device_parameters(scale, placed)
+            if not moved:  # the same synapses: what the host has read of them holds
+                installed._efficacy, installed._weights_host = graph._efficacy, graph._weights_host
+            return installed
         efficacy, bias = graph.efficacy, graph.bias.copy()
         bias[self.code_index] = -code.thresholds
         regions = [synapses for synapses, _, _ in self._code_synapses.values()]
@@ -3522,6 +3702,23 @@ class Brain:
         for synapses in regions:
             efficacy[synapses] = 0.0
         return graph.with_parameters(efficacy=efficacy, bias=bias)
+
+    def _code_installed(self, graph: NeuralGraph) -> bool:
+        """Whether ``graph`` holds what ``_installed`` gives it, entry for entry: the region's
+        synapses at zero and the code units' biases the negated thresholds, as float64 holds them
+        or as a float32 device does (a file a float32 brain saved, or a file read onto one). A
+        read, on the host, of a graph on any backend; a loaded file's parameters are checked by
+        it."""
+        code = self.learned_code
+        assert code is not None
+        efficacy, bias = graph.efficacy, graph.bias
+        if any(efficacy[synapses].any() for synapses, _, _ in self._code_synapses.values()):
+            return False
+        held, wanted = bias[self.code_index], -code.thresholds
+        return bool(
+            np.array_equal(held, wanted)
+            or np.array_equal(held, wanted.astype(np.float32).astype(np.float64))
+        )
 
     def _learn_code(self, state: BrainState) -> None:
         """The learned code's step from an accepted moment's settled ``state``: the sensory,
@@ -3585,6 +3782,7 @@ class Brain:
         features: int = 8,
         field: int = 3,
         code: int | None = None,
+        cortex_reads: str | None = "code",
         learned_code: int | None = None,
         attention: bool = False,
         seed: int = 0,
@@ -3632,7 +3830,12 @@ class Brain:
         ``"sensory"`` and ``"trace"`` projections.
 
         ``code=units`` keys the memories on a fixed sparse code of the observation and, on a
-        vector brain, makes the sensory region that code. ``learned_code=units`` places a region
+        vector brain, makes the sensory region that code. ``cortex_reads`` (with ``code``, on a
+        vector brain) is what the cortex reads: ``"code"`` (the founder), ``"both"`` (the code,
+        and the observation itself in a region of one neuron per input, ``observation``, that
+        projects into the first module beside it) or ``"observation"`` (the observation itself,
+        the code keying the memories alone); every memory keys on the code whichever it reads.
+        ``learned_code=units`` places a region
         between the senses and the first module that settles to a learned sparse code, which the
         cortex reads and the memories key on; ``attention=True`` is the recall recipe for it.
         ``learned_fields=features`` (an image brain) reads the image through that many receptive
@@ -3690,7 +3893,8 @@ class Brain:
                 observers=observers, lateral=lateral, teaching=teaching, scales=scales,
                 features=features, field=field, code=code, learned_code=learned_code,
                 attention=attention, seed=seed, slots=slots, learned_fields=learned_fields,
-                ports=ports, tied=tied, fields_motor=fields_motor, options=options,
+                ports=ports, tied=tied, fields_motor=fields_motor, cortex_reads=cortex_reads,
+                options=options,
             )
         if inputs is None or actions is None:
             raise TypeError(
@@ -3711,7 +3915,8 @@ class Brain:
                 observers=observers, lateral=lateral, teaching=teaching, scales=scales,
                 features=features, field=field, code=code, learned_code=learned_code,
                 attention=attention, seed=seed, slots=slots, learned_fields=learned_fields,
-                ports=ports, tied=tied, fields_motor=fields_motor, options=options,
+                ports=ports, tied=tied, fields_motor=fields_motor, cortex_reads=cortex_reads,
+                options=options,
             )
         if not isinstance(attention, bool):
             raise ValueError("attention must be boolean")
@@ -3773,7 +3978,7 @@ class Brain:
             scales=scales, features=features, field=field, code=code,
             learned_code=learned_code, seed=seed, slots=slots, learned_fields=learned_fields,
             ports=ports, tied=None if connectome is not None else tied,
-            fields_motor=fields_motor,
+            fields_motor=fields_motor, cortex_reads=cortex_reads,
         )
         # the tied projections by the connectome's populations: the layout's own, or the ones
         # the caller names on a custom anatomy
@@ -3840,6 +4045,8 @@ class Brain:
                          "ports": layout["ports"]}
             if shared:
                 place = {**place, "tied": shared}
+            if layout["cortex_reads"] != "code":
+                place = {**place, "cortex_reads": layout["cortex_reads"]}
             return cls(
                 connectome, seed=seed, slots=slots, code=units,
                 inputs=layout["inputs"] if layout["coded_cortex"] else None,
@@ -3907,6 +4114,8 @@ class Brain:
             result._composition["image"] = list(layout["image"])
         if layout["coded_cortex"]:
             result._composition["code"] = units
+        if layout["cortex_reads"] != "code":
+            result._composition["cortex_reads"] = layout["cortex_reads"]
         if learned:
             result._composition["learned_code"] = learned
         if layout["fields"]:
@@ -4372,6 +4581,9 @@ class Brain:
             genes.update({f"learned_code_{name}": value for name, value in learned.genes().items()})
         if self.attention:
             genes["attention"] = True
+        if self._cortex_reads == "both" or (
+                self._composition is not None and "cortex_reads" in self._composition):
+            genes["cortex_reads"] = self._cortex_reads
         if self.surprise is not None and self.orienting is not None:
             genes["surprise"] = {**self.surprise.settings(), **self.orienting.settings()}
         if self.bound is not None:
@@ -4402,7 +4614,8 @@ class Brain:
                     else (0 if self.sparse_code is None else int(self.sparse_code.expansion)),
                     "fan_in": 0 if self.sparse_code is None else int(self.sparse_code.fan_in),
                     "winners": 0 if self.sparse_code is None else int(self.sparse_code.winners),
-                    "cortex": "code" if self.coded_cortex or learned is not None
+                    "cortex": "both" if self._cortex_reads == "both"
+                    else "code" if self.coded_cortex or learned is not None
                     else "observation",
                     "separator": None
                     if self.hippocampus is None or self.hippocampus.separator is None
@@ -4453,12 +4666,14 @@ class Brain:
 
     # -- stimulus
 
-    def _observations(self, observations: Any) -> np.ndarray:
+    def _observations(self, observations: Any, *, memory: bool = True) -> np.ndarray:
         """Observations as a nonempty finite batch of the brain's width, ``(rows, inputs)``.
         A brain with senses by name also takes them by name, and reads its map's part itself
-        (``_sensed_rows``)."""
+        (``_sensed_rows``). Without ``memory`` (an independent sample: ``predict``,
+        ``accuracy``, ``fit``, ``stimulus(memory=False)``) the bound records complete nothing:
+        the senses left silent stay silent."""
         if self._senses is not None:
-            observations = self._sensed_rows(observations)
+            observations = self._sensed_rows(observations, complete=memory)
         x = np.asarray(observations, dtype=float)
         if x.ndim < 2 or not x.shape[0] or not np.isfinite(x).all():
             raise ValueError(
@@ -4655,7 +4870,32 @@ class Brain:
         unit in ten kept and the row scaled to unit length; with a learned code the
         rectified code the region settles to on the observations alone, without a context,
         at unit length, the key of every memory."""
-        return self._code(self._observations(observations))
+        x = self._observations(observations)
+        if self.learned_code is None:
+            return self._code(x)
+        key, _ = self._independent_code(x)
+        return key
+
+    def _independent_code(self, x: np.ndarray) -> tuple[np.ndarray, BrainState]:
+        """The learned key of observations and the code phase it is read from, for a read that
+        owes nothing to a stream: the region settled once, from rest, at the step every state
+        of it is stable under (``LearnedCode.rest``). Both are functions of the tables and the
+        observations alone, whatever the stream last settled and whatever step it reached. The
+        stream's step, sub-network and latest phase stay as they are; the report of the solve
+        is the read's (``last_settlement``)."""
+        region = self.learned_code
+        assert region is not None
+        held = region.halvings, region.graph, region.last
+        try:
+            region.rest()
+            phase = self._settle_code(x, context=False, report=False, cold=True)
+        finally:
+            region.halvings, region.graph, region.last = held
+        self._code_settlement = {
+            "code_steps": int(phase.steps),
+            "code_residual": float(np.max(phase.residual)),
+        }
+        return self._moment_key(x, region.code_of(phase.state.activation)), phase.state
 
     def _code(self, x: np.ndarray) -> np.ndarray:
         """The observation code of validated observations; the observations themselves,
@@ -4744,7 +4984,7 @@ class Brain:
 
     def _settle_code(
         self, x: np.ndarray, *, context: bool = True, trace: Trace | None = None,
-        report: bool = True,
+        report: bool = True, cold: bool = False,
     ) -> Equilibrium:
         """The code phase of a moment's settle: the learned code's region settled under the
         dictionary's read of the sensory activation the observations give and, with
@@ -4772,7 +5012,7 @@ class Brain:
                 drive = held.amplitude * held.hearing * held.trace
             z = model.activation(drive + bias[self.prefrontal_index])
         warm = None
-        current = self._activity()
+        current = None if cold else self._activity()
         if current is not None and len(np.atleast_2d(current.v)) == len(x):
             warm = BrainState(
                 np.atleast_2d(current.v)[:, self.code_index].copy(),
@@ -4853,7 +5093,11 @@ class Brain:
             steps = state.steps
         bias = self.brain.bias
         for index in (self.sensory_index, self.prefrontal_index):
-            v[:, index] = drive[:, index] + bias[index]
+            if _resident(drive):  # a drive on its device: these columns alone come to the host
+                columns = _host_copy(drive[:, self.brain._torch.index_of(index)])
+            else:
+                columns = drive[:, index]
+            v[:, index] = columns + bias[index]
         v[:, self.code_index] = np.atleast_2d(coded[2].v)
         a[:, self.code_index] = np.atleast_2d(coded[2].adaptation)
         return BrainState(v, self.brain.neuron_model.activation(v), a, steps)
@@ -4864,8 +5108,11 @@ class Brain:
         return self._code(observations) if code is None else code
 
     def _sensed(self, x: np.ndarray, code: np.ndarray) -> np.ndarray:
-        """What the sensory neurons are given: the observations, or with a coded cortex their
-        code."""
+        """What the neurons the observation drives are given (``_sensed_index``): the
+        observations, or with a coded cortex their code, and with ``cortex_reads="both"`` the
+        code followed by the observations themselves."""
+        if len(self.observation_index):
+            return np.concatenate([code, x], axis=1)
         return code if self.coded_cortex else x
 
     def _heard(self, x: np.ndarray, code: np.ndarray) -> np.ndarray:
@@ -4900,17 +5147,34 @@ class Brain:
     def stimulus(self, observations: Any, *, memory: bool = True) -> np.ndarray:
         """The drive of a batch of observations: the sensory neurons stimulated, plus the
         working memory, the efference copy, the heard history, the recall memory and the
-        hippocampal recall when ``memory`` is set. An episodic memory that votes in the
-        choice (``memory_choice``) is not read into the drive. The recall memory addresses
-        the moment here and keeps the address for the moment's write and lesson. Both
-        memories read the observation code; a learned code settles on the observations
-        alone, as the cortex reads it."""
+        hippocampal recall when ``memory`` is set; with it the bound records also complete the
+        senses an observation by name leaves silent, and without it they are not read. An
+        episodic memory that votes in the choice (``memory_choice``) is not read into the
+        drive. The recall memory addresses the moment here and keeps the address for the
+        moment's write and lesson. Both memories read the observation code; a learned code
+        settles on the observations alone, as the cortex reads it."""
         coded = self._coded_moment  # the moment's code, when this is its settle
-        if coded is not None and coded[0] is observations:
+        region = self.learned_code
+        if not memory and region is not None:
+            # Independent rows share neither live activity nor a step inherited from the stream.
+            x = self._observations(observations, memory=False)
+            key, phase = self._independent_code(x)
+            drive = self._stimulus(x, key, memory=False, code_phase=phase)
+        elif coded is not None and coded[0] is observations:
             drive = self._stimulus(coded[0], coded[1], memory=memory)
         else:
-            x = self._observations(observations)
+            x = self._observations(observations, memory=memory)
             drive = self._stimulus(x, self._code(x), memory=memory)
+        return drive if self._settling or not _resident(drive) else _host_copy(drive)
+
+    def _branch_stimulus(self, x: np.ndarray) -> np.ndarray:
+        """The drive of an imagined moment without the memories, which its branch reads: the
+        moment ``_prepare`` just coded, so a learned code enters as the phase the branch
+        settled for it. An independent read (``stimulus(memory=False)``) settles the code from
+        rest instead, as ``predict`` does."""
+        coded = self._coded_moment
+        assert coded is not None and coded[0] is x
+        drive = self._stimulus(x, coded[1], memory=False)
         return drive if self._settling or not _resident(drive) else _host_copy(drive)
 
     @_operation
@@ -5054,12 +5318,13 @@ class Brain:
 
     @property
     def _sensory_columns(self) -> slice | np.ndarray:
-        """The sensory neurons as a slice where they are one range (``stream.columns``)."""
+        """The neurons the observation drives (``_sensed_index``) as a slice where they are one
+        range (``stream.columns``)."""
         held = self.__dict__.get("_sensory_held")
-        if held is None or held[0] is not self.sensory_index:
+        if held is None or held[0] is not self._sensed_index:
             from .stream import columns as contiguous
 
-            held = (self.sensory_index, contiguous(self.sensory_index))
+            held = (self._sensed_index, contiguous(self._sensed_index))
             self.__dict__["_sensory_held"] = held
         return held[1]
 
@@ -5091,7 +5356,8 @@ class Brain:
             ),
         )
 
-    def _stimulus(self, x: np.ndarray, code: np.ndarray, *, memory: bool = True) -> np.ndarray:
+    def _stimulus(self, x: np.ndarray, code: np.ndarray, *, memory: bool = True,
+                  code_phase: BrainState | None = None) -> np.ndarray:
         """The drive of validated observations and their code."""
         kernel = self._memories_kernel(len(x)) if memory else None
         if memory and kernel is None and self._compiled_moment():
@@ -5103,12 +5369,12 @@ class Brain:
             drive = self._resident_drive(kernel, x, code)
         else:
             drive = np.zeros((len(x), self.connectome.n))
-            drive[:, self.sensory_index] = (
+            drive[:, self._sensed_index] = (
                 self._sensed(x, code) * self.brain.neuron_model.stimulus_amplitude
             )
         region = self.learned_code
         if region is not None:
-            drive = self._unit_read(x, drive, memory=memory)
+            drive = self._unit_read(x, drive, memory=memory, phase=code_phase)
         if memory:
             for held in (self.recall, self.working_memory, self.hippocampus):
                 if held is not None:
@@ -5124,7 +5390,9 @@ class Brain:
             # every memory in order; the recall memory's address, before the settle, reads the
             # stream's slots
             drive = self.memories.stimulus(drive, self._read_moment(x, code))
-        return cast(np.ndarray, drive)
+        # a drive made on the device from observations read finite and the memories' own reads:
+        # the settles of the moment take it as read (a host array is returned as it is)
+        return cast(np.ndarray, _trusted(drive))
 
     # -- where the brain runs
 
@@ -5181,7 +5449,7 @@ class Brain:
         """Take the backend the rule chooses at the rows of a brain's first moment. Invalid
         observations are the operation's to refuse, and the next moment decides."""
         try:
-            rows = len(self._observations(observations))
+            rows = len(self._observations(observations, memory=False))  # a count reads nothing
         except (TypeError, ValueError):
             return
         self._place_at(rows)
@@ -5237,7 +5505,7 @@ class Brain:
         and the settle reads it: nothing of it comes to the host."""
         xp = arrays_of(kernel)
         drive = xp.zeros((len(x), self.connectome.n))
-        drive[:, xp.columns(kernel.index_of(self.sensory_index))] = kernel.observed(
+        drive[:, xp.columns(kernel.index_of(self._sensed_index))] = kernel.observed(
             self._sensed(x, code)
         ) * self.brain.neuron_model.stimulus_amplitude
         return drive
@@ -5256,10 +5524,16 @@ class Brain:
 
         ``fit`` begins with ``reset(keep=("arousal",))``: every stream starts afresh and the
         arousal state stays as it is, since a control on independent samples does not change
-        a life."""
-        drive = self.stimulus(observations, memory=False)
+        a life.
+
+        With a learned code a row's drive reads the weights the lessons move (the code's
+        projections onto its readers), so each minibatch's drive is made when its lesson
+        begins, under the parameters of that step, as ``predict`` makes it. Without one the
+        drive of a row is fixed and is made once for the whole fit."""
+        coded = self.learned_code is not None
+        x = self._observations(observations, memory=False)
         labels = self.learner._labels(np.asarray(labels))
-        if len(labels) != len(drive):
+        if len(labels) != len(x):
             raise ValueError("observations and labels must have the same batch size")
         for name, value, minimum in (("epochs", epochs, 0), ("batch", batch, 1)):
             if (
@@ -5268,6 +5542,8 @@ class Brain:
                 or value < minimum
             ):
                 raise ValueError(f"{name} must be an integer >= {minimum}")
+        # every argument is valid before anything is read: a refused fit leaves the brain
+        drive = None if coded else self.stimulus(x, memory=False)
         if self._unplaced:
             self._place_at(min(batch, len(labels)))
         # Supervision changes the parameters under any previously cached decision.
@@ -5277,12 +5553,14 @@ class Brain:
             order = self.rng.permutation(len(labels))
             for start in range(0, len(labels), batch):
                 rows = order[start : start + batch]
-                self.learner.step(drive[rows], labels[rows])
-            history.append(self.accuracy(observations, labels))
+                taught = self.stimulus(x[rows], memory=False) if drive is None else drive[rows]
+                self.learner.step(taught, labels[rows])
+            history.append(self.accuracy(x, labels))
         return history
 
     def _equilibrate(
-        self, drive: np.ndarray, state: BrainState | None, *, budget: int, tolerance: float
+        self, drive: np.ndarray, state: BrainState | None, *, budget: int, tolerance: float,
+        live_code: bool = True,
     ) -> Equilibrium:
         """One bounded free solve, with underrelaxation if fast repair does not qualify.
 
@@ -5295,7 +5573,8 @@ class Brain:
 
         cfg = self.learner.config
         brain = self.brain
-        state = self._warm(drive, state)  # with a learned code: its phase in the warm start
+        if live_code:
+            state = self._warm(drive, state)  # the continuing moment owns this phase
         if cfg.qualified:
             return brain.equilibrate(
                 drive,
@@ -5661,7 +5940,11 @@ class Brain:
         read = self._read_judged(drive, state, operation)
         if read is not None:
             return read
-        phase = self._equilibrate(drive, state, budget=cfg.free_steps, tolerance=cfg.tolerance)
+        if operation == "predict" and self.learned_code is not None:
+            phase = self._equilibrate(drive, state, budget=cfg.free_steps, tolerance=cfg.tolerance,
+                                      live_code=False)
+        else:
+            phase = self._equilibrate(drive, state, budget=cfg.free_steps, tolerance=cfg.tolerance)
         rescue, rescued = 0, False
         # a budget of no sweeps has no rescue of as many
         if cfg.free_steps > 0 and not phase.qualified.all() and all(
@@ -5747,7 +6030,7 @@ class Brain:
         return self._choices(state)
 
     def accuracy(self, observations: Any, labels: Any) -> float:
-        x = self._observations(observations)
+        x = self._observations(observations, memory=False)
         expected = self.learner._labels(np.asarray(labels))
         if len(expected) != len(x):
             raise ValueError("observations and labels must have the same batch size")
@@ -5933,8 +6216,12 @@ class Brain:
         """A lesson of validated arguments at the moment ``x``, the fields learning from its
         frames: ``lesson``'s, and ``live``'s with ``lesson=``."""
         report = dict(self._lesson(x, labels, targets=targets, weights=weights))
-        if self.fields is not None:  # the fields learn from the frames a lesson shows
-            self.fields.learn(x[:, : self.fields.inputs])
+        if self.fields is not None:  # a row of weight zero supplies no training frame
+            frames = x[:, : self.fields.inputs]
+            if weights is not None:
+                frames = frames[weights > 0]
+            if len(frames):
+                self.fields.learn(frames)
         return report
 
     def _lesson_arguments(
@@ -6056,10 +6343,13 @@ class Brain:
             _moment.SHORTCUTS and self.learned_code is None and self.sparse_code is None
             and self.fields is None and self._compiled_moment()
         ):  # the compiled moment's read without the general path's layers (``_settled``)
+            # a lesson by slot (``learning_surprise_slots``) leaves agreeing slots open, which
+            # the general path's phases do: no lesson of several slots in one call then
+            by_slot = self.learner.config.surprise_slots and self.learner.slot_count > 1
             if _moment.ONE_CALL and labels is not None and not (labels.size and labels.min() < 0):
                 # with the judging solve, in one call (the general path judges open slots)
                 judged = self._judge_compiled(
-                    x, labels, _moment.ONE_LESSON and weights is None
+                    x, labels, _moment.ONE_LESSON and weights is None and not by_slot
                 )
             if judged is not None:
                 drive = judged[0]
@@ -6103,7 +6393,8 @@ class Brain:
             # lesson of no row (``Learner.step`` returns it for these validated labels)
             if not differs.any():
                 agreed = self.learner._untaught(differs)
-            elif _moment.ONE_LESSON and weights is None and labels is not None:
+            elif (_moment.ONE_LESSON and weights is None and labels is not None
+                  and not (self.learner.config.surprise_slots and self.learner.slot_count > 1)):
                 # the rows that differ are taught in one call, from the phases to the written
                 # efficacies, the read's maps and the carried gains
                 report = _moment.taught_lesson(self, drive, self._activity(), labels, differs)
@@ -6145,6 +6436,8 @@ class Brain:
         if self.longterm is not None and self.longterm.attended is not None:
             # the heads' lesson: each head's choice of record scored against the movement
             teaching.update(self.longterm.attended.learn(self.learner.brain, lesson))
+        if lesson.opposite is not None:
+            teaching.update(self.learner._scheduled_credit(drive))
         # a row of several motor slots agrees only where every slot does, so beside the rows
         # the report counts the slots: zero where the lesson does not judge its rows
         teaching["agreed_slots"] = matched
@@ -6162,6 +6455,8 @@ class Brain:
         # under the observation code; under the learner's surprise rule, for the rows the
         # lesson taught, those whose complete answer differed from the label.
         shown = np.ones(batch, bool) if lesson.taught is None else lesson.taught
+        if weights is not None:  # a row of weight zero shows nothing
+            shown = shown & (np.asarray(weights) > 0)
         episodic = self._episodic
         if (
             episodic is not None and episodic.demonstrations and shown.any() and not replayed
@@ -7101,7 +7396,7 @@ class Brain:
         try:
             for value in sequence:
                 self._prepare(value, trace=trace)  # a learned code in the branch's own context
-                drive = self.stimulus(value, memory=False)
+                drive = self._branch_stimulus(value)
                 code = self._coded(value)
                 place = self._placed(value)
                 drive = branch.stimulus(drive, self._read_moment(value, code, place))
@@ -7193,13 +7488,16 @@ class Brain:
         self, x: np.ndarray, drive: np.ndarray, free: BrainState
     ) -> np.ndarray | None:
         """``_choose(x, drive, free, greedy=True)`` of the compiled moment in the calls it makes
-        for a brain of one motor slot without an episodic vote, a learned code, an efference
-        copy, a heard history or rehearsal: the same action and state to the bit; None for any
-        other brain (the caller then chooses)."""
+        for a brain of one motor slot without an episodic vote, a learned code, learned fields,
+        an efference copy, a held message, long-term records, a heard history or rehearsal: the
+        same action and state to the bit; None for any other brain (the caller then chooses)."""
         agent = self.basal_ganglia
         if (
             self._episodic is not None or self.learned_code is not None
             or self.efference is not None
+            # a held message and long-term records hear the moment, learned fields learn from
+            # it: ``_choose`` takes them
+            or self.message is not None or self.longterm is not None or self.fields is not None
             or (self.history is not None and type(self.history) is not History)
             or self.learner.slot_count != 1 or self.learner.config.rehearsal
             or type(agent).act is not ActorCritic.act or _resident(drive)
@@ -7444,8 +7742,9 @@ class Brain:
     ) -> dict[str, float]:
         """Dopamine from the reward of the last action; ``done`` rows start a new episode.
 
-        A ``done`` row's working trace, efference copy and heard history begin afresh, and its
-        recall memory's slots are emptied.
+        A ``done`` row's working trace, efference copy, heard history, held message and
+        long-term records' turn begin afresh, and its recall memory's slots are emptied; the
+        long-term records themselves stay.
         The hippocampus records the reward of the chosen action for the situation it was
         chosen in, and the next choice in that situation reads the record. A refused
         feedback update preserves that pending action and both memories; retry this
@@ -7454,6 +7753,8 @@ class Brain:
         still belongs to the state the action was chosen in. With a positive
         ``recall_address_reward`` the recall memory's address map steps on its own trace by
         the same dopamine, and the report names the step (``address_reward_step``).
+        With bound records ``learn`` pays and refuses no record: a reward reaches the record of
+        the acted moment through ``step`` and ``live``.
         """
         following = self._observations(next_observations)
         # Preflight without reading or resetting memories: invalid input must not write an episode.
@@ -7502,6 +7803,8 @@ class Brain:
             None if told is None or not done.any()
             else {name: value.copy() for name, value in told.streams().items()}
         )
+        kept = self.longterm
+        kept_streams = None if kept is None or not done.any() else kept.snapshot()
         recalled = self.recall
         recalled_state = None if recalled is None or not done.any() else recalled.snapshot()
         episodic = self._episodic  # its context records, temporal contexts and paths
@@ -7530,6 +7833,9 @@ class Brain:
                 heard.reset(len(done), rows=np.flatnonzero(done))
             if told is not None and done.any():
                 told.reset(len(done), rows=np.flatnonzero(done))
+            if kept is not None and done.any():
+                # the streams whose episode ended hold no turn; every record stays
+                kept.reset(len(done), rows=np.flatnonzero(done))
             if recalled is not None and done.any():
                 recalled.reset(len(done), rows=np.flatnonzero(done))
             next_drive = self._moment_drive(following)
@@ -7560,6 +7866,8 @@ class Brain:
             if told is not None and told_streams is not None:
                 for name, value in told_streams.items():
                     setattr(told, name, value)
+            if kept is not None and kept_streams is not None:
+                kept.resume(kept_streams)
             if recalled is not None and recalled_state is not None:
                 recalled.restore(recalled_state)
             if episodic is not None and episode_values is not None:
@@ -7721,7 +8029,7 @@ class Brain:
         ``compressed=False`` writes a plain archive, as ``cadence.checkpoint.save`` does: larger
         on disk, and a large brain's is written in a small part of the time deflating takes.
         """
-        from .checkpoint import _learner_data, _write
+        from .checkpoint import _has_learning_credit, _learner_data, _write
         from .receipts import canonical_json
 
         if self._senses is not None and int(self._senses["space"]):
@@ -7734,6 +8042,12 @@ class Brain:
         store = self.hippocampus
         fading = isinstance(store, SynapticMemory) and bool(store.fade)
         features = []  # what a reader must hold beyond 0.99.1's (``FEATURES_FORMAT``)
+        credit = _has_learning_credit(self.learner.config)
+        if credit:
+            features.append("learning_credit")
+        by_slot = bool(self.learner.config.surprise_slots)
+        if by_slot:
+            features.append("learning_surprise_slots")
         held_map = self.space
         if held_map is not None and (
                 getattr(held_map, "values", None) or getattr(held_map, "surprise", None)
@@ -7743,11 +8057,20 @@ class Brain:
             features.append("surprise")
         if self.bound is not None:
             features.append("bound")
+        # what the cortex reads, where a file must name it: beside the code, and in place of it
+        # in a composed brain (a brain of an anatomy of its own that reads the observation is
+        # the brain of code=units without inputs, which the formats before read)
+        reads = self._cortex_reads if self._cortex_reads == "both" or (
+            self._composition is not None and "cortex_reads" in self._composition) else None
+        if reads is not None:
+            features.append("cortex_reads")
         if self.longterm is not None and (
                 self.longterm.attention is not None or self.longterm.motor):
             features.append("heads")
         if self.recall is not None and self.recall.strength:
             features.append("recall_strength")
+        if self.recall is not None and self.recall.key_norm:
+            features.append("recall_key_norm")
         if (self.longterm is not None and self.longterm.strength) or (
                 isinstance(store, SynapticMemory) and bool(store.fade_keep)):
             features.append("strength")
@@ -7770,6 +8093,12 @@ class Brain:
         }
         if features:
             metadata["features"] = features
+        if credit:
+            metadata["learning_credit"] = True
+        if by_slot:
+            metadata["learning_surprise_slots"] = True
+        if reads is not None:
+            metadata["cortex_reads"] = reads
         # what it ran on, where that is not the CPU by name: such a file keeps its bytes
         ran_on = self.placement
         if ran_on["backend"] != "cpu" or ran_on["chosen_by"] == "auto":
@@ -7977,8 +8306,8 @@ class Brain:
             strong = saved["format"] == FEATURES_FORMAT
             if named != _saved_features(saved) or strong != bool(named):
                 raise ValueError(
-                    "memories that grow strong and the learned heads belong to checkpoint "
-                    f"format {FEATURES_FORMAT}, which names them as its features"
+                    f"the features of checkpoint format {FEATURES_FORMAT} must be named "
+                    "and match the saved settings"
                 )
             if not strong and (saved["format"] == LONGTERM_FORMAT) != with_records:
                 raise ValueError(
@@ -8010,6 +8339,16 @@ class Brain:
             learner = Learner.load(
                 path, backend=cast(Backend, asked), device=device, precision=precision
             )
+            if "learning_credit" in named:
+                from .checkpoint import _has_learning_credit
+
+                if not _has_learning_credit(learner.config):
+                    raise ValueError("the checkpoint named learning_credit without its settings")
+            if ("learning_surprise_slots" in named) != bool(learner.config.surprise_slots):
+                raise ValueError(
+                    "the checkpoint's learning_surprise_slots feature and its learner's "
+                    "setting disagree"
+                )
             if learner.config.nudge != "cross_entropy":
                 raise ValueError(
                     removed_on_load("learner", "nudge", learner.config.nudge, "learning_nudge")
@@ -8021,6 +8360,15 @@ class Brain:
             code = _load_code(
                 meta, data, len(populations.get("sensory", populations.get("visual/input", ())))
             )
+            # what the cortex reads beside or in place of the code, where the file names it
+            reads = meta.get("cortex_reads")
+            if reads is not None and (
+                reads not in ("both", "observation") or code is None
+                or code[2] != (reads == "both")
+            ):
+                raise ValueError("invalid saved cortex_reads")
+            if composition is not None and composition.get("cortex_reads") not in (None, reads):
+                raise ValueError("saved cortex_reads disagrees with composition provenance")
             learned = _validate_learned_code(meta, data, learner)
             fields = _load_fields(
                 meta, data, len(populations.get("sensory", populations.get("visual/input", ())))
@@ -8066,6 +8414,7 @@ class Brain:
                 slots=[int(k) for k in learner.slot_sizes],
                 code=0 if code is None else code[1].expansion,
                 inputs=code[0] if code is not None and code[2] else None,
+                cortex_reads=reads,
                 learned_code=learned or None,
                 learned_fields=None if fields is None else fields[0].features,
                 image=None if fields is None else (
@@ -8146,14 +8495,14 @@ class Brain:
                 region.work.update(
                     {k: int(v) for k, v in meta["learned_code"]["work"].items() if k in region.work}
                 )
-                installed = result._installed(learner.brain)
-                if not np.array_equal(installed.efficacy, learner.brain.efficacy) or not (
-                    np.array_equal(installed.bias, learner.brain.bias)
-                ):
+                if not result._code_installed(learner.brain):
                     raise ValueError(
                         "the saved learned code tables disagree with the saved synapses and "
                         "biases of the code region"
                     )
+                kernel = learner.brain._torch
+                if kernel is not None and kernel.device.type != "mps":
+                    region.place(kernel.device)  # the region's phase where the loaded brain runs
                 # the region's phase at the step it was saved at, and its two switches
                 region.restep(int(meta["learned_code"]["stepping"]))
                 region.learning = bool(meta["learned_code"]["learning"])
@@ -8559,6 +8908,7 @@ _GROW_LOOP = frozenset(
         "features",
         "field",
         "code",
+        "cortex_reads",
         "learned_code",
         "attention",
         "apical",
@@ -8884,6 +9234,8 @@ def _composed_again(brain: Brain) -> tuple[Any, int, dict[str, Any]]:
         settings["code"] = composition["code"]
     elif brain.sparse_code is not None:  # an image brain's memories key on the code alone
         settings["code"] = int(brain.sparse_code.expansion)
+    if "cortex_reads" in composition:  # what the cortex reads beside or in place of the code
+        settings["cortex_reads"] = composition["cortex_reads"]
     for name in ("learned_code", "apical"):
         if name in composition:
             settings[name] = composition[name]
@@ -8985,6 +9337,16 @@ def _grown_checkpoint(
         if name in meta_old:
             meta[name] = meta_old[name]
     # a limit no smaller than the graph's own follows the blocks that grew, as compose takes it
+    apical = meta.get("apical")
+    if apical is not None and "pool_fractions" in apical:
+        old_groups = np.asarray(old["apical_groups"])
+        new_groups = np.asarray(data["apical_groups"])
+        fractions = dict(zip(np.unique(old_groups[old_groups >= 0]), apical["pool_fractions"],
+                             strict=True))
+        seen_groups = np.unique(new_groups[new_groups >= 0])
+        meta["apical"] = {**apical, "pool_fractions": [
+            fractions.get(group, apical["fraction"]) for group in seen_groups
+        ]}
     if meta_old.get("dense_limit", 0) >= 2048:
         meta["dense_limit"] = max(meta_old["dense_limit"], meta_new.get("dense_limit", 0))
     data["meta"] = np.array(canonical_json(meta))

@@ -213,7 +213,7 @@ impl Graph {
             dt: self.rule[0], slope: self.rule[1], threshold: self.rule[2], rest: self.rule[3],
             leak: self.rule[4], has_apical: 0, pool_of: vec_of(&self.pool_of),
             pool_index: vec_of(&self.pool_index), pool_starts: vec_of(&self.pool_starts),
-            pool_run: vec_of(&self.pool_run), fraction: self.compartment[0],
+            pool_run: vec_of(&self.pool_run), fraction: vec_of(&self.compartment[..1]),
             floor2: self.compartment[1], tiny: self.compartment[2],
         }
     }

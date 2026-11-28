@@ -29,12 +29,15 @@ assert _spec is not None and _spec.loader is not None
 panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(panel)
 
-# What 0.100.0, the release before this one, reads (its ``Brain.load``)
-PREVIOUS = "0.100.0"
+# What the newest release in this checked-in fixture panel (0.104.0) reads.
+PREVIOUS = "0.104.0"
 PREVIOUS_FORMATS = frozenset(
     {"cadence-brain/1", "cadence-brain/2", "cadence-brain/3", "cadence-brain/4", "cadence-brain/5"}
 )
-PREVIOUS_FEATURES = frozenset({"strength", "heads", "recall_strength", "surprise", "map"})
+PREVIOUS_FEATURES = frozenset(
+    {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
+     "recall_key_norm", "learning_credit"}
+)
 
 FILES = [
     pytest.param(version, name, id=f"{version}-{name}")
@@ -50,10 +53,13 @@ def _load(path: Path) -> cd.Brain:
 
 
 def test_the_fixtures_cover_every_released_version_from_0_99_0():
-    assert set(RELEASED) == {"0.99.0", "0.99.1", PREVIOUS}
+    # 0.103.2 has no fixture: its file formats and features are those of 0.103.1
+    assert set(RELEASED) == {
+        "0.99.0", "0.99.1", "0.100.0", "0.101.0", "0.102.0", "0.103.0", "0.103.1", PREVIOUS
+    }
     assert set(RELEASED[PREVIOUS]["brains"]) == set(panel.PANEL)
     size = sum(path.stat().st_size for path in HERE.rglob("*") if path.is_file())
-    assert size < 2_000_000
+    assert size < 8_000_000
 
 
 @pytest.mark.parametrize("version,name", FILES)
@@ -83,7 +89,7 @@ def _with_record(source: Path, target: Path, change) -> Path:
 
 
 def test_a_file_naming_a_feature_this_version_lacks_is_refused_by_name(tmp_path):
-    source = HERE / "v0.100.0" / "surprise.npz"
+    source = HERE / "v0.101.0" / "surprise.npz"
 
     def later(saved):
         saved["features"] = sorted([*saved["features"], "telepathy"])
@@ -93,7 +99,7 @@ def test_a_file_naming_a_feature_this_version_lacks_is_refused_by_name(tmp_path)
 
 
 def test_a_file_of_a_later_format_is_refused_by_its_name(tmp_path):
-    source = HERE / "v0.100.0" / "default.npz"
+    source = HERE / "v0.101.0" / "default.npz"
 
     def later(saved):
         saved["format"] = "cadence-brain/6"
@@ -116,25 +122,14 @@ def test_a_brain_without_the_new_options_saves_what_the_previous_release_reads(n
     }
 
 
-def test_a_brain_with_bound_records_names_the_feature_the_previous_release_refuses(tmp_path):
-    from cadence.senses import Ear, Things
-
-    things = Things({"hue": (0.0, 1.0)}, per=8)
-    ear = Ear(frames=4, bands=8)
-    brain = cd.Brain.compose(
-        senses={"eyes": things.widths, "ear": ear.width},
-        actions=2,
-        code=64,
-        bound=16,
-        voice="ear",
-        modules=(8,),
-        seed=0,
-        backend="cpu",
-    )
-    brain.act({"eyes": things.rows({"hue": [0.4]})}, greedy=True)
-    saved = panel.record(brain.save(tmp_path / "bound.npz"))
-    assert saved["format"] == "cadence-brain/5"
-    assert "bound" in saved["features"] and "bound" not in PREVIOUS_FEATURES
+def test_a_brain_whose_cortex_reads_the_senses_names_its_feature(tmp_path):
+    """The feature a release without ``cortex_reads`` refuses by name; 0.102.0 holds it."""
+    for reads in ("both", "observation"):
+        brain = cd.Brain.compose(inputs=40, actions=2, code=64, cortex_reads=reads,
+                                 modules=(8,), seed=0, backend="cpu")
+        brain.act(np.full((1, 40), 0.5), greedy=True)
+        saved = panel.record(brain.save(tmp_path / f"{reads}.npz"))
+        assert saved == {"format": "cadence-brain/5", "features": ["cortex_reads"]}
 
 
 def test_the_previous_release_job_saves_brains_that_continue_as_recorded(tmp_path):
@@ -149,7 +144,6 @@ def test_the_previous_release_job_saves_brains_that_continue_as_recorded(tmp_pat
     job.save(tmp_path)
     table = json.loads((tmp_path / "saved.json").read_text())
     assert set(table["brains"]) == set(panel.PANEL)
-    for name in ("default", "records", "map_values"):
+    for name in ("default", "records", "map_values", "bound"):
         brain = _load(tmp_path / f"{name}.npz")
         assert panel.continuation(brain, name) == table["brains"][name]["acts"]
-    assert "bound" in panel.record(tmp_path / "refused-bound.npz")["features"]

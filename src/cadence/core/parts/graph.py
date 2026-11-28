@@ -63,6 +63,8 @@ def state_of(brain: Brain) -> dict[str, Any]:
         out["apical.groups"] = np.asarray(ap.groups, dtype=np.int64)
         out["apical.fraction"] = np.float64(ap.fraction)
         out["apical.floor"] = np.float64(ap.floor)
+        if ap.pool_fractions is not None:  # pools of fractions of their own (a credit calibration)
+            out["apical.pool_fractions"] = np.asarray(ap.fractions, dtype=np.float64)
     return out
 
 
@@ -89,15 +91,20 @@ def restore(brain: Brain, state: dict[str, Any]) -> None:
     apical = None
     if "apical.synapses" in state:
         apical = brain.apical
+        pools = None
+        if "apical.pool_fractions" in state:
+            pools = tuple(float(x) for x in np.asarray(state["apical.pool_fractions"]).ravel())
         if apical is None or not (
             np.array_equal(apical.synapses, state["apical.synapses"])
             and np.array_equal(apical.groups, state["apical.groups"])
             and apical.fraction == float(state["apical.fraction"])
             and apical.floor == float(state["apical.floor"])
+            and apical.pool_fractions == pools
         ):
             apical = Apical(np.asarray(state["apical.synapses"], dtype=np.bool_),
                             np.asarray(state["apical.groups"], dtype=np.int64),
-                            float(state["apical.fraction"]), float(state["apical.floor"]))
+                            float(state["apical.fraction"]), float(state["apical.floor"]),
+                            pool_fractions=pools)
     brain.apical = apical
     brain.dense_limit = int(state["dense_limit"])
     brain._blocked = lay.size <= brain.dense_limit * brain.dense_limit

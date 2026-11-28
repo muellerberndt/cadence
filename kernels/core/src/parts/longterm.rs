@@ -50,6 +50,10 @@ pub struct LongTerm {
     pub cursor: usize,
 }
 
+/// The judge of the records a write may revise (`write`'s `revisable`): of the candidate slots
+/// it is given, a mark on each that holds the same event.
+pub type Judge<'a> = &'a dyn Fn(&LongTerm, &[usize]) -> Vec<bool>;
+
 impl Config {
     /// `LongTermMemory(width, value_width, capacity)`'s settings: the founder's defaults, with
     /// `idle`, `hold`, `direct` and the coarse stage as its construction works them out. A
@@ -334,10 +338,62 @@ impl LongTerm {
         }
     }
 
+    /// `_spared`: `spare` as a mark per slot; None where it names no slot of the store.
+    fn spared(&self, spare: Option<&[i64]>) -> Option<Vec<bool>> {
+        let capacity = self.config.capacity;
+        let mut marks = vec![false; capacity];
+        let mut any = false;
+        for &s in spare? {
+            if s >= 0 && (s as usize) < capacity {
+                marks[s as usize] = true;
+                any = true;
+            }
+        }
+        any.then_some(marks)
+    }
+
+    /// `_replaced_sparing`: the slot a write into a full memory takes where some records are
+    /// `spared`, the slot the memory's own rule takes among the others, or None where none is
+    /// left.
+    fn replaced_sparing(&self, spared: &[bool]) -> Option<usize> {
+        let c = &self.config;
+        if spared.iter().all(|&s| s) {
+            return None;
+        }
+        let among = |open: &dyn Fn(usize) -> bool, of: &[f64], other: f64| -> Vec<f64> {
+            of.iter().enumerate().map(|(s, &x)| if open(s) { x } else { other }).collect()
+        };
+        if c.keep != 0.0 {
+            let free = |s: usize| !spared[s] && !self.kept[s];
+            if (0..c.capacity).any(free) {
+                return Some(np::argmax(&among(&free, &self.faded, f64::NEG_INFINITY)));
+            }
+            return Some(np::argmin(&among(&|s| !spared[s], &self.deep, f64::INFINITY)));
+        }
+        if c.fade {
+            return Some(np::argmax(&among(&|s| !spared[s], &self.faded, f64::NEG_INFINITY)));
+        }
+        (0..c.capacity).map(|k| (self.cursor + k) % c.capacity).find(|&s| !spared[s])
+    }
+
     /// `write(key, value, recognised=, surprise=)`: the slot written and whether the write
     /// revised a held record. A key, value or surprise outside the finite numbers is refused.
     pub fn write(&mut self, key: &[f64], value: &[f64], recognised: Option<i64>,
                  surprise: Option<f64>) -> Result<(usize, bool), Error> {
+        let (slot, revised) = self.write_sparing(key, value, recognised, surprise, None, None)?;
+        // a write that spares no record takes a slot
+        let slot = slot.ok_or_else(|| Error::Shape("a write that spares nothing".into()))?;
+        Ok((slot, revised))
+    }
+
+    /// `write(key, value, recognised=, surprise=, spare=, revisable=)`: the slot written (None
+    /// where every record is spared and nothing is written) and whether the write revised a
+    /// held record. `spare` names slots a write that revises nothing does not replace;
+    /// `revisable` marks, of the candidate slots it is given, the ones the write may revise. A
+    /// key, value or surprise outside the finite numbers is refused.
+    pub fn write_sparing(&mut self, key: &[f64], value: &[f64], recognised: Option<i64>,
+                         surprise: Option<f64>, spare: Option<&[i64]>,
+                         revisable: Option<Judge>) -> Result<(Option<usize>, bool), Error> {
         let c = self.config.clone();
         if key.len() != c.width || !key.iter().all(|x| x.is_finite()) {
             return Err(refused(&format!("a key is one finite row of {} values", c.width)));
@@ -361,12 +417,17 @@ impl LongTerm {
         };
         let (mut slot, mut revised) = (usize::MAX, false);
         if let (Some(r), true) = (recognised, c.revise != 0.0) {
-            if r >= 0 {
+            if r >= 0 && revisable.map_or(true, |judge| judge(self, &[r as usize])[0]) {
                 slot = r as usize;
                 revised = true;
             }
         } else if c.revise != 0.0 && self.count > 0 {
-            let slots = self.candidates();
+            let mut slots = self.candidates();
+            if let (Some(judge), false) = (revisable, slots.is_empty()) {
+                let eligible = judge(self, &slots);
+                slots = slots.into_iter().zip(eligible).filter(|&(_, e)| e).map(|(s, _)| s)
+                    .collect();
+            }
             if !slots.is_empty() {
                 let scores = self.dots(&slots, key);
                 let best = if c.cosine {
@@ -384,9 +445,16 @@ impl LongTerm {
         let mut key = key.to_vec();
         let mut value = value.to_vec();
         if slot == usize::MAX {
+            // an empty slot is taken whatever is spared
+            let spared = if self.count < c.capacity { None } else { self.spared(spare) };
             if self.count < c.capacity {
                 slot = self.count;
                 self.count += 1;
+            } else if let Some(spared) = spared {
+                slot = match self.replaced_sparing(&spared) {
+                    Some(open) => open,
+                    None => return Ok((None, false)), // every record is spared: nothing written
+                };
             } else if c.keep != 0.0 {
                 slot = self.replaced();
             } else if c.fade {
@@ -430,16 +498,23 @@ impl LongTerm {
         }
         self.faded[slot] = 0.0;
         self.writes += 1;
-        Ok((slot, revised))
+        Ok((Some(slot), revised))
     }
 
     /// `moment()`: every held slot fades by its depth's and its recent use's law; a kept one
     /// does not, and one below it that fades to `forget` is forgotten; the sums decay.
     pub fn moment(&mut self) {
-        let c = &self.config;
-        if !c.fade || self.count == 0 {
+        self.moment_awaiting(None)
+    }
+
+    /// `moment(awaited=)`: `moment`, forgetting none of the slots `awaited` (records a caller
+    /// still awaits something for).
+    pub fn moment_awaiting(&mut self, awaited: Option<&[i64]>) {
+        if !self.config.fade || self.count == 0 {
             return;
         }
+        let held = if self.config.forget != 0.0 { self.spared(awaited) } else { None };
+        let c = &self.config;
         let n = self.count;
         let (scale, unit) = (1.0 / FLOOR, 1.0 / c.depth);
         for s in 0..n {
@@ -462,6 +537,9 @@ impl LongTerm {
                 let mut lost = self.faded[s] >= c.forget;
                 if c.keep != 0.0 {
                     lost &= !self.kept[s];
+                }
+                if let Some(held) = &held {
+                    lost &= !held[s];
                 }
                 self.gone[s] |= lost;
             }
@@ -487,12 +565,29 @@ impl LongTerm {
                 if args.has("source") {
                     return Err(refused("a source needs apart=its width"));
                 }
-                let (slot, revised) = self.write(&args.f64s("key")?, &args.f64s("value")?,
-                                                 recognised, surprise)?;
-                out.put("slot", Array::scalar_i64(slot as i64));
+                let spare = if args.has("spare") { Some(args.i64s("spare")?) } else { None };
+                // a caller's judge, as its marks on the held slots before the write
+                let marks = if args.has("revisable") { Some(args.bools("revisable")?) }
+                            else { None };
+                if marks.as_ref().is_some_and(|m| m.len() != self.count) {
+                    return Err(Error::Shape("revisable".into()));
+                }
+                let judge = |_: &LongTerm, slots: &[usize]| -> Vec<bool> {
+                    let marks = marks.as_deref().unwrap_or(&[]);
+                    slots.iter().map(|&s| marks[s]).collect()
+                };
+                let revisable: Option<Judge> = if marks.is_some() { Some(&judge) } else { None };
+                let (slot, revised) = self.write_sparing(
+                    &args.f64s("key")?, &args.f64s("value")?, recognised, surprise,
+                    spare.as_deref(), revisable)?;
+                out.put("slot", Array::scalar_i64(slot.map_or(-1, |s| s as i64)));
                 out.put("revised", Array::from_bool(&[], &[revised]));
             }
-            "moment" => self.moment(),
+            "moment" => {
+                let awaited = if args.has("awaited") { Some(args.i64s("awaited")?) }
+                              else { None };
+                self.moment_awaiting(awaited.as_deref());
+            }
             "state" => {}  // the state as the core holds it: a round trip
             _ => return Err(Error::Missing(method.to_string())),
         }
@@ -525,5 +620,30 @@ mod tests {
         assert_eq!((store.live(), store.live_count()), (vec![0], 1));
         assert!(store.deep[0] < 2.0 && store.deep[0] > 1.9);
         assert!(LongTerm::new(Config::new(4, 3, 40000)).is_err());
+    }
+
+    #[test]
+    fn a_write_spares_and_a_judge_decides_what_it_revises() {
+        let mut c = Config::new(3, 2, 2);
+        c.cosine = true;
+        c.revise = 0.9;
+        c.forget = 1.5;
+        let mut store = LongTerm::new(c).unwrap();
+        let (a, b, v) = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.5, 0.5]);
+        assert_eq!(store.write(&a, &v, None, None).unwrap(), (0, false));
+        // judged another event: the key the store holds takes a slot of its own
+        let never = |_: &LongTerm, slots: &[usize]| vec![false; slots.len()];
+        assert_eq!(store.write_sparing(&a, &v, None, None, None, Some(&never)).unwrap(),
+                   (Some(1), false));
+        // a full store: the spared slot is not replaced, and where both are nothing is written
+        assert_eq!(store.write_sparing(&b, &v, None, None, Some(&[0]), None).unwrap(),
+                   (Some(1), false));
+        assert_eq!(store.write_sparing(&[0.0, 0.0, 1.0], &v, None, None, Some(&[0, 1, -1, 7]),
+                                       None).unwrap(), (None, false));
+        assert_eq!(store.writes, 3);
+        // an awaited record is not forgotten
+        store.moment_awaiting(Some(&[1]));
+        store.moment_awaiting(Some(&[1]));
+        assert_eq!(store.gone, vec![true, false]);
     }
 }

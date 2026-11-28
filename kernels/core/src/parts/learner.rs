@@ -654,17 +654,70 @@ impl Learner {
         }
     }
 
+    /// `_finite_nudge_tolerance(nudge)`: the movement at which a finite nudged phase stops, or
+    /// None where it runs its whole budget: with `nudged_fixed`, without a tolerance, and where
+    /// the tolerance is too coarse to see the pull (from a fixed point the first sweep moves a
+    /// taught output by at most the step times the force times the activation's Lipschitz
+    /// bound, `certificate.lipschitz_constant`).
+    fn finite_nudge_tolerance(&self, graph: &Graph, nudge: &Nudge) -> Option<f64> {
+        let cfg = &self.config;
+        let tolerance = cfg.tolerance.filter(|&t| t != 0.0)?;
+        if cfg.nudged_fixed {
+            return None;
+        }
+        if nudge.anchor_gain.is_none() {
+            let rule = &graph.neuron;
+            let weight = match &nudge.weight {
+                None => 1.0,
+                Some(w) => np::max(&w.iter().map(|x| x.abs()).collect::<Vec<f64>>()),
+            };
+            let span = if cfg.cross_entropy { 1.0 } else { 1.0 + rule.leak };
+            // Python's `max(a, b)`: the second only where it is the larger
+            let (above, below) = (1.0 / (1.0 - rule.rest), rule.leak / rule.rest);
+            let lipschitz = rule.slope / 4.0 * if below > above { below } else { above };
+            let moved = nudge.beta.abs() * weight * span * rule.dt * lipschitz;
+            if moved <= tolerance {
+                return None;
+            }
+        }
+        Some(tolerance)
+    }
+
     /// `step(drive, None, warm=, weight=, targets=)`, the lesson of `target` (`(batch, n)`, as
     /// `soft_targets` makes it) on the finite path: the free phase from `warm` and its check,
     /// the two nudged phases under the apical gain the free phase set, and the update from
     /// their contrast; `graph` becomes the update's graph. Every row is taught (targets have
-    /// no answer to agree with). Qualified teaching is not held here.
+    /// no answer to agree with). A lesson whose rows all weigh zero pulls nothing and is the
+    /// lesson of no row (None): no phase runs, and the parameters, the moments and the counts
+    /// of updates stay as they are. Qualified teaching is not held here.
     pub fn lesson(&mut self, graph: &mut Graph, drive: &Rows, warm: Option<&State>,
-                  target: &[f64], weight: Option<&[f64]>) -> Result<Learned, Error> {
+                  target: &[f64], weight: Option<&[f64]>) -> Result<Option<Learned>, Error> {
         let n = self.n();
         let batch = target.len() / n.max(1);
         if drive.ndim != 2 || drive.rows != batch {
             return Err(refused("drive and labels must have the same batch size"));
+        }
+        // the drive, the weights and the warm state refused as the solver refuses them, before
+        // the lesson reads its weights (`_refuse_drive`, `_row_weights`)
+        if drive.cols != n {
+            return Err(refused("drive must have one column per neuron"));
+        }
+        if n == 0 || !drive.data.iter().all(|x| x.is_finite()) {
+            return Err(refused("drive must be finite and the brain must contain neurons"));
+        }
+        if let Some(w) = weight {
+            if w.len() != batch {
+                return Err(refused("nudge weight must have one entry per batch row"));
+            }
+            if !w.iter().all(|x| x.is_finite()) {
+                return Err(refused("nudge weight must be finite"));
+            }
+        }
+        if warm.is_some_and(|w| w.batch != batch) {
+            return Err(refused("state batch does not match the drive batch"));
+        }
+        if weight.is_some_and(|w| !w.iter().any(|&x| x != 0.0)) {
+            return Ok(None); // no row pulls: no phase runs (`_untaught`)
         }
         let cfg = self.config.clone();
         if cfg.qualified {
@@ -678,13 +731,12 @@ impl Learner {
         let pools = graph.pools();
         let pull = self.nudge_for(target, batch, cfg.beta, weight, held.as_ref(), pools);
         let push = self.nudge_for(target, batch, -cfg.beta, weight, held.as_ref(), pools);
-        let tolerance = if cfg.nudged_fixed { None } else { cfg.tolerance };
         let nudged = graph.settle_batch(drive, cfg.nudged_steps, Some(&free), None, Some(&pull),
-                                        tolerance)?;
+                                        self.finite_nudge_tolerance(graph, &pull))?;
         let opposite = graph.settle_batch(drive, cfg.nudged_steps, Some(&free), None, Some(&push),
-                                          tolerance)?;
+                                          self.finite_nudge_tolerance(graph, &push))?;
         self.update(graph, &free, &nudged, &opposite)?;
-        Ok(Learned { free, nudged, opposite })
+        Ok(Some(Learned { free, nudged, opposite }))
     }
 
     /// `contrast(free, nudged, opposite)`: each synapse's and each neuron's contrast of the two

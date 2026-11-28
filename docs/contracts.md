@@ -10,13 +10,13 @@ learning rule.
 | API | Equations | Stopping rule | Update contract |
 | --- | --- | --- | --- |
 | `NeuralGraph`, `Learner` | Rate neurons exchange activity over a directed graph ([concepts](settling.md#settling-and-equilibrium)). | `equilibrate` checks the full fixed-point equations; `settle` alone may run a fixed budget or stop on activity movement. | Free/nudged local contrast, finite phases by default; optional reward traces. The gradient reading needs symmetric effective weights, a smooth stable branch and a small nudge ([certificate](settling.md#equilibrium-propagation-scope)). |
-| `Brain` (composed) | One recurrent graph, with System 2 observers in the same equations and held trace, record and recall input. | `act`, `predict`, `accuracy` and `wait` need the full potential/adaptation residual below `learning.tolerance` within `learning.free_steps`, with one rescue on the damping ladder before the answer is refused ([qualification and refusal](start.md#qualification-and-refusal)). | The learner's contrast and the actor-critic's reward eligibility (always finite phases, `reward.eligibility_steps`), plus explicit trace and synaptic-memory writes. |
+| `Brain` (composed) | One recurrent graph, with System 2 observers in the same equations and held trace, record and recall input. | `act`, `predict`, `accuracy` and `wait` need the full potential/adaptation residual below `learning.tolerance` within `learning.free_steps`, with one rescue on the damping ladder before the answer is refused ([qualification and refusal](life.md#qualification-and-refusal)). | The learner's contrast and the actor-critic's reward eligibility (always finite phases, `reward.eligibility_steps`), plus explicit trace and synaptic-memory writes. |
 
 ### Component limits
 
 | Component | Implemented operation | Limit |
 | --- | --- | --- |
-| `Brain` (composed) | Qualified settles for every answer, local contrast and reward learning, working trace, recall and synaptic memory and opt-in episodic memory | A qualified answer covers the present settle. Memory enters as held input and is written after the settle, outside the equations; behaviour across ticks needs [persistence tests](evaluate.md#test-coherent-behavior-over-time). |
+| `Brain` (composed) | Qualified settles for every answer, local contrast and reward learning, the default memories ([the default brain](modules.md#the-default-brain)), and opt-in records and episodic memory | A qualified answer covers the present settle. Memory enters as held input and is written after the settle, outside the equations; behaviour across ticks needs [persistence tests](evaluate.md#test-coherent-behavior-over-time). |
 
 A private `imagine` call is a component operation. The application defines what its inputs
 and outputs mean and which future variables it generates or supplies; a learned simulator
@@ -38,7 +38,7 @@ and source identity stay attached to the action that was actually executed.
 
 - A composed `Brain` answers only from a qualified settle (1024 sweeps, residual `3e-3`, with
   a half-step fallback, or `damping` halvings under `qualified=True`); a refused `act` issues no
-  action and changes no state ([qualification and refusal](start.md#qualification-and-refusal)).
+  action and changes no state ([qualification and refusal](life.md#qualification-and-refusal)).
 - `LearnerConfig` teaches with finite phases by default. `qualified=True` gates each phase on
   the full equations, with at most `damping=3` dt halvings by default; give it a `nudged_steps`
   budget comparable to `free_steps`
@@ -62,6 +62,17 @@ advance on a refused update; report them as attempted work, never as accepted le
 With a learned code, a refused action, wait, lesson or outcome also restores the code
 region's numerical step and previous phase. Invalid feedback is checked before that
 region settles. An outcome accepted before a later action refuses stays accepted.
+A drive is finite wherever it rests: `settle_batch` and `equilibrate` refuse a torch tensor or
+an MLX array as they refuse a host array, and `Learner.step` refuses its drive before it reads
+its labels.
+
+The arrays the library hands out or takes are the caller's to write between calls, on every
+backend: a `BrainState`'s `v`, `activation` and `adaptation`, a `Nudge`'s `target`, `mask`,
+`weight`, `anchor` and `anchor_gain`, and an index array given to `BrainState.part`. The next
+call reads them as they stand. A state settled on a torch device or on MLX rests there while
+its arrays are only read; a write makes the host arrays the state, `state.device` is then
+`None`, and the next settle uploads them. Cached actor decisions and MLX state checks retain the drive values they used. Editing a
+resident drive or replacing graph parameters makes the next call recheck the inputs.
 
 `Connectome` arrays and its population mapping are read-only. `NeuralGraph.efficacy`,
 `bias`, `log_gain` and the effective `weights` return read-only views. Replace parameters

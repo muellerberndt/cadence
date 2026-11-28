@@ -71,7 +71,7 @@ the one whose signature it shares.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from copy import copy
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
@@ -704,7 +704,7 @@ class LongTermMemory:
         for _ in range(1, heads):
             p = _share(logits, left, np.ones(1))
             shares.append(p[0])
-            left = left * _left(p)
+            left = _left(p, left)
         return shares
 
     def _weights_each(self, scores: np.ndarray) -> list[np.ndarray]:
@@ -727,7 +727,7 @@ class LongTermMemory:
         for head in range(1, heads):
             p = _share(logits[head : head + 1], left, np.ones(1))
             shares.append(p[0])
-            left = left * _left(p)
+            left = _left(p, left)
         return shares
 
     def value(self, read: LongTermRead, head: int = 0) -> np.ndarray:
@@ -752,7 +752,8 @@ class LongTermMemory:
 
     def write(
         self, key: np.ndarray, value: np.ndarray, recognised: int | None = None,
-        source: Any = None, surprise: float | None = None,
+        source: Any = None, surprise: float | None = None, spare: Any = None,
+        *, revisable: Callable[[np.ndarray], np.ndarray] | None = None,
     ) -> tuple[int, bool]:
         """Write one record and return its slot and whether the write revised a held record.
         A key the memory recognises (``revise``) rewrites that record; any other takes an empty
@@ -762,7 +763,13 @@ class LongTermMemory:
         signature, and a record that holds the key is this fact told again only where it holds
         the signature too. ``surprise`` (0 or more) counts as that many more tellings in the
         record's depth; without it a store with ``novelty`` reads it from how far its nearest
-        record lies from the key."""
+        record lies from the key. ``spare`` names slots a write that revises nothing does not
+        replace (records a caller still awaits something for): in a full memory it replaces
+        another record, and where every slot is spared it writes nothing and returns
+        ``(-1, False)``. ``revisable`` judges the records a write may revise: it takes candidate
+        slots and marks the ones that hold the same event; a record it leaves unmarked is
+        another event, neither recognised nor revised, and a write that revises none takes a
+        slot of its own."""
         key = self._key(key)
         value = np.asarray(value, dtype=np.float64)
         if value.shape != (self.value_width,) or not np.isfinite(value).all():
@@ -779,10 +786,16 @@ class LongTermMemory:
         units = self.address(key) if self.coarse else None
         slot, revised = -1, False
         if recognised is not None and self.revise:
-            if recognised >= 0:
+            if recognised >= 0 and (
+                revisable is None
+                or bool(np.asarray(revisable(np.array([int(recognised)])))[0])
+            ):
                 slot, revised = int(recognised), True
         elif self.revise and self.count:
             slots, keys = self._candidates(key, units)
+            if revisable is not None and len(slots):
+                eligible = np.asarray(revisable(slots), dtype=bool)
+                slots, keys = slots[eligible], keys[eligible]
             scores = np.asarray(keys @ key.astype(self.dtype), dtype=np.float64)
             if sign is not None and len(slots):
                 # every record that holds the key; the one that holds the signature is the fact
@@ -801,9 +814,14 @@ class LongTermMemory:
                     slot, revised = int(slots[best]), True
         taken = slot < 0 and self.count < self.capacity  # an empty slot: nothing filed in it
         if slot < 0:
+            spared = None if taken else self._spared(spare)
             if self.count < self.capacity:
                 slot = self.count
                 self.count += 1
+            elif spared is not None:
+                slot = self._replaced_sparing(spared)
+                if slot < 0:
+                    return -1, False  # every record is spared: nothing is written
             elif self.keep:
                 slot = self._replaced()
             elif self.fade:
@@ -891,6 +909,35 @@ class LongTermMemory:
             return int(np.argmax(np.where(free, self.faded, -np.inf)))
         return int(np.argmin(self.deep))
 
+    def _spared(self, spare: Any) -> np.ndarray | None:
+        """``spare`` as a mark per slot; None where it names no held slot."""
+        if spare is None:
+            return None
+        slots = np.asarray(spare, dtype=np.int64).reshape(-1)
+        slots = slots[(slots >= 0) & (slots < self.capacity)]
+        if not len(slots):
+            return None
+        spared = np.zeros(self.capacity, dtype=bool)
+        spared[slots] = True
+        return spared
+
+    def _replaced_sparing(self, spared: np.ndarray) -> int:
+        """The slot a write into a full memory takes where some records are ``spared``: the
+        slot the memory's own rule takes among the others (``_replaced`` with ``keep``, the
+        most faded with ``fade``, else the next from the cursor), or -1 where none is left."""
+        open_ = ~spared
+        if not open_.any():
+            return -1
+        if self.keep:
+            free = open_ & ~self.kept
+            if free.any():
+                return int(np.argmax(np.where(free, self.faded, -np.inf)))
+            return int(np.argmin(np.where(open_, self.deep, np.inf)))
+        if self.fade:
+            return int(np.argmax(np.where(open_, self.faded, -np.inf)))
+        ahead = (self._cursor + np.arange(self.capacity)) % self.capacity
+        return int(ahead[open_[ahead]][0])
+
     def fill(self, keys: Any, values: Any, sources: Any = None, chunk: int = 1024) -> np.ndarray:
         """Write many records told once, in one pass, and return their slots. Each takes an
         empty slot as a write with ``recognised=-1`` does: nothing is read, so a key told twice
@@ -946,10 +993,11 @@ class LongTermMemory:
             self._cursor = self.count % self.capacity
         return np.arange(first, self.count)
 
-    def moment(self) -> None:
+    def moment(self, awaited: Any = None) -> None:
         """One moment of the stream: every held slot fades by its depth's and its recent use's
         law, and the recent use and the depth decay. A record kept for good (``keep``) does not
-        fade; one below it that fades to ``forget`` is forgotten."""
+        fade; one below it that fades to ``forget`` is forgotten, unless it is one of the slots
+        ``awaited`` (records a caller still awaits something for)."""
         if not self.fade or not self.count:
             return
         n = self.count
@@ -974,6 +1022,9 @@ class LongTermMemory:
             lost = self.faded[:n] >= self.forget
             if self.keep:
                 lost &= ~self.kept[:n]
+            held = self._spared(awaited)
+            if held is not None:
+                lost &= ~held[:n]
             self.gone[:n] |= lost
         recent *= 1.0 - 1.0 / self.idle
         if np.isfinite(self.hold):
@@ -1864,6 +1915,26 @@ class LongTermRecords:
                     if len(self._wlists) == batch:
                         self._wlists[row] = []
                         self._asked[row] = np.zeros(0, dtype=np.int64)
+        self._cache = {}
+
+    def snapshot(self) -> dict[str, Any]:
+        """What ``reset`` changes of the streams (their turns, windows, keys and reads; no
+        record), for ``resume`` to put back where the moment that ended an episode is
+        refused."""
+        return {
+            "since": self.since.copy(), "read_slots": self.read_slots.copy(),
+            "window": self.window.copy(), "key": self.key.copy(),
+            "_wsets": [set(held) for held in self._wsets],
+            "_cues": [held.copy() for held in self._cues],
+            "_wlists": [list(held) for held in self._wlists],
+            "_asked": [held.copy() for held in self._asked],
+            "_delivered": list(self._delivered),
+        }
+
+    def resume(self, held: Mapping[str, Any]) -> None:
+        """The streams as a ``snapshot`` held them."""
+        for name, value in held.items():
+            setattr(self, name, value)
         self._cache = {}
 
     def keep(self, rows: np.ndarray) -> None:

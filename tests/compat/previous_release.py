@@ -3,12 +3,13 @@
     python tests/compat/previous_release.py save DIR    # with this checkout installed
     python tests/compat/previous_release.py load DIR    # with the previous release installed
 
-``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``,
-brains without this version's new options) after its life, with each brain's continuation
-after a load in this version, and a brain with bound records that the previous release
-refuses. ``load`` reads them under the previous release: each brain loads and continues with
-the same actions and the same weights to the bit, and the bound brain is refused by its
-feature's name. CI runs both on one machine on the NumPy loop (``CADENCE_FUSED=0``).
+``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``)
+after its life, with each brain's continuation after a load in this version. ``load`` reads
+them under the previous release: each brain of the panel loads and continues with the same
+actions and weights to the bit. 0.104.1 reads the two features it introduced. 0.104.0 refuses a
+brain that teaches surprise by slot by feature name, its learner by checkpoint format, and a
+brain with a sensory projection beside a learned code by its connectome. CI uses the NumPy
+loop (``CADENCE_FUSED=0``).
 """
 
 from __future__ import annotations
@@ -42,23 +43,20 @@ def save(directory: Path) -> None:
             "acts": panel.continuation(loaded, name),
             "learned": panel.learned(loaded),
         }
-    from cadence.senses import Ear, Things
-
-    things, ear = Things({"hue": (0.0, 1.0)}, per=8), Ear(frames=4, bands=8)
-    bound = cd.Brain.compose(
-        senses={"eyes": things.widths, "ear": ear.width},
-        actions=2,
-        code=64,
-        bound=16,
-        voice="ear",
-        modules=(8,),
-        seed=0,
-        backend="cpu",
+    # a sensory projection beside a learned code names no feature: the file holds its connectome
+    layout = cd.Genome.composed(8, 3, modules=(8,), learned_code=8, seed=1)
+    arc = cd.Projection("sensory", "motor", reciprocal=False, scale=0.1)
+    anatomy = cd.develop(cd.Genome(layout.regions, (*layout.projections, arc)), seed=1)
+    beside = cd.Brain.compose(
+        8, 3, connectome=anatomy, learned_code=8, recall=False, backend="cpu", seed=1
     )
-    bound.act({"eyes": things.rows({"hue": [0.4]})}, greedy=True)
-    bound.save(directory / "refused-bound.npz")
+    beside.save(directory / "sensory_projection.npz")
+    by_slot = cd.Brain.compose(8, 6, modules=(8,), slots=(3, 3), learning_surprise=True,
+                               learning_surprise_slots=True, backend="cpu", seed=1)
+    by_slot.save(directory / "learning_surprise_slots.npz")
+    by_slot.learner.save(directory / "slots_learner.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
-    print(f"cadence {cd.__version__} saved {len(table['brains'])} brains and a bound brain")
+    print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
 
 def load(directory: Path) -> None:
@@ -79,19 +77,45 @@ def load(directory: Path) -> None:
             failures.append(f"{name}: acts {acts} against {expected['acts']}")
         elif learned != expected["learned"]:
             failures.append(f"{name}: the weights after the continuation differ")
-    try:
-        cd.Brain.load(directory / "refused-bound.npz")
-    except ValueError as error:
-        if "'bound'" not in str(error):
-            failures.append(f"the bound brain is refused without its feature's name: {error}")
+    if panel.version(cd.__version__) >= (0, 104, 1):
+        by_slot = cd.Brain.load(directory / "learning_surprise_slots.npz")
+        assert by_slot.learner.config.surprise_slots
+        assert cd.Learner.load(directory / "slots_learner.npz").config.surprise_slots
+        cd.Brain.load(directory / "sensory_projection.npz")
     else:
-        failures.append("the bound brain loads in a release without bound records")
+        failures.extend(older_refusals(directory))
     if failures:
         raise SystemExit("\n".join(failures))
     print(
         f"cadence {cd.__version__} read {len(table['brains'])} brains of cadence "
-        f"{table['version']} and refused the bound brain by name"
+        f"{table['version']}"
     )
+
+
+def older_refusals(directory: Path) -> list[str]:
+    failures: list[str] = []
+    try:
+        cd.Brain.load(directory / "learning_surprise_slots.npz")
+    except ValueError as error:
+        if "feature 'learning_surprise_slots'" not in str(error):
+            failures.append(f"learning_surprise_slots: not refused by feature name: {error}")
+    else:
+        failures.append("learning_surprise_slots: previous release silently loaded the feature")
+    try:
+        cd.Brain.load(directory / "sensory_projection.npz")
+    except ValueError as error:
+        if "project to the code region alone" not in str(error):
+            failures.append(f"sensory projection: not refused by its connectome: {error}")
+    else:
+        failures.append("sensory projection: previous release built a connectome it does not hold")
+    try:
+        cd.Learner.load(directory / "slots_learner.npz")
+    except ValueError as error:
+        if "cadence-checkpoint/7" not in str(error):
+            failures.append(f"slots learner: not refused by format: {error}")
+    else:
+        failures.append("slots learner: previous release silently dropped surprise_slots")
+    return failures
 
 
 if __name__ == "__main__":

@@ -33,6 +33,8 @@ def _held(memory: Recall) -> None:
         ("window", memory.window != 1), ("action", memory.action), ("when", memory.when),
         ("gain", bool(memory.gain)), ("tokens", memory.tokens is not None),
         ("cortex_norm", memory.cortex_norm), ("strength", memory.strength),
+        ("key_norm", memory.key_norm),
+        ("reads routed to other regions", bool(memory.__dict__.get("_local_address_routes"))),
         ("a device", memory.__dict__.get("_device") is not None),
     ) if given]
     if memory.__dict__.get("compiled_moment", False) and memory.heads == 1:

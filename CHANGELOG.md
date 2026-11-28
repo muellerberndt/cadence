@@ -1,40 +1,784 @@
 # Changelog
 
-## Unreleased
+## 0.104.2 - 2026-11-27
 
-- **A lesson inside `live`**: `live(observations, ..., lesson=(targets, weights))` teaches the
-  moment as `lesson` does, after the preceding action's outcome is taken and before the act, which
-  settles under the taught parameters. A lesson given every moment is taken there where `lesson`
-  before `live` is refused while a sampled action awaits its outcome: in Wild's watching worlds,
-  where a young animal is shown its parent's action, `lesson` before `live` was refused in 95% of
-  the moments ([routine and repair](docs/start.md#routine-and-repair-live)).
-- **Brains in a browser on the compiled path**: under Pyodide, where Numba is absent, the CPU
-  kernels of `cadence.fused` come from one WebAssembly module built from `kernels/wasm`
-  (`cadence_kernel.wasm`, a release file of about 115 KB). A page opts in by naming the file in
-  `CADENCE_WASM` before `cadence` is imported, or by `cadence._wasm.load(path)`; the module works
-  inside Pyodide's memory, so arrays pass without a copy. Every kernel call equals `fused.py`'s own
-  kernels to the bit in headless Chromium, and a life chooses the NumPy loop's action at every
-  moment ([backends](docs/backends.md#in-a-browser)). Wild's pocket brain takes 25.2 ms a moment
-  in Chromium against 43.8 ms on the NumPy loop; demo-sized brains three to five times less.
-- **The parts around the settle compiled** (`cadence.compiled`): the map of things' settle, pieces,
-  moves, written values and each report's claims and writes, and the bound records' read, each
-  one call of the Python it stands for, with Numba natively and in the WebAssembly module under
-  Pyodide, where each equals its Python to the bit. A free solve with an apical compartment runs
-  in one compiled call.
-- **The map sums in one order on every machine**: the map of things' products and lengths (a
-  thing's middle, its kind's score, a view's distance, sight's share of a bump, a speed) sum
-  entry after entry from zero, as NumPy sums them without BLAS, where they ran in BLAS's order
-  natively. Under Pyodide the bits are as before; natively they move in the last bits, and a
-  thing exactly two reaches from a cell is decided alike on every machine.
-- **Blocks read by their synapses**: a block whose synapses fill less than six tenths of it sums
-  its product over them (`fused.sparse_offset`), to the bit of the whole block's product in a
-  browser. Wild's founders take 8.8 ms an animal-moment natively against 11.2 ms, and 14.8 ms
-  under Pyodide against 20.3 ms.
-- **A batch of lives on the GPU** (`kernels/webgpu/lives.js`, WebGPU, float32): many lives of one
-  anatomy, each with its own synapses, settle within 1.1e-6 of the WebAssembly kernel's float64
-  activations. On an Apple M4 the GPU overtakes the WebAssembly kernel at about 12 lives of Wild's
-  pocket brain and settles 200 lives 5.6 to 6.3 times faster
-  ([backends](docs/backends.md#a-batch-of-lives-on-the-gpu)).
+### Fixed
+
+- Opt-in teaching-only credit transport no longer skips the viable 1.5× fallback when
+  a 6× limit cannot admit either 6× or 3×. It halves while above one, then tries the
+  unamplified control. The limit of six bounds the search to four candidates. Each
+  candidate still has to qualify both signed phases and stay near the free reference.
+  Transport remains off by default. Ordinary acting, reward-only learning and checkpoint
+  formats are unchanged. An existing transport-enabled checkpoint can admit a different
+  factor in a subsequent lesson under the repaired search.
+
+## 0.104.1 - 2026-11-27
+
+Five changes from building a composer brain of several hundred motor slots. A surprise lesson
+can teach only the slots that are wrong, a custom anatomy can project the sensory neurons one
+way beside a learned code, two fallbacks that were silent report themselves, and a learned code
+whose step changes does less work. The released panel of 17 brains continues to the bit both
+ways: files saved by 0.104.0 here, and files this version saves without the new option in
+0.104.0. The panel holds no brain with the opt-ins of 0.104.0.
+
+### New opt-in tools
+
+- **`learning_surprise_slots=True` teaches a surprise lesson by slot.** With several motor slots
+  the surprise rule judges rows: a row that is wrong in one slot is taught in every slot, so a
+  brain of many slots skips no row and every lesson pulls the slots it already answers as shown.
+  With the option, a taught row pulls only the slots whose judging answer differs from their
+  label. A labelled slot the answer already gives as shown is left open at that row, as a label
+  of -1 leaves it: zero pull at the lesson's free state. A row that agrees in every slot stays
+  untaught, a row whose answer is no token is taught in every slot, and `targets` are not judged.
+  The report adds `taught_slots`, and `learning_surprise_share` then scales the step by the share
+  of the lesson's labelled slots it taught. It needs `learning_surprise=True`, `retune` switches
+  it, and `Lives` refuses it by name. A saved brain names the feature `learning_surprise_slots`
+  and its learner the checkpoint format `cadence-checkpoint/7`, which earlier releases refuse by
+  name. With the option off, lessons, reports and files are what they were, to the bit. No
+  chamber of the library has read the option.
+
+### Changed
+
+- **A custom anatomy may project the sensory neurons one way beside a learned code.** A
+  connectome with `learned_code=units` was refused when a sensory neuron projected anywhere but
+  to the code region. A one-way projection to a region that does not read the code, such as a
+  reflex arc from the observation onto the motor region, is now built: its synapses are ordinary
+  plastic synapses of the whole graph, driven by the sensory neurons as in a brain without the
+  region, and the code's phase, tables and own synapses are unchanged. Still refused: a sensory
+  projection onto the neurons that read the code, and any synapse into the sensory neurons.
+  `Brain.compose` builds no such projection, so composed brains and existing checkpoints are
+  unchanged. A checkpoint of a brain with such a projection names no new feature: 0.104.0 and
+  earlier refuse it when they rebuild the connectome. No chamber measures what such a projection
+  does for a brain.
+
+- **`learning_credit_transport` says when it does not act.** Transport falls back to the
+  ordinary signed phases where its zero-force reference does not qualify or no candidate is
+  admitted. A brain could run every lesson that way with nothing but `credit_transport_factor`
+  at zero in each report to show it. Every report of a taught lesson with transport on now holds
+  `credit_transport_refused`, one where no factor was admitted, and a run of
+  `learning_credit_window` such lessons (15 where no window is set) warns once with what
+  refused the latest: the reference's residual against its tolerance, the candidates, a graph
+  without an apical compartment or a signed budget of no sweeps. The lessons themselves are
+  unchanged. Whether the reference's tolerance and sweep cap should follow the precision and
+  the size of the brain is open.
+
+- **A learned code whose step changes does less work, with the same results.** Three parts of a
+  code phase repeated work at a change of the step's halvings. A restep built the sub-network
+  anew and laid its synapses out again, three passes over every lateral synapse; it now keeps
+  the layout. A step that changed went to an eigenvalue solve of the coupling; the two Cholesky
+  tests that settle a held step are now asked for one halving fewer and one more first, and the
+  eigenvalues decide only where the step changes by more or lies a hair from a bound. And on
+  the host the dictionary's Gram matrix was made at every test, install and restep; it is now
+  made once per dictionary and kept with a copy of the dictionary it is checked against, at the
+  cost of that copy. On a brain composed for the measurement, a code of 1,792 units reading
+  8,608 inputs on the NumPy host with the compiled kernels of one laptop, a moment in which the
+  step changes took 8.6 s and takes 2.0 s, and a moment without a change 2.7 s and 2.3 s.
+  Efficacies, tables, acts and reports are the same bits on the NumPy loop, the compiled
+  kernels and torch.
+
+### Fixed
+
+- **The block layout reports its fallback, and the drive budget refuses it.** A connectome
+  whose contiguous populations cut it into more than 256 blocks was laid out as one block of
+  `n * n` entries without a word: a graph past `dense_limit` then settled on the sparse path,
+  and `learning_drive_budget` read the whole graph as one projection from a dense `n * n` array
+  built at every lesson (9.7 GB at 34,880 neurons). `blocks.layout` now warns at the fallback
+  with the block count and keeps it as `Layout.fragments`, and an update with a drive budget is
+  refused on such a layout before it changes a parameter or the optimizer's history. Many small
+  populations that only wired a connectome are the usual cause; dropping them from the developed
+  connectome gives the same synapses on a block layout. Composed brains stay far below the
+  limit and are unchanged, and a layout as cut settles and learns as before.
+
+### Documentation
+
+- **A first tutorial, [a minimal techno stream generator](docs/tutorials/minimal-techno.md).**
+  It follows the development of one application with many motor slots and a continuing stream
+  and names what failed on the way: a brain without a copy path, whole-row surprise at many
+  slots, a teacher-forced error read as play, a play-time cap that fed the brain its own
+  replacement. Its readings are those of one application, measured by no chamber of the library.
+- [Deep brains](docs/deep-brains.md) and [troubleshooting](docs/troubleshooting.md) name the two
+  new reports and what to do at each.
+
+## 0.104.0 - 2026-11-26
+
+Deep teaching resolves small motor corrections, and recall heads now receive credit from the
+regions they actually drive. Both fixes use motor labels only and add no memory-to-motor route.
+
+### Fixed
+
+- **Small signed teaching phases no longer stop before responding to the motor force.** A
+  qualified lesson checks its signed phases relative to the per-slot force and refuses a
+  nonzero correction that the phases did not resolve. Finite teaching uses the configured
+  signed phase budgets when a movement tolerance could hide that first response. The mean
+  motor loss and its `beta` are unchanged.
+- **Recall addresses learn through custom read projections.** A head routed to an instrument
+  plan or another hidden region reads the signed movement of those receivers for teaching and
+  sampled-action eligibility. The previous association still supplies query context. Standard
+  association-only recall keeps its existing path. Existing checkpoints need no migration.
+- **Browser settling uses the same per-pool apical gains as the CPU paths.** Use this release's
+  `cadence_kernel.wasm` (ABI 2). An older module falls back to the NumPy loop rather than
+  running with an incompatible signature.
+
+### New opt-in tools
+
+- **`recall_key_norm=True`** compares unit-normalized ordered observation keys without changing
+  recalled values or successors. This is a setting for a fresh brain and is saved with the
+  memory. It leaves the default geometry unchanged and does not compose with `recall_action`.
+- **`learning_credit_window`** measures regional activation and voltage contrast, free-state
+  slope, and return-path reach. It can warn when a trainable hidden region consistently sees
+  almost none of a measured motor correction.
+- **`learning_drive_budget` and `learning_credit_calibration`** are optional controls. The
+  budget bounds learned basal projections on observed activations. Calibration tests bounded
+  changes to bias and apical gain and keeps candidates only when the measured response improves
+  and sampled free choices are preserved. Neither guarantees behavior on unseen inputs.
+- **`learning_credit_transport`** is experimental. It amplifies the change in apical feedback
+  around the free state during paired teaching phases, checks both signs, and falls back when
+  the candidate fails. It honors the configured signed sweep budget and does not change
+  ordinary acting or reward eligibility.
+
+Checkpoints that opt into unit recall keys or the new learning-credit settings name those
+features so an older Cadence does not silently resume them with a different rule.
+
+The [teaching](docs/teach.md), [settling](docs/settling.md), [memory](docs/memory.md),
+[evaluation](docs/evaluate.md), and [troubleshooting](docs/troubleshooting.md) guides explain how
+to distinguish a missing return path, saturation, an under-resolved correction and a context
+that the brain did not retrieve. Controlled four-instrument tests demonstrate motor-only
+coordination when the older cue is accessible. Held-out music tests are mixed. This release
+does not claim that the composer has solved long-form planning or that all deep architectures
+learn without calibration.
+
+## 0.103.2 - 2026-11-25
+
+A fix for the learned value path (`recall_gain`) in a brain of several motor slots, and a new
+section of the teaching guide. A brain of one motor slot, and every brain without the value
+path, reads, acts, learns and saves as on 0.103.1, to the bit.
+
+- **The value path's gains rise as fast with many motor slots as with one**
+  ([#373](https://github.com/muellerberndt/cadence/issues/373)). A lesson nudges each of a brain's
+  `S` motor slots at `beta / S`, so that `eta` means the same at any number of slots. The gains'
+  step was bounded by `5 / E`, `E` the energy of the row's reads over every port, and `E` sums the
+  reads of all `S` slots. The slots were so divided out twice, and the step fell as `1 / S`: in a
+  brain of many motor slots the gains stayed near zero for hundreds of lessons and the brain did
+  not hold what it sensed. A lesson's bound is now `5 S / E`: each slot moves `1 / S` as far under
+  its share of the nudge, and the bound allows `S` times the step. Where several slots read one
+  coordinate as their token, `E` counts it once for each motor neuron that reads it, and a brain
+  whose slots all read the same coordinates steps its gains as on 0.103.1, to rounding. A sampled
+  act's nudge carries the whole `beta` on every slot, so the step a reward takes keeps `5 / E`.
+  The memory takes `S` from its brain's learner (`Recall.motor_slots`); there is no new setting
+  and a file holds nothing new.
+
+  The hold example of the [teaching guide](docs/teach.md#the-error-falls-fast-and-then-stays-flat)
+  at several sizes, 276 lessons, eight streams, one founder, `modules=(16,)`, `recall_gain=1.0`
+  (the issue's script, on macOS arm64 on the compiled path):
+
+  | Motor slots | Heads | Rate, 0.103.1 | Rate | Recall gain, 0.103.1 | Recall gain | Error, 0.103.1 | Error | Commonest answer | Persistence |
+  | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | 8 | 1 | 0.107 | 0.485 | 0.507 | 0.456 | 0.015 | 0.014 | 0.754 | 0.013 |
+  | 8 | 4 | 0.023 | 0.140 | 0.182 | 0.320 | 0.024 | 0.016 | 0.754 | 0.013 |
+  | 32 | 4 | 0.0037 | 0.110 | 0.074 | 0.303 | 0.014 | 0.006 | 0.764 | 0.003 |
+  | 128 | 4 | 0.00072 | 0.093 | 0.027 | 0.262 | 0.064 | 0.002 | 0.750 | 0.001 |
+  | 256 | 4 | 0.00036 | 0.092 | 0.015 | 0.268 | 0.402 | 0.001 | 0.755 | 0.000 |
+
+  The gain is the first head's recall port's. On the NumPy loop this release reads the same
+  errors, and 0.103.1 reads 0.071 and 0.538 at 128 and 256 slots: with the gains barely on, the
+  error under the old bound depends on the path's last bits, and the issue's table has 0.198 and
+  0.522 there beside the same rates and gains. The rate still falls with the heads: the drive on a
+  motor neuron sums every port's read, the bound counts them all, and the gains of four heads
+  that read the same content share one step. At four heads the rate falls from 0.140 to 0.092
+  between 8 and 256 slots, as the reads' energy per slot rises.
+- **What changes for a brain of several motor slots with the value path.** Wherever the old
+  bound held the rate its gains step further, `S` times as far where `recall_gain` is above the
+  new bound too, so its life differs from 0.103.1's from the first such lesson on. Its file
+  loads as before, and 0.103.1 loads a file this release saved and continues it under its own
+  bound. `Recall.GAIN_BOUND` keeps its value and its meaning for one slot; a caller that raised
+  it for a brain of many slots now gets `S` times what it set.
+- **Read for stability.** Sixty lives of 276 lessons under the bound of 0.103.1 and the same
+  sixty under the new one: the hold task, a rule on top of it (every value one further) and
+  answers that hold nothing of what was sensed, at 8 to 64 motor slots, one to four heads, three
+  founders, `recall_gain` 1 and 30. Under the new bound no gain grew without limit: the largest
+  step of the first head's recall gain in any lesson was 0.07, and the gain ended between 0.27 and
+  0.79 on the hold task and between -0.37 and -0.13 under the rule, where the path would echo
+  the wrong value. The hold task's error fell or stayed in each of its 20 pairs. Where the answer
+  holds nothing of what was sensed the gain stayed within 0.12 of zero. A brain whose 8 or 32
+  motor slots read the same four coordinates reads the same gains, steps and errors on both
+  releases (200 lessons, `recall_gain` 1 and 1e6).
+- **A training curve that falls fast and then stays flat.** The teaching guide names the pattern, the
+  two controls to read it against (the commonest answer of each motor slot, and persistence), its
+  cause and its fix, with a tested example: what an answer repeats from the observation does not
+  pass the regions between the senses and the motor region, whose width bounds it, and the learned
+  value path carries it; a narrow learned code or an open slot is refused with the path and is
+  answered by widening the code or labelling the slot; and a state the answer repeats is sensed as a
+  moment of its own before the answer is asked, because the memory a moment reads holds the moments
+  before it. The troubleshooting, evaluation and memory guides point to it. With the fix above the
+  example reads 0.01 on a state sensed first, the level of persistence.
+- The files 0.103.1 saved join the released files (`tests/fixtures/released/v0.103.1`): each
+  loads and continues as 0.103.1 continued it. The panel of released files gains a brain of one
+  motor slot with the value path, so 0.103.1 and this release continue each other's files of it
+  to the bit. The `previous-release` job reads this release's files with 0.103.1.
+- The built-in place module's card names this release; the module is otherwise as it was.
+
+## 0.103.1 - 2026-11-24
+
+A fix for a memory read by three or more heads, and the tests that now hold every read of
+several heads to its law. A brain of one or two heads reads, acts, learns and saves as on
+0.103.0, to the bit.
+
+- **Three or more heads read no slot above one.** The heads of one bank compete: a slot can be
+  read in full once per moment, and each head takes of a slot at most the share the heads before
+  it left. What a head left was taken as the share left before it times one less the head's own
+  share. That is right after the first head and too much after every later one: after two
+  heads that read `p1` and `p2` of a slot, `p1 * p2` of it was left to be read again. A third
+  and later head so read slots the heads before it had taken whole, up to 1.44 slots' worth
+  of one slot with four heads, and its port held a mixture its lesson then learned from. What a
+  head leaves is now what was left less what it read, and the shares of a slot sum to at most
+  one over any number of heads. A slot read whole leaves exactly nothing: what rounding leaves
+  of it (about 1e-16) is no share a later head reads or takes a lesson from.
+  `LongTermMemory.read(heads=...)` and `read_each` at a temperature above zero followed the same
+  law and are corrected with it; the credit a read gives a record is then at most one telling.
+  The compiled moment, the device's path and the lives of many brains read with one head and
+  are as they were.
+- **What changes for a brain of three or more heads.** Its third and later heads read less, or
+  nothing, where the heads before them took the slots, so its life differs from 0.103.0's from
+  the first such read on. Its file loads as before, and 0.103.0 loads a file this release saved
+  and continues it under its own rule. Readings taken with three or more heads on 0.103.0 or
+  earlier include the mass read twice; the soft-head columns of four and eight heads in the
+  [memory-scale table](benchmarks/memory_scale/README.md) are among them and were not read
+  again. The readings of two heads stand ([held heads](benchmarks/attention/held_heads.py)).
+- **Every read of several heads is held to its law in the tests.**
+  `tests/test_recall_heads_invariants.py` checks at every read of lives of each kind of moment
+  (lessons, steps with rewards and a teacher, `live` and `wait`, ends of episodes on some
+  streams) that no slot is read above one, that each head takes its whole mass while enough is
+  left, that a later head's shares are the water-filling of its own attention (against a
+  reference found by bisection), that each port holds its head's attention over the slots, and
+  that a head's lesson takes the attention the head read with: on NumPy, torch, MPS and MLX,
+  in a brain loaded from its file, and after `grow` added heads. A stream's read is compared
+  alone and beside other streams, the bank slot by slot with a list per stream, and the
+  long-term store's heads are held to the same totals. The tests of three or more heads fail
+  on 0.103.0.
+- The files 0.103.0 saved join the released files (`tests/fixtures/released/v0.103.0`): each
+  loads and continues as 0.103.0 continued it. The `previous-release` job reads this release's
+  files with 0.103.0.
+
+## 0.103.0 - 2026-11-24
+
+Brains in a browser on the compiled path. Under Pyodide, where Numba is absent, a brain ran the
+NumPy loop; one WebAssembly module, `cadence_kernel.wasm`, now holds the CPU path's kernels there,
+and a page that names it takes the compiled path a native machine takes with Numba: the same
+action at every moment of the lives read, three to five times the NumPy loop's rate. The parts
+around the settle (the map of things, the bound records' read) have compiled forms on both, and
+`live` takes a lesson for its moment. Everything is opt-in or a faster form of the same
+arithmetic, with one stated exception: natively a map of things moves in its last bits
+([what moves](#what-moves-in-its-last-bits)). Every brain acts and learns as on 0.102.0 in the
+lives read, and a brain without a map describes itself and saves as on 0.102.0 too, to the bit
+(the version string apart). The release also fixes the defects three reviews of 0.102.0 and of
+this release's changes found ([fixes](#fixes)): each changes what happens in the case it
+names.
+
+```js
+// a page: the module of the library's version, named before cadence is imported
+const kernel = await (await fetch('cadence_kernel.wasm')).arrayBuffer();
+pyodide.FS.writeFile('/home/pyodide/cadence_kernel.wasm', new Uint8Array(kernel));
+pyodide.runPython("import os; os.environ['CADENCE_WASM'] = '/home/pyodide/cadence_kernel.wasm'");
+```
+
+```python
+import numpy as np
+from cadence import Brain
+
+pupil = Brain.compose(4, 2, modules=(16,), seed=0, arousal=True)
+action = pupil.live(np.eye(4)[[0]])
+shown = np.eye(2)[[1]]                                   # what a teacher does at the next cue
+action = pupil.live(np.eye(4)[[1]], reward=[1.0], lesson=(shown, 1.0))
+assert pupil.last_learning["demonstration_accepted"]
+```
+
+The guides are [in a browser](docs/backends.md#in-a-browser) and
+[routine and repair](docs/life.md#routine-and-repair-live).
+
+### Brains in a browser
+
+- **`cadence_kernel.wasm`**: the kernels of `cadence.fused` (the settle, the residual, the free
+  solve and its fast form, publication, the optimizer's passes, the relative floor, the tied
+  step, the trace step, scatter and gather, the recall read's episode terms, the greedy choice)
+  and of `cadence.compiled` (below) as one WebAssembly module of about 130 KB, built from
+  [`kernels/wasm`](kernels/wasm) (Rust, `no_std`, SIMD128). The release attaches the module CI
+  built on its tag's commit (Linux, x86-64) with its SHA-256; `python kernels/wasm/build.py`
+  builds it with the pinned compiler, the same bytes on one platform and other bytes on
+  another. A page opts in by naming the file in `CADENCE_WASM` before `cadence` is imported. A
+  page without it keeps the NumPy loop, and so does `CADENCE_FUSED=0`.
+- **No copy.** The module works inside Pyodide's own memory: it imports Pyodide's memory, stack
+  pointer, `malloc`, `free` and the C library's `exp` and `tanh` (the functions NumPy calls
+  there), and reads each array from NumPy's array object at its address. The build refuses a
+  module that holds data of its own. A module of another version, or a NumPy whose arrays it
+  cannot read, leaves the NumPy loop in place with a `RuntimeWarning` that says why.
+- **What agrees.** In headless Chromium every kernel call of the suite's lives and launches
+  equals `fused.py`'s own kernels run as Python on the same arrays, to the bit, and the map's and
+  the records' kernels equal their Python to the bit. A life on the module chooses the NumPy
+  loop's action at every moment and ends on its arrays to the bit wherever the compiled path
+  keeps its bits (the fast form of a free solve is another solve, and a softmax nudge over eight
+  or more motor neurons sums in another order, as with Numba). Against Numba on a native machine
+  the lives choose the same actions and end within 1e-11.
+- **How fast.** Milliseconds a moment under Pyodide in headless Chromium 159 on an Apple M4, one
+  thread: a plain brain 0.83 against 3.08 on the NumPy loop, a deep apical one 1.74 against
+  9.56, a brain of most of the library's parts with its map 4.28 against 12.99
+  ([the table](docs/backends.md#in-a-browser)). Twelve such brains with their maps take 5.6 ms
+  a brain and moment against 17.1; natively Numba takes 3.7.
+- **In CI.** The `browser-kernel` job builds the module and reads it under Pyodide in headless
+  Chromium on every pull request: `shadow.py`, `direct.py`, `maps.py`, `records.py` and
+  `pieces.py` of [`kernels/wasm/browser`](kernels/wasm/browser), each a check to the bit.
+
+### The parts around the settle, compiled
+
+- **`cadence.compiled`**: the map of things' settle, pieces, moves, written values and each
+  report's claims and writes, and the bound records' read, each one call of the Python it stands
+  for, with Numba natively and in the WebAssembly module under Pyodide. The Python of each part
+  stays the reference and runs under `CADENCE_FUSED=0`, a trace or a wrapped `settle_batch`. A
+  map's moment takes 1.16 ms against 1.77 natively on an Apple M4 and
+  1.52 against 2.72 under Pyodide.
+- **A free solve with an apical compartment** runs in one compiled call (`fused_solve` takes the
+  compartment), to the bit of the launches it replaces.
+- **The map's one-to-one sheet read by its synapses**, natively: a block in which no neuron
+  receives more than one synapse sums that synapse where BLAS multiplied the whole block, the same
+  sum to the bit (`fused.sparse_offset`).
+
+### A lesson inside `live`
+
+- **`live(observations, ..., lesson=(targets, weights))`** teaches the moment as `lesson` does,
+  after the preceding action's outcome is taken and before the act, which settles under the
+  taught parameters. Nothing is pending there, so a lesson given every moment is taken where
+  `lesson` before `live` is refused while a sampled action awaits its outcome. A first moment's
+  lesson through `live` is the lesson before `live`, to the bit. An invalid lesson raises
+  `ValueError` before anything changes; a lesson whose phase is refused leaves the outcome
+  learned and nothing pending ([qualification and refusal](docs/life.md#qualification-and-refusal)).
+  `Lives.live` takes no lesson.
+
+### Fixes
+
+Three reviews read 0.102.0 and this release's changes before it shipped. Each defect below is
+fixed, with tests that fail before the fix; a fix changes what happens in the case it names.
+What was found and is not fixed is listed at the end ([known open](#known-open)).
+
+Reward and the records of bound moments:
+
+- **A reward pays the record of the moment the brain acted at, and that record holds the sound
+  said.** In a store of bound records a moment `wait` sensed before a reward, or another
+  stream's moment, could take the awaited record's slot, revise it where its key lay near, or
+  outlast it until it was forgotten; and an acted moment could revise the record of an earlier,
+  different sound whose key lay near. The reward then paid a record whose sound was another: a
+  brain refused twice for saying 3 and paid once for saying 2 answered 3. A record is now one
+  event, a situation and the sound said in it. A moment that says another sound takes a record
+  of its own, and a record awaiting its reward is neither replaced, revised by another event
+  nor forgotten before the reward comes (`LongTermMemory.write(spare=, revisable=)`,
+  `LongTermMemory.moment(awaited=)`); a sensed moment that holds the awaited moment exactly
+  still deepens it.
+- **Streams that act at one event share its record, and a payment wins.** The rewards of
+  several streams for one record applied in stream order, so a refusal after a payment in the
+  same moment refused the record. A reward any of the streams is paid now pays it and lifts the
+  others' refusal; the record is refused only where none of them is paid.
+- **An episode's end begins the long-term records' turn afresh in a learned outcome too.**
+  `done` given with a sampled outcome (`step`, `learn`, aroused `live`) left the turn of the
+  brain's long-term records as it was, and the next episode's fact was not recorded. The turn
+  now begins afresh as after `reset()`; the records stay.
+
+Memories:
+
+- **An imagined branch writes no held message.** `imagine` on a brain whose held message has
+  roles (`message_roles`) or a boundary (`message_boundary`) advanced or emptied the stream's
+  own counts of what each role heard, so the next real moment joined another block and every
+  later drive of the episode differed. The branch holds copies of its own.
+- **A refused outcome leaves a fading store as it was.** With `memory_fade` a refused `learn`
+  restored the records and kept the depth its write had added, so each refusal counted as use
+  and the retry counted the write again.
+- **A refused outcome that ends an episode leaves the episodic context as it was.** Under
+  `memory_context_hold` the episode's end cleared the context of the last decision in place and
+  a refusal did not restore it; the next decision of a stream that went on was keyed in a
+  context of zeros.
+
+Learning and evaluation:
+
+- **`fit` teaches a learned code's minibatches on the drive of the present weights.** `fit` made
+  the drive of the whole dataset once. With a learned code a row's drive reads the weights the
+  lessons move, so from the second minibatch on a row was taught under a drive its brain no
+  longer gives. `fit` now makes a learned code's minibatch drive as its lesson begins, as
+  `predict` makes it; without a learned code nothing changes.
+- **A lesson whose rows all weigh zero is the lesson of no row.** On a brain that had learned,
+  the optimizer's momentum moved the weights under a lesson of weight zero and its count of
+  updates advanced. No teaching phase runs now, and the weights, the optimizer's history and
+  its counts stay. An episodic memory records no demonstration for a row of weight zero, and
+  learned sensory fields (`learned_fields`) take no frame of it: they learned from every frame
+  a lesson showed.
+- **An independent sample reads no bound record.** `predict`, `accuracy`, `fit` and
+  `stimulus(memory=False)` completed an observation given by name from the records of bound
+  moments, so a cold answer could come from a stored association. The senses such an
+  observation leaves silent now stay silent, by name as for rows of the whole width.
+- **An independent read of a learned code owes nothing to the stream.** `predict`, `accuracy`,
+  `fit`, `stimulus(memory=False)` and `observation_code` settled the code region warm from the
+  stream's last state where the batch sizes matched, and at the step the stream had reached, so
+  a brain and its twin at rest could choose otherwise on a row near a boundary (1 of 64 rows in
+  one reading). The region now settles once from rest at the step every state of it is stable
+  under (`LearnedCode.rest`), a function of its tables: a prediction takes one solve of the code
+  where it took two, 57% less time on a code of 24 units on NumPy.
+- **`Learner.step` refuses a malformed drive before it compares answers.** A batch whose answer
+  agreed with its labels returned before the drive's width and finiteness were checked. The
+  whole drive is refused as the solver refuses it, on the host and on a device.
+- **A fit checks every argument before it reads an observation.** `fit` read the whole dataset
+  before it checked the labels, `epochs` and `batch`; on a brain with learned sensory fields a
+  refused fit advanced the fields' counts, which its file saves.
+- **A lesson refuses a warm state of another batch as the solver does.** Under `surprise` with
+  a caller-read answer, `Learner.step` raised `IndexError` for a host warm state of fewer rows,
+  and on a torch or MLX device a warm state of more rows was partly read and the lesson went
+  ahead. It raises the solver's `ValueError` before the answer is judged, and nothing changes.
+The actor's decisions:
+
+- **An actor's decision follows a replacement of the graph's parameters.** After
+  `brain.brain.bias = ...` (or `efficacy`, `log_gain`) a direct `brain.basal_ganglia.act` chose
+  under a free phase settled with the old parameters. The graph's parameter replacements advance
+  a generation the actor checks. The composed `act` and `step` settle afresh and were not
+  affected.
+- **An actor's decision follows a drive written in place.** A torch tensor written in place,
+  also through a NumPy view of a CPU tensor, or an MLX array written by indexed assignment read
+  as the drive the actor had settled. The actor keeps the values of the drive it settled under
+  and compares them.
+
+Many lives:
+
+- **`Lives` checks a call for every life before any life moves.** A row that was not finite or
+  a label outside its choices was refused after the lives before it had acted or learned. Rows,
+  labels, outcomes and their owners are checked first, and a refused call leaves every life as
+  it was. A life that refuses a call it was validly given still stops the lives in row order;
+  its exception now says which lives have moved (`life`, `completed`). On a torch device a
+  moment any life refuses is refused for every life, as before.
+- **A life that leaves, and a brain that joins, is a brain of its own.** `Lives.life(i)` on the
+  CPU returned the population's own brain, and `join` installed its argument, so two rows could
+  be one brain. `life` returns a copy with its stream afresh (the life's with `stream=True`) on
+  the place named, and `join` keeps a copy.
+- **A calm life keeps its routine outcome through `Lives.learn` on a device.** On torch, after
+  `live` left some lives calm and some holding a sampled action, `Lives.learn` dropped the calm
+  lives' record of their routine answer: the next `live` refused their reward and their arousal
+  never counted it, where the lone brains and the CPU lives took it.
+Backends:
+
+- **A drive that rests on a device is refused where a host array is.** `settle_batch` passed a
+  torch tensor or an MLX array unread, and a drive that was not finite settled into a state that
+  was not finite.
+- **A state's selected activity is read at the neurons its index names.** `BrainState.part` and
+  the torch kernel kept what they fetched under the index array's identity, so an index written
+  in place read the neurons it named before; and on torch a contiguous range reaching past the
+  last neuron was cut short where NumPy and MLX raise `IndexError`, as torch now does.
+- **A learned code's placement that fails leaves the region where it was.**
+  `LearnedCode.place` published the new device before the whole sub-network of that place
+  stood.
+- **A nudge whose arrays were written is checked and solved as it reads now.** The compiled
+  CPU kernels kept a copy of a nudge's target under the batch size, and MLX the check of its
+  last launch under the nudge's identity. After a target written in place the residual read
+  below 1e-7 where the reference reads 0.30, and a solve took no sweep. What is made from a
+  nudge is now kept under the bytes it was made from, and the kernels read whole rows in place.
+- **A state whose host arrays were written is those arrays, on every backend.** On MLX and MPS
+  a settle from a state continued the device's buffers whatever the caller had written to the
+  arrays it was given, and the write was lost at the first sweep. A state now has one
+  authority: a state that was written becomes its host arrays, and a state nobody wrote
+  continues on its device with no upload. The arrays a device state hands out are copies.
+- **The residual of a written state is the residual of its arrays.** On MLX `residual` answered
+  with its launch's own check, 0 where the float64 reference of the arrays reads 1; the apical
+  gain a launch had read was returned the same way.
+- **A drive written in place between two settles on MLX is read as it now is.** An MLX array
+  carries no mark of a write, and a launch's sources, its check and its gains took a drive
+  written by indexed assignment as the drive they were made under. They keep the values they
+  read and compare them.
+- **An MLX settle continues a state settled under a mask from its potentials.** A state settled
+  on MLX under a fractional mask and continued without one started its first sweep from the
+  masked activations, where NumPy and torch start from the activations of its potentials.
+- **An MLX settle after an update that moved a source neuron's bias moves that neuron.** After
+  `Learner.apply`, or a lesson or reward on the device, moved the bias of a neuron no synapse
+  reaches (an input neuron), a settle on MLX from a state settled under the same drive kept that
+  neuron at the old drive and bias, and its check read the state as settled where the residual
+  was 0.59.
+- **A graph's check refuses every nudge its settle refuses.** On the compiled CPU path
+  `NeuralGraph.residual` read past a nudge weight with too few rows, ignored the rest of one with
+  too many and took a nudge made for another graph, where `settle_batch` and the NumPy loop refuse
+  them; a check could then read a state as settled that the nudged equations leave 0.49 away.
+- **A float stimulus vector has one entry per neuron.** `NeuralGraph.settle` read a float vector
+  of another width as a list of neurons, so a one-hot pattern drove neurons 0 and 1.
+- **`apical_gain` refuses a drive whose rows or width are not the state's.** On the host it
+  spread a one-row drive over a state of several rows and returned gains read under the wrong
+  drive.
+Files and speech:
+
+- **A map or module save that fails leaves the file that was there.** `Map.save`, `save_module`
+  and `Space.save` opened the destination before the archive was written; they now write the
+  whole file beside it and move it into place, as `Brain.save` does.
+- **A forced path reads as its transcript, or the transcript is refused.** `forced_path`
+  returned a path of blanks for a transcript its beliefs leave no path. `forced_path`,
+  `soft_path` and `even_path` also refuse symbols that are no whole numbers among the beliefs'
+  symbols, and symbols too large for a 64-bit integer, which wrapped to the last symbol.
+- **A refused batch of alignments keeps its hearings.** `Alignments.lesson` and `targets` took
+  hearings out before refusing a key they do not hold, a key given twice or a path longer than
+  the lesson, so the corrected retry no longer found them. Everything is checked first and the
+  hearings are taken together. `Alignments(blank=)` refuses a blank that is no nonnegative
+  integer.
+- **A correction the brain would refuse is refused whole.** `Rehearsal.correct` taught the
+  steps before a bad label and left the brain in the middle of the utterance. Every step is
+  checked before the brain is reset, and a settle refused in the middle of a correction leaves
+  the brain at rest.
+- **The rehearsal bank holds copies of its own.** It kept the caller's arrays, and a capture
+  buffer filled again replaced the utterances in the bank.
+- **A map's moment refuses a report of a kind it does not hold or at a place that is not
+  finite, before the map moves.** A report of kind -1 wrote a thing of kind 2, kind 0.9 one of
+  kind 0, and an infinite place a thing near the plane's edge; a second report that was refused
+  came after the first had been written. A kind given as a whole float or a NumPy integer of any
+  form is that kind, as before.
+- **A map refuses sight given as flags that are not booleans or zeros and ones.** `lit` flags of
+  NaN, fractions, numbers above one or strings counted as cells in sight, so a thing held there
+  was seen empty and lost its place. They are refused, given directly or by a function `lit`.
+Release tooling and tests:
+
+- `benchmarks/forager/summary.py` gives a gate's verdict on the declared panel alone; an
+  incomplete panel reads `incomplete`, a receipt with no complete pair reads both gates as
+  `incomplete`, and a second life of a founder's arm is refused.
+- `benchmarks/symbols/summary.py` gives its gates' verdicts on one complete declared panel and
+  refuses a founder and arm given twice; one result given ten times read `10 of 10 -> holds`.
+- `benchmarks/several/several_summary.py --gates` gives a verdict only on the declared panel:
+  it lowered the bar of ten founders to the rows given and counted a repeated row as another
+  founder, so one founder alone read `passes`. Each gate reads `incomplete` and names what is
+  missing until its panel is given, once each.
+- `benchmarks/device/ledger.py` attributes a transfer to the library's frames when the checkout
+  is imported through a symbolic link; it attributed every transfer to `outside`.
+- Every relative link of a tracked Markdown page resolves: the attention results guide and
+  entries of this changelog pointed to retired files, and a test now reads every tracked page.
+- The source archive holds `.github/ISSUE_TEMPLATE.md`, which its `AGENTS.md` links, so its own
+  documentation tests pass.
+- `.gitattributes` checks every text file out with LF line endings: under `core.autocrlf` the
+  archived sources and receipts that tests hash keep their bytes (#368).
+- The option-combination test accepts last bits of numbers as the known difference of #346 and
+  fails on any other difference between two continued lives.
+- Tests that read products only the compiled path makes now hold on the NumPy loop
+  (`CADENCE_FUSED=0`) too.
+
+#### Known open
+
+Found and confirmed before the release, and not fixed in it:
+
+- The optimizer's bias corrections count every update the learner made, so a moment switched on
+  after earlier updates (`normalize` or `momentum` changed by `retune(teaching=...)` or a new
+  `LearnerConfig`) steps up to about eight times the documented rate in its first lessons.
+- Under `normalize_relative` with nudged phases that stop at the tolerance (an expert
+  `LearnerConfig`; the composed teaching points fix their phases), biases of neurons no nudge
+  reaches move by about `eta_bias` a lesson.
+- A refused `act` or outcome keeps the credit its read gave the long-term records (`longterm=`).
+- A `live` whose arousal refuses an outcome after the sampled outcome was learned leaves that
+  outcome's bound record unpaid.
+- `predict`, `accuracy`, `stimulus(memory=False)` and `observation_code` advance the work counts
+  of a learned code and of learned fields, which a file saves (`imagine` those of the fields).
+- A map whose function `lit` fails partway through a moment, or whose physics refuses a lesson,
+  has moved; the map refuses such a moment only after the move.
+- Under a mask with entries strictly between 0 and 1, only the full-step attempt of
+  `equilibrate` can qualify: a halved step relaxes to a fixed point of its own.
+- `Connectome.digest` reads populations without separators, so two connectomes whose population
+  names join to one string share a digest.
+- `benchmarks/memory_scale/summarize.py`, `summarize_million.py`, `benchmarks/tracking/gates_map.py`
+  and `gates_physics.py` can print a passing verdict on an incomplete or repeated panel. Their
+  published verdicts were read on complete panels.
+- On torch, a `Lives.live` whose answering settle refuses leaves the outcomes the sampled lives
+  learned uncounted by their arousal, and where calm lives end an episode it has already reset
+  them, so the same call cannot be made again.
+### What moves in its last bits
+
+- **A map of things, natively.** The map's products and lengths (a thing's middle, its kind's
+  score, a view's distance, sight's share of a bump, a speed) sum entry after entry from zero, as
+  NumPy sums them without BLAS, where they ran in BLAS's order; and on the compiled path a
+  report's claims and writes and the moves surprise reads run as kernels that sum in that
+  order. Against 0.102.0 on an Apple M4, over lives of 90 moments of eight maps (with and
+  without values, physics and surprise):
+  the place `thing_at` answers moves within 7.2e-15 on a plane 24 wide, on both paths;
+  surprise's usual residuals within 1.8e-15 on the compiled path and 8.9e-16 on the NumPy loop;
+  and on the compiled path up to 20 of a map's potentials within 3.5e-18. Every kind answered is
+  the same. A brain that holds a map chooses the same actions and ends on the same weights to
+  the bit in the lives read; of its file, the map's surprise residuals alone differ. Under
+  Pyodide nothing moves. In exchange the map sums in one order on every machine: a thing seen
+  empty with a cell exactly two reaches from its middle is decided alike everywhere.
+- **Everything else is as on 0.102.0, to the bit**, on the compiled path and on the NumPy loop:
+  the default composition, two modules, a fixed and a learned code, an apical brain under the
+  deep lesson, recall heads, surprise, a message with long-term records, bound records with a
+  voice, and free solves of layered graphs from a fiftieth to a half filled. The files of
+  0.102.0 load and continue as 0.102.0 continued them, and 0.102.0 reads this release's files
+  and continues them to the bit (the `previous-release` job).
+
+### Experimental
+
+- **A batch of lives on WebGPU** ([`kernels/webgpu/lives.js`](kernels/webgpu/lives.js), float32):
+  many lives of one anatomy, each with its own synapses, settled for a given number of sweeps. It
+  is a kernel beside the library and no brain runs on it. Over 30 sweeps of a composed brain its
+  activations lie within 1.2e-6 of the WebAssembly kernel's float64 ones; on an Apple M4 it
+  overtakes that kernel at about 12 lives and settles 200 lives 6.7 to 7.0 times faster and 1,000
+  lives 7.6 to 8.3 times ([the table](docs/backends.md#a-batch-of-lives-on-webgpu-experimental)).
+
+## 0.102.0 - 2026-11-24
+
+A learned code on a GPU, and a cortex that reads the senses beside its fixed code. A brain with
+`learned_code=units` runs on the `"torch"` backend: the code region's own phase settles on the
+brain's device, and a float64 brain there reads as the brain on the CPU within rounding. With
+`code=units` the memories of a brain key on a fixed sparse code where its senses meet, and a
+vector brain's cortex reads that code alone: what is on together, which records of bound moments
+and a heard name need, and a bearing or a distance less directly. `cortex_reads="both"` gives the
+cortex the senses themselves beside the code, and every memory keys on the code as before. Both
+are opt-in. A brain composed without `cortex_reads` acts, learns, describes itself and saves as
+on 0.101.0, to the bit (the version string apart), and a learned code on torch is a composition
+0.101.0 refused.
+
+```python
+import numpy as np
+from cadence import Brain
+
+rng = np.random.default_rng(0)
+coded = Brain.compose(64, 8, learned_code=128, seed=0,
+                      backend="torch", device="cpu")        # device="cuda" on a GPU
+coded.lesson(rng.random((4, 64)), rng.integers(8, size=4))
+assert str(coded.learned_code.device) == "cpu"              # the code phase, on the brain's device
+
+senses = {"eyes": 32, "food": {"bearing": 8, "distance": 4}, "body": 8}
+body = Brain.compose(senses=senses, actions=5, code=128, cortex_reads="both", seed=0)
+food_left = {"food": {"bearing": np.eye(8)[[2]], "distance": np.eye(4)[[1]]}}
+body.lesson(food_left, np.array([2]))                       # a teacher shows: turn left
+assert len(body.connectome.populations["observation"]) == body.inputs == 52
+```
+
+The guides are [a learned code on torch](docs/backends.md#a-learned-code-on-torch) and
+[what the cortex reads](docs/senses.md#what-the-cortex-reads).
+
+### A learned code on torch
+
+- **`Brain.compose(..., learned_code=units, backend="torch")`** composes, where 0.101.0 refused it.
+  The region's own phase, the settle of its sub-network and the tests of its step, runs on the
+  brain's device in float64, whatever the brain's precision: the step's factorizations hold a
+  relative margin of 1e-9 from their bounds, which float32 does not resolve. MPS has no float64,
+  so a brain there keeps the phase on the host, as a brain on `"cpu"` or `"mlx"` does.
+  `brain.learned_code.device` names the device (`None` on the host) and
+  `LearnedCode.place(device)` moves the phase.
+- **Why.** On the CPU a moment of a wide code spends most of its time in the phase. On a brain of
+  1,000 inputs with `learned_code=1024` at 64 rows, a profile of six moments on one core has 85%
+  of a lesson and an act there: 70% in the step's factorizations and eigenvalues of a `rows` by
+  `units` by `units` coupling, and 14% in the sub-network's settle.
+- **What runs where.** The sub-network is a graph of its own on the device. Its kernel takes the
+  lateral weights and the thresholds in place after each learning step, and the brain's kernel
+  takes the thresholds as its code units' biases the same way, so no kernel is built again and a
+  state settled on either continues on it. The step's tests read the rows of a batch in groups
+  that work within 128 MiB (`LearnedCode.DEVICE_BYTES`; a group is at least one row, which
+  passes those bytes from about 1,650 units), factorized there and solved for their
+  eigenvalues there when the factorizations do not settle the step. Where the device fails in a
+  test, by a solver's error or by its memory, the host reads the same step and a
+  `RuntimeWarning` names the failure. The standing boundary goes to the device once: the torch
+  kernel fills a nudge's buffers again only where the nudge's arrays can be written. The tables,
+  their three learning rules, the memories' key and the memories themselves stay on the host.
+- **What agrees with the CPU.** In float64 with `learning_fast_settle=False` a life on torch
+  reads as the life on the CPU within rounding at each moment, with the same step of every code
+  phase (`tests/test_learned_code_torch.py`, to 1e-9 on a torch CPU device and on CUDA: lessons,
+  outcomes, `live` and `wait`, `value`, imagined branches, copies, a refused moment, `grow`,
+  `graft`, `retune`, files saved on either backend and continued on the other). A phase the
+  solver damps can end a stalled attempt a check (32 sweeps) apart on the two; where its last
+  attempt then runs to the end of its share of the budget, the two settled codes agree within
+  the solver's tolerance (4 of 5,760 damped settles read on a torch CPU device). On the brain of
+  the reading below at 32 rows on an A10G, twelve lessons with a greedy act each left the
+  dictionary within 5.5e-12 of the CPU's, the predictor within 3.9e-12, the thresholds equal and
+  the efficacies within 1.6e-10, with every action equal. In float32, the device's default, the
+  phase reads its context and warm start from the brain's float32 state, and the life is another
+  run, as any float32 life is: on the same brain one unit's count at the active floor fell on
+  the other side at the seventh moment (one step of a threshold, 6.25e-4), and 97% of the
+  actions' slots agreed over the twelve. Compare such runs by means over seeds.
+- **The reading.** 1,000 inputs, 400 actions in four slots, `modules=(256, 128),
+  learned_code=1024, attention=True, recall_heads=4, teaching="normalized"` (19,128 neurons,
+  4,721,664 synapses) at 64 rows, on an NVIDIA A10G against one core of its machine's EPYC 7R32,
+  one thread per process. Other jobs kept the machine and the card busy (48 threads at a load of
+  23 to 33, the card at 13 to 100%), so both were read in the same seventeen minutes, and the
+  reading's process was held under 3 GB of the card's memory. A lesson with a greedy act, the
+  mean over 16 consecutive moments: 20.5 seconds on one core and 2.8 to 4.1 seconds on the card
+  in six float32 readings, five to seven times less. By the least of four rounds, as the default
+  backend's table reads them, over six readings of the card: `act` 637 to 1,283 ms against 9,166
+  and `lesson` 909 to 1,716 ms against 9,305; at 16 rows `act` 357 to 493 ms against 2,284,
+  `lesson` 763 to 1,073 against 2,982 and `step` 1,169 to 1,640 against 5,427. Over a life of
+  300 moments the card's allocated memory read 412 to 414 MiB at each of twelve readings, with a
+  peak of 751 MiB reached within the first 25 moments. In a profile of six moments on the card,
+  42% is the recall heads' read and lesson on the host in NumPy at one thread, and 41% the
+  step's tests ([the table](docs/backends.md#a-learned-code-on-torch)).
+- **Files.** A file saved on either backend loads on the other, and `Brain.load(path,
+  backend="torch")` places the phase on the device again. A float32 brain holds its code units'
+  biases as float32 holds the negated thresholds; a load takes them exact or so rounded, where
+  it took them exact alone.
+- **What stays as it was.** `backend="auto"` takes no CUDA device for a brain with a learned
+  code, whose crossing has no reading: name the backend. `Lives` refuses a learned code on every
+  backend. The glue between the phase and the moment's settle (the unit-length read of the
+  code, the warm start, the region's learning step) runs on the host in float64, and with it
+  the moment's memories.
+- New public names: `LearnedCode.device`, `LearnedCode.place` and `LearnedCode.DEVICE_BYTES`.
+
+### What the cortex reads (`cortex_reads`), an opt-in
+
+- **`Brain.compose(..., code=units, cortex_reads="both")`**: a region `observation` of one
+  neuron per input holds the observation itself, as given, and projects into the first module
+  beside the code, at the sensory scale. It is drawn after every other part, so the brain is the
+  brain with the code plus that region and its projection: every other synapse and bias starts
+  as without it. `cortex_reads="observation"` holds the observation in the sensory region in
+  place of the code, the routing of an image brain and of `Brain(connectome, code=units)`. Every
+  memory keys on the code whichever the cortex reads (the recall memory, the associative store,
+  records of bound moments, and a held message with the long-term records keyed on it, which
+  `"observation"` refuses); the heard history hears what the sensory region holds. `"code"` is
+  the founder.
+- **Why.** With `code=units` a body's cortex read its senses only through the code: each field at
+  unit length among every other, the largest sums kept. A body whose action follows a bearing or
+  a distance found less of it there, and its memories need the code (records keyed on the code
+  stay readable as the brain learns, and a heard name brings its thing back through the code's
+  conjunctions), so the cortex reads both.
+- **What it reads** (the [forager chamber](benchmarks/forager/README.md), new: an animal's 104
+  senses, `code=128`, modules of 32, taught by a forager that turns to the nearest plant, walks
+  to it and bites it; twelve fresh founders of its declared run). A linear readout of the
+  teacher's turn from the association's settled state: .837 with `"both"` against .756 with the
+  code alone, higher on 12 of 12 (gate F1 holds); the senses themselves hold it at .875. On its
+  own path the brain agrees with the teacher at .601 against .500 and eats 8.0 plants a body in
+  150 moments against 6.2, higher on 12 of 12. On the teacher's path its agreement is .679
+  against .672, higher on 6 of 12: gate F2 (10 of 12) fails. The walks are three in five of
+  those moments, and the brain that reads the bearing turns at more of them; by action it agrees
+  more with the turns and the bites and less with the walks (two founders read after the run).
+  `"observation"` reads .824 and 7.5 plants, and a brain without a code .788 and 6.0.
+- **No change where the code matters** (the [symbols chamber](benchmarks/symbols/README.md)
+  with `--cortex-reads both`, a quick reading of its gates S1 to S7 on four fresh founders
+  against the same founders with the code alone): every gate holds on every founder in both
+  arms, at the same readings, a name heard alone bringing its thing back from the records and in
+  the settled state at 1.00; the controls of S3 move within their bar.
+- A brain with `cortex_reads` other than `"code"` saves as `cadence-brain/5` with the feature
+  `cortex_reads` (the setting under `cortex_reads` in the metadata and the composition), which
+  0.101.0 refuses by name. `describe()` reports it under the layout's `code` as `cortex` and
+  among the genes. `grow` keeps it and refuses to change it, `retune` refuses it, `graft` carries
+  the `observation` region between brains that hold it, and `Lives` refuses it as it refuses a
+  code. Refused with `ValueError`: another value; `"both"` or `"observation"` without
+  `code=units`, beside a learned code, on an image brain or beside a trained module; a custom
+  anatomy that reads both without a population `observation` of one neuron per input
+  (`Genome.composed(..., cortex_reads="both")` lays it out). New public names: `cortex_reads` in
+  `compose`, in the constructor and in `Genome.composed`, and `Brain.observation_index`.
+- `benchmarks/symbols/chamber.py` takes `--cortex-reads`.
+
+### Upgrading from 0.101.0
+
+Nothing to name: a brain composed without `cortex_reads` acts, learns, describes itself and saves
+as on 0.101.0, to the bit, the version string apart (eleven compositions checked against a
+0.101.0 tree: the default brain, a fixed code at one and two modules and with the episodic
+choice, senses by name with the code, a map and surprise, records of bound moments with a voice,
+an image brain with a code, a custom anatomy with a code, a learned code, a held message with
+long-term records; and twelve lives of the release's tree on both CPU solvers, a learned code,
+an apical compartment, recall heads, maps and bound records among them, with three lives of a
+learned code on MLX). A 0.101.0 file loads and continues. A file of a brain with `cortex_reads`
+needs 0.102.0. A file of a learned code saved on torch in float64 loads and continues on
+0.101.0's CPU with the same actions; one saved in float32 needs 0.102.0, since 0.101.0 reads
+the code units' biases exact.
+
+### Not in this release
+
+The sentence state ([#308](https://github.com/muellerberndt/cadence/issues/308)) and records at
+any size ([#310](https://github.com/muellerberndt/cadence/issues/310)), which the notes of
+0.101.0 moved to 0.102.0, are work in progress on
+[the roadmap](https://github.com/muellerberndt/cadence/issues/109), and so is the letter from
+the sound ([#304](https://github.com/muellerberndt/cadence/issues/304)). The known issue of
+0.101.0 ([#346](https://github.com/muellerberndt/cadence/issues/346)) is open.
+
+### Also in this release
 
 - **Corrections beside watched episodes, and many streams, on the brain's own path**
   (`benchmarks/coaching/cartpole.py`, twelve founders): each own episode corrected through
@@ -48,6 +792,13 @@
   as it ends.
 - The tuning guide shows how to change a teaching step under a named teaching point
   (`retune(learning=replace(config, eta=...))`).
+- **Tests** (#348): the option combinations, the saved files of earlier releases loaded and
+  continued, and a CI job in which the previous release reads this one's files. In this release
+  the released files gain 0.101.0's, a brain with bound records among them, and the job reads
+  with 0.101.0 and refuses a brain with `cortex_reads` by the feature's name.
+- **Documentation** (#350): the catalogue of parts complete, the settings table of the tuning
+  guide generated from `compose` (`tools/settings_table.py`), one home per concept, and a
+  runnable example in every guide.
 
 ## 0.101.0 - 2026-11-16
 
@@ -3588,7 +4339,7 @@ A brain without `memory_choice` acts, learns and saves as in 0.84.0.
   `accepted_presentations` and `agreed_presentations`, `LearnedState.taught` marks the rows,
   and an episodic memory that records demonstrations records the taught rows only. The
   composed founder keeps every-row lessons; the
-  [learning guide](docs/learning.md#lessons-only-where-the-answer-differs) says when to
+  [learning guide](https://github.com/muellerberndt/cadence/blob/v0.84.0/docs/learning.md#lessons-only-where-the-answer-differs) says when to
   select the rule.
 - The heard history, opt-in ([issue 199](https://github.com/muellerberndt/cadence/issues/199)):
   `Brain.compose(..., history_decays=(0.2, 0.8, 0.95))` adds a `history` region of one block
@@ -3629,14 +4380,14 @@ A brain without `memory_choice` acts, learns and saves as in 0.84.0.
   they treat the heard history; the address map is a learned parameter that resets keep and
   `parameters()` counts, and a brain with the memory saves as `cadence-generic/8` and
   continues exactly. The founder `recall=False` builds the brain without it, byte-identical;
-  the [memory guide](docs/recall.md) explains it, with its
+  the [memory guide](https://github.com/muellerberndt/cadence/blob/f35db3d3fb6d54b1b642e3310ef0867ec7dca5bb/docs/recall.md) explains it, with its
   storage at camera width (14.5 MB with a code of 1,024 neurons, cortex values and an
   association region of 512 neurons, against 105 MB for one dense separator). The option
   reproduces the binding instrument
   `benchmarks/binding/index_read.py` moment for moment (`tests/test_recall_memory.py`).
 - Options for the recall memory, each a gene beside `recall=True` that `retune` can change,
   described and saved only where it differs from its founder, so every founder brain and its
-  checkpoint are as before ([memory guide](docs/recall.md)).
+  checkpoint are as before ([memory guide](https://github.com/muellerberndt/cadence/blob/f35db3d3fb6d54b1b642e3310ef0867ec7dca5bb/docs/recall.md)).
   `recall_address_step="toward"` steps the address by the named keys less the mixture it
   attended to, in place of the founder `"lms"` step toward the named keys: to first order
   the named slots' logits rise against the attended ones, whatever the keys' norms.
@@ -3658,7 +4409,7 @@ A brain without `memory_choice` acts, learns and saves as in 0.84.0.
   contrast. The binding instrument's index memory takes the same genes (`address_step`,
   `recency=None`, `write` with `IndexBrain.aroused_rows`, and `null`).
 - Two more options for the recall memory, described and saved only where they differ from
-  their founders ([memory guide](docs/recall.md)).
+  their founders ([memory guide](https://github.com/muellerberndt/cadence/blob/f35db3d3fb6d54b1b642e3310ef0867ec7dca5bb/docs/recall.md)).
   `recall_episodes="keep"` keeps a stream's slots and the address map when its episode ends
   (`done` through `step`, `learn` or `live`, and a calm `live` moment that ends it), where
   the founder `"forget"` empties them; the working trace, efference copy and heard history
@@ -3705,14 +4456,14 @@ A brain without `memory_choice` acts, learns and saves as in 0.84.0.
   The composed brain, the actor-critic and checkpoints (which hold the graph, not the sharing)
   read the graph through it; a shallow `copy.copy` of a learner shares its holder, and
   `dataclasses.replace` builds a learner with a holder of its own. The
-  [learning guide](docs/learning.md#two-learners-on-one-graph) shows the use.
+  [learning guide](https://github.com/muellerberndt/cadence/blob/v0.84.0/docs/learning.md#two-learners-on-one-graph) shows the use.
 
 ## 0.83.0 — 2026-10-13
 
 - An episodic memory for the composed brain, opt-in: `Brain.compose(..., memory_choice=True)`
   remembers what happened in a situation at once and lets that vote in the next choice there,
   and learns chains of actions from rewards without the world marking the end of an attempt;
-  the [episodic memory guide](docs/episodic.md) explains it. Each record is kept twice, keyed
+  the [episodic memory guide](https://github.com/muellerberndt/cadence/blob/v0.83.0/docs/episodic.md) explains it. Each record is kept twice, keyed
   by the observation (place) and by the temporal context, the observation with a fading trace
   of what the stream saw and did before it (`memory_context` 0.5); the mean of the two reads
   is added to the motor readout before the softmax, greedy or sampled. A record is written

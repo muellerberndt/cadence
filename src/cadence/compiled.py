@@ -1,6 +1,8 @@
 """The compiled kernels of the brain's parts around the settle, each one call of the Python it
-stands for, to the bit: the map of things' settle, pieces, moves, written values and a report's
-claims and writes, and the bound records' read.
+stands for: the map of things' settle, pieces, moves, written values and a report's claims and
+writes, and the bound records' read. Under Pyodide each equals its Python to the bit; natively
+within rounding, where NumPy's BLAS and vectorized functions round the last bits their own way
+(``tests/test_compiled_map.py``, ``tests/test_compiled_bound.py``).
 
 The map. ``Map._settle`` makes a drive, a mask and a start from the map's carried state and
 settles the map's graph for one or two sweeps through ``Brain.settle_batch``. At the map's size
@@ -54,7 +56,7 @@ if fused.njit is not None:
         starts: np.ndarray, pair_pre: np.ndarray, pair_post: np.ndarray, offset: np.ndarray,
         freezable: np.ndarray, bias: np.ndarray, dt: float, slope: float, threshold: float,
         rest: float, leak: float, has_apical: bool, pool_of: np.ndarray,
-        pool_index: np.ndarray, pool_starts: np.ndarray, pool_run: np.ndarray, fraction: float,
+        pool_index: np.ndarray, pool_starts: np.ndarray, pool_run: np.ndarray, fraction: np.ndarray,
         floor2: float, tiny: float, potential: np.ndarray, carried: np.ndarray,
         has_carried: bool, write: np.ndarray, has_write: bool, clock: np.ndarray,
         lost: np.ndarray, doubt: np.ndarray, fresh: np.ndarray, has_fresh: bool,

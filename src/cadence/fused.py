@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import functools
 import os
+import sys
 import types
 import weakref
 from collections.abc import Callable, Sequence
@@ -502,8 +503,8 @@ if njit is not None:
         """Block ``k``'s product for the whole batch into its cache slot at ``c0``: one BLAS
         call on the whole batch, the same call whichever thread makes it. A block that
         ``offset`` holds by its synapses (``which``: 0 for ``flat``'s, 1 for the apical
-        blocks', ``sparse_offset``) sums each column's synapses in the order of their
-        presynaptic neurons, as the product sums its rows without BLAS."""
+        blocks', ``sparse_offset``) sums each column's synapses instead; such a column holds
+        one synapse at most, so its sum is the product's own, to the bit."""
         a, b = pair_pre[k], pair_post[k]
         a0, a1 = starts[a], starts[a + 1]
         na, nb = a1 - a0, starts[b + 1] - starts[b]
@@ -660,7 +661,7 @@ if njit is not None:
         pool_index: np.ndarray,
         pool_starts: np.ndarray,
         pool_run: np.ndarray,
-        fraction: float,
+        fraction: np.ndarray,
         floor2: float,
         tiny: float,
         held: np.ndarray,
@@ -691,7 +692,7 @@ if njit is not None:
                 for j in range(m):
                     values[j] = raw[pool_index[lo + j]]
                 raw2 = _square_sum(values, 0, m, frames, left) / m
-            gain[k] = fraction * np.sqrt(basal2) / np.sqrt(raw2 + floor2 * basal2 + tiny)
+            gain[k] = fraction[k] * np.sqrt(basal2) / np.sqrt(raw2 + floor2 * basal2 + tiny)
 
     # -- one sweep of one row
 
@@ -906,7 +907,7 @@ if njit is not None:
         pool_index: np.ndarray,
         pool_starts: np.ndarray,
         pool_run: np.ndarray,
-        fraction: float,
+        fraction: np.ndarray,
         floor2: float,
         tiny: float,
         held: np.ndarray,
@@ -1092,7 +1093,7 @@ if njit is not None:
         pool_index: np.ndarray,
         pool_starts: np.ndarray,
         pool_run: np.ndarray,
-        fraction: float,
+        fraction: np.ndarray,
         floor2: float,
         tiny: float,
         held: np.ndarray,
@@ -1320,7 +1321,7 @@ if njit is not None:
         pool_index: np.ndarray,
         pool_starts: np.ndarray,
         pool_run: np.ndarray,
-        fraction: float,
+        fraction: np.ndarray,
         floor2: float,
         tiny: float,
         held: np.ndarray,
@@ -1416,7 +1417,7 @@ if njit is not None:
         pool_index: np.ndarray,
         pool_starts: np.ndarray,
         pool_run: np.ndarray,
-        fraction: float,
+        fraction: np.ndarray,
         floor2: float,
         tiny: float,
         held: np.ndarray,
@@ -1552,7 +1553,7 @@ if njit is not None:
         has_given: bool,
         in_place: bool,
         has_apical: bool,
-        fraction: float,
+        fraction: np.ndarray,
         floor2: float,
         tiny: float,
     ) -> tuple[int, int, int, np.ndarray, np.ndarray]:
@@ -1872,40 +1873,71 @@ def _nudge_arrays(
 ]:
     """The nudge as the dense arrays the kernels read: target, mask, group id per neuron
     (0..ngroups-1, -1 for none), the group count, beta, the per-neuron softmax temperatures (0 for a
-    plain nudge) and the per-row weight. A softmax nudge drives only grouped neurons. A nudge
-    keeps its arrays for the calls that read it again (a phase's settle and its check)."""
+    plain nudge) and the per-row weight. A softmax nudge drives only grouped neurons.
+
+    A nudge's arrays are the caller's to write between calls, and every call reads them as they
+    stand. The kernels read the weight, the anchor's gain and a target or an anchor of whole
+    rows where they rest (``_in_place``). What is made from the nudge, the group ids, a
+    softmax's mask and temperatures, a target or an anchor given once for every row, is kept
+    with it for the calls that read it again (a phase's settle and its check) under the bytes
+    of the arrays it was made from, and made again once one of them reads otherwise."""
     if nudge is None:
         return _no_nudge(batch, n)
-    held = nudge.__dict__.get("_kernel_arrays")
-    if held is not None and held[0] == batch:
-        return cast(tuple[Any, ...], held[1])
-    target = np.ascontiguousarray(np.broadcast_to(nudge.target, (batch, n)).astype(float))
-    nmask = np.asarray(nudge.mask, float)
-    softmax_t = (
-        np.zeros(n) if nudge.softmax_temperature is None
-        else np.full(n, nudge.softmax_temperature)
+    target, mask, groups, anchor = nudge.target, nudge.mask, nudge.groups, nudge.anchor
+    heat = nudge.softmax_temperature
+    whole = _in_place(target, batch, n)
+    whole_anchor = anchor is not None and _in_place(anchor, batch, n)
+    key = (
+        batch, n, mask.tobytes(), None if groups is None else groups.tobytes(),
+        heat.tobytes() if isinstance(heat, np.ndarray) else heat,
+        whole or target.tobytes(),
+        whole_anchor or (anchor is not None and anchor.tobytes()),
     )
-    weight = np.ones(batch) if nudge.weight is None else np.asarray(nudge.weight, float)
-    beta = float(nudge.beta)
-    if nudge.groups is None:
-        gid = np.where(nmask > 0, 0, -1).astype(np.int64)
-        ngroups = 1
-    else:
-        raw = np.asarray(nudge.groups, dtype=np.int64)
-        ids = np.unique(raw[raw >= 0])
-        gid = np.full(n, -1, dtype=np.int64)
-        for k, g in enumerate(ids):
-            gid[raw == g] = k
-        ngroups = len(ids)
-    if softmax_t[0] > 0:
-        nmask = np.where(gid >= 0, nmask, 0.0)
-    anchor, anchor_gain = np.zeros((1, 1)), np.zeros(n)
-    if nudge.anchor is not None:
-        anchor = np.ascontiguousarray(np.broadcast_to(nudge.anchor, (batch, n)), dtype=float)
-        anchor_gain = np.ascontiguousarray(nudge.anchor_gain, dtype=float)
-    arrays = target, nmask, gid, ngroups, beta, softmax_t, weight, anchor, anchor_gain
-    nudge.__dict__["_kernel_arrays"] = (batch, arrays)
-    return arrays
+    held: Any = nudge.__dict__.get("_kernel_arrays")
+    if held is None or held[0] != key:
+        nmask = np.asarray(mask, float)
+        softmax_t = np.zeros(n) if heat is None else np.full(n, heat)
+        if groups is None:
+            gid = np.where(nmask > 0, 0, -1).astype(np.int64)
+            ngroups = 1
+        else:
+            raw = np.asarray(groups, dtype=np.int64)
+            ids = np.unique(raw[raw >= 0])
+            gid = np.full(n, -1, dtype=np.int64)
+            for k, g in enumerate(ids):
+                gid[raw == g] = k
+            ngroups = len(ids)
+        if softmax_t[0] > 0:
+            nmask = np.where(gid >= 0, nmask, 0.0)
+        # a target or an anchor read where it rests has no array here
+        rows = None if whole else np.ascontiguousarray(
+            np.broadcast_to(target, (batch, n)).astype(float)
+        )
+        anchored = np.zeros((1, 1))
+        if anchor is not None and not whole_anchor:
+            anchored = np.ascontiguousarray(np.broadcast_to(anchor, (batch, n)), dtype=float)
+        held = (key, (rows, nmask, gid, ngroups, softmax_t, np.ones(batch), anchored, np.zeros(n)))
+        nudge.__dict__["_kernel_arrays"] = held
+    rows, nmask, gid, ngroups, softmax_t, ones, anchored, no_gain = held[1]
+    return (
+        target if whole else rows, nmask, gid, ngroups, float(nudge.beta), softmax_t,
+        ones if nudge.weight is None else np.asarray(nudge.weight, float),
+        cast(np.ndarray, anchor) if whole_anchor else anchored,
+        no_gain if anchor is None else np.ascontiguousarray(nudge.anchor_gain, dtype=float),
+    )
+
+
+_FLOAT64 = np.dtype(np.float64)
+
+
+def _in_place(array: np.ndarray, batch: int, n: int) -> bool:
+    """Whether the kernels read a nudge's rows where they rest: ``batch`` whole rows of ``n`` in
+    the kernels' own type and order, in memory that can be written. Nothing is made from such an
+    array, so nothing of it is kept."""
+    if array.shape != (batch, n) or array.dtype is not _FLOAT64:
+        return False
+    flags = array.flags
+    return bool(flags.c_contiguous and flags.writeable)
 
 
 # the mask argument of a settle or check without a mask: the kernels read a mask only where
@@ -1927,26 +1959,32 @@ def _fed_ranges(layout: Layout) -> np.ndarray:
 # compartment; the ``flat`` beside it then holds the basal synapses alone
 ApicalBlocks = tuple["Apical", Sequence[int], np.ndarray, Sequence[int]]
 
-# a block whose synapses fill less than this share of it is read by its synapses
-SPARSE_SHARE = 0.6
+# Under Pyodide the kernels read every block whole: the WebAssembly product skips the rows of
+# silent sources, which reads faster there than the synapses' sums.
+_WHOLE_BLOCKS = sys.platform == "emscripten"
 
 
 def sparse_offset(layout: Layout, apical: ApicalBlocks | None = None) -> np.ndarray:
-    """``layout.offset`` followed by the blocks the kernels read by their synapses: where a
-    block's synapses fill less than ``SPARSE_SHARE`` of it (the map's one-to-one wiring, a
-    module wired at a half), its product sums only its synapses, each column's in the order of their
-    presynaptic neurons, the order the product of the whole block sums them without BLAS, so
-    the sums are the same to the bit there (an absent synapse adds a zero to a sum that is
-    never -0.0). After the ``blocks + 1`` offsets come two rows of ``blocks``: where each
-    block's form by synapses begins in this array, for ``flat`` and for the apical blocks, or
-    -1 for the whole block; each form is its synapse count, its column starts (``nb + 1``)
-    and its presynaptic rows. Made once per layout and compartment and kept on the layout."""
+    """``layout.offset`` followed by the blocks the Numba kernels read by their synapses: a
+    block in which no neuron receives more than one synapse (the map's one-to-one wiring, a
+    block that holds none). Its product sums each column's one synapse where BLAS would
+    multiply the whole block, and a neuron's input is the same to the bit: under finite
+    activations every other term of the whole product is a zero (a state that is not finite
+    is refused either way). A block in which a neuron receives several synapses keeps BLAS's
+    product, whose order of summing is its own.
+    After the ``blocks + 1`` offsets come two rows of ``blocks``: where each block's form by
+    synapses begins in this array, for ``flat`` and for the apical blocks, or -1 for the
+    whole block; each form is its synapse count, its column starts (``nb + 1``) and its
+    presynaptic rows. Made once per layout and compartment and kept on the layout. Under
+    Pyodide the offsets alone (``_WHOLE_BLOCKS``)."""
+    offset = np.asarray(layout.offset, dtype=np.int64)
+    if _WHOLE_BLOCKS:
+        return offset
     mask = None if apical is None else np.asarray(apical[0].synapses, dtype=bool)
     held = layout.__dict__.get("_sparse_offset")
     if held is not None and held[0] is (None if apical is None else apical[0].synapses):
         return held[1]  # type: ignore[no-any-return]
     blocks = layout.pairs
-    offset = np.asarray(layout.offset, dtype=np.int64)
     head = np.full(2 * blocks, -1, dtype=np.int64)
     forms: list[np.ndarray] = []
     at = blocks + 1 + 2 * blocks
@@ -1958,12 +1996,12 @@ def sparse_offset(layout: Layout, apical: ApicalBlocks | None = None) -> np.ndar
         positions = np.unique(chosen)
         owner = np.searchsorted(offset, positions, side="right") - 1
         for k in range(blocks):
-            a0, a1, b0, b1 = layout.bounds(k)
-            na, nb = a1 - a0, b1 - b0
+            _, _, b0, b1 = layout.bounds(k)
+            nb = b1 - b0
             local = positions[owner == k] - offset[k]
-            if len(local) >= SPARSE_SHARE * na * nb:
-                continue
             row, col = np.divmod(local, nb)
+            if len(local) and np.bincount(col, minlength=nb).max() > 1:
+                continue
             order = np.lexsort((row, col))  # by column, then by presynaptic neuron
             form = np.concatenate([[len(local)], np.searchsorted(col[order], np.arange(nb + 1)),
                                    row[order]]).astype(np.int64)
@@ -1991,12 +2029,14 @@ def _compartment(
                 n, np.arange(layout.pairs, dtype=np.int64), np.zeros(0, dtype=np.int64),
                 np.full(n, -1, dtype=np.int64), np.zeros(0, dtype=np.int64),
                 np.zeros(1, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros((1, 1)),
+                np.ones(1),
             )
             layout.__dict__["_plain_compartment"] = plain
-        _, pairs, apical_pairs, pool_of, pool_index, pool_starts, pool_run, no_held = plain
+        (_, pairs, apical_pairs, pool_of, pool_index, pool_starts,
+         pool_run, no_held, fractions) = plain
         return (
             pairs, flat, apical_pairs, False, pool_of, pool_index, pool_starts, pool_run,
-            1.0, 1.0, 0.0, no_held, False,
+            fractions, 1.0, 0.0, no_held, False,
         )
     from .brain import _APICAL_TINY
 
@@ -2025,7 +2065,7 @@ def _compartment(
     return (
         np.asarray(basal_pairs, dtype=np.int64), np.ascontiguousarray(flat_apical, dtype=float),
         np.asarray(apical_pairs, dtype=np.int64), True, pool_of, pool_index, pool_starts, pool_run,
-        compartment.fraction, compartment.floor * compartment.floor, _APICAL_TINY,
+        compartment.fractions, compartment.floor * compartment.floor, _APICAL_TINY,
         np.zeros((1, 1)) if held is None else np.ascontiguousarray(held, dtype=float),
         held is not None,
     )

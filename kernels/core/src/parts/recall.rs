@@ -336,9 +336,20 @@ fn row(a: &[f64], width: usize, b: usize) -> &[f64] {
     &a[b * width..(b + 1) * width]
 }
 
-/// `clip(1 - p, 0, 1)`: the share of each slot a head's attention leaves (`_left`).
-fn left_of(p: &[f64]) -> Vec<f64> {
-    p.iter().map(|&x| np::clip(1.0 - x, 0.0, 1.0)).collect()
+/// `_TAKEN`: what rounding leaves of a slot the heads read whole, in shares of the slot.
+const TAKEN: f64 = 1e-12;
+
+/// The share of each slot left to the heads after this one (`_left`): what was `available`
+/// (the whole slot before the first head) less the absolute share `p` this head read,
+/// `clip(available - p, 0, 1)`. After a later head a share below `TAKEN` counts as nothing.
+fn left_of(p: &[f64], available: Option<&[f64]>) -> Vec<f64> {
+    match available {
+        None => p.iter().map(|&x| np::clip(1.0 - x, 0.0, 1.0)).collect(),
+        Some(held) => held.iter().zip(p).map(|(&a, &x)| {
+            let left = np::clip(a - x, 0.0, 1.0);
+            if left < TAKEN { 0.0 } else { left }
+        }).collect(),
+    }
 }
 
 /// A later head's attention among competing heads (`_share`), row by row: `logits` and `left`
@@ -932,11 +943,7 @@ impl Recall {
                                                     position.as_deref());
                         *attention = share(&logits, l, &row_sums(attention, m, n), n, m);
                     }
-                    let mine = left_of(attention);
-                    left = Some(match left {
-                        None => mine,
-                        Some(l) => l.iter().zip(&mine).map(|(a, b)| a * b).collect(),
-                    });
+                    left = Some(left_of(attention, left.as_deref()));
                 }
             }
             attended.push(p);

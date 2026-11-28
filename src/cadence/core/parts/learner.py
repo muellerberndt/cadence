@@ -19,11 +19,21 @@ from . import graph as graph_part
 
 CLASS = Learner
 _MOMENTS = ("velocity", "velocity_bias", "second_moment", "second_moment_bias")
+# The teaching options of 0.104 (the drive budget, the credit window, calibration and transport,
+# surprise lessons by slot): the core holds a learner with each of them off, whose state is the
+# state of a learner made before them, and refuses one with any of them on.
+_BESIDE = {"drive_budget": 0.0, "credit_window": 0, "credit_calibration": 0,
+           "credit_transport": 0.0, "surprise_slots": False}
 
 
 def _config(config: LearnerConfig) -> dict[str, Any]:
     out: dict[str, Any] = {}
+    on = [name for name, off in _BESIDE.items() if getattr(config, name) != off]
+    if on:
+        raise ValueError(f"the core holds a learner without {', '.join(on)}")
     for name in LearnerConfig.__slots__:
+        if name in _BESIDE:
+            continue
         value = getattr(config, name)
         if name == "tolerance":
             if value is not None:
@@ -42,6 +52,8 @@ def _config(config: LearnerConfig) -> dict[str, Any]:
 def config_of(state: dict[str, Any]) -> LearnerConfig:
     fields: dict[str, Any] = {}
     for name in LearnerConfig.__slots__:
+        if name in _BESIDE:
+            continue  # off, as every learner the core holds
         if name == "tolerance":
             fields[name] = float(state["config.tolerance"]) if "config.tolerance" in state else None
         elif name == "nudge":

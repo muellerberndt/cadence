@@ -3,7 +3,7 @@
 //! `crate::bound::recall`, the one `cadence.compiled.bound_recall` calls; the records live in a
 //! `LongTerm` store.
 
-use super::longterm::{row_norm, LongTerm};
+use super::longterm::{row_norm, Judge, LongTerm};
 use crate::np;
 use crate::rng::Pcg64;
 use crate::state::{refused, Array, Error, Named};
@@ -493,12 +493,46 @@ impl Bound {
         Ok(out)
     }
 
+    /// `_same_event`'s judge on `slots`: with a voice (its columns) the records whose said sound
+    /// is `value`'s (both silent, or alike at cosine `AGREE`), and of the `awaited` records
+    /// those that hold `value` exactly.
+    fn same_event(store: &LongTerm, slots: &[usize], value: &[f64],
+                  voice: Option<(usize, usize)>, awaited: &[i64]) -> Vec<bool> {
+        slots.iter().map(|&s| {
+            let held = store.value(s);
+            let mut same = true;
+            if let Some((a, b)) = voice {
+                let (sounds, sound) = (&held[a..b], &value[a..b]);
+                let silent = !any(sounds);
+                if !any(sound) {
+                    same &= silent;
+                } else {
+                    let norms = row_norm(sounds) * np::norm(sound);
+                    same &= !silent && np::dot(sounds, sound) >= AGREE * norms;
+                }
+            }
+            if awaited.contains(&(s as i64)) {
+                same &= held == value;
+            }
+            same
+        }).collect()
+    }
+
     /// `hear(rows, codes, surprise=, acted=)`: each row that holds something written under its
-    /// code, with the moment's surprise in tellings; then the records fade by one moment.
+    /// code, with the moment's surprise in tellings; then the records fade by one moment. A
+    /// moment told again is the same event (`same_event`); a record a reward is awaited for
+    /// (a moment only sensed, `acted` false) is neither replaced nor forgotten, and the
+    /// streams of one moment do not replace the slots the earlier ones took.
     pub fn hear(&mut self, rows: &[f64], codes: &[f64], batch: usize, surprise: Option<&[f64]>,
                 acted: bool) -> Result<(), Error> {
         let kw = self.store.config.width;
         let mut written = vec![-1i64; batch];
+        let awaited: Vec<i64> = if acted { Vec::new() }
+                                else { self.written.iter().copied().filter(|&s| s >= 0).collect() };
+        let voice = match self.voice {
+            None => None,
+            Some(_) => Some(self.span(self.voice_field()?)),
+        };
         for i in 0..batch {
             let row = &rows[i * self.inputs..(i + 1) * self.inputs];
             let code = &codes[i * kw..(i + 1) * kw];
@@ -516,7 +550,27 @@ impl Bound {
                     Some(if 0.0 > x { 0.0 } else { x }) // Python's max(x, 0.0)
                 }
             };
-            let (slot, revised) = self.store.write(code, &value, None, told)?;
+            let judge = |store: &LongTerm, slots: &[usize]| {
+                Bound::same_event(store, slots, &value, voice, &awaited)
+            };
+            let revisable: Option<Judge> = if voice.is_some() || !awaited.is_empty() {
+                Some(&judge)
+            } else {
+                None
+            };
+            let earlier: Vec<i64>;
+            let spare: &[i64] = if acted {
+                earlier = written[..i].iter().copied().filter(|&s| s >= 0).collect();
+                &earlier
+            } else {
+                &awaited
+            };
+            let (slot, revised) = self.store.write_sparing(code, &value, None, told,
+                                                           Some(spare), revisable)?;
+            let slot = match slot {
+                Some(slot) => slot,
+                None => continue, // every record awaits a reward
+            };
             written[i] = slot as i64;
             if !revised {
                 self.refused[slot] = false;
@@ -526,14 +580,18 @@ impl Bound {
         if acted {
             self.written = written;
         }
-        self.store.moment();
+        self.store.moment_awaiting(if acted { None } else { Some(&awaited) });
         Ok(())
     }
 
     /// `pay(reward)`: each stream's record of the moment it acted at deepens by `PAY`
-    /// tellings a unit of reward; a reward of zero or less refuses a record of something said.
+    /// tellings a unit of reward (a record forgotten while it awaited the reward is held
+    /// again); a reward of zero or less refuses a record of something said. Where the streams
+    /// of one moment share a record, a reward any of them is paid pays it and lifts the
+    /// refusal of the others.
     pub fn pay(&mut self, reward: &[f64]) {
         let said = self.voice.map(|v| self.span(v));
+        let (mut paid, mut refused): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
         for (i, &slot) in self.written.clone().iter().enumerate() {
             if slot < 0 || i >= reward.len() || !reward[i].is_finite() {
                 continue;
@@ -547,12 +605,21 @@ impl Bound {
                     store.kept[s] = true;
                 }
                 store.faded[s] = 0.0;
+                if store.config.forget != 0.0 {
+                    store.gone[s] = false;
+                }
                 self.paid[s] += tellings;
                 self.refused[s] = false;
+                paid.push(s);
             } else if let Some((a, b)) = said {
                 if any(&self.store.value(s)[a..b]) {
-                    self.refused[s] = true;
+                    refused.push(s);
                 }
+            }
+        }
+        for s in refused {
+            if !paid.contains(&s) {
+                self.refused[s] = true;
             }
         }
     }

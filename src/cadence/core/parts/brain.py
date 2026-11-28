@@ -30,7 +30,8 @@ recall memory and the hearing it reaches, which are the brain's own.
 The core holds the brain a Wild animal lives with: senses by name, a sparse code, the working
 trace, the heard history, the recall memory, place records, bound records, surprise with its
 focus, a map, arousal, the learner and the actor and critic with a maturity. ``state_of``
-refuses a brain with another part by name."""
+refuses a brain with another part by name, and one whose cortex reads the observation itself
+beside the code (``cortex_reads="both"``)."""
 
 from __future__ import annotations
 
@@ -86,6 +87,9 @@ def _unheld(brain: Brain) -> None:
             raise ValueError(f"the core holds no {name.lstrip('_')}")
     if brain.sparse_code is None:
         raise ValueError("the core holds a brain with a sparse code")
+    if len(getattr(brain, "observation_index", ())):
+        # the observation itself in a region beside the code, driven with the sensory neurons
+        raise ValueError('the core holds no cortex_reads="both"')
     if brain.ports:
         raise ValueError("the core holds no ports")
     if brain._episode_moments or brain.learner.config.rehearsal:

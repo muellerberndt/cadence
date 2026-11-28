@@ -259,7 +259,7 @@ pub(crate) struct Net {
     pub pool_index: View<i64>,
     pub pool_starts: View<i64>,
     pub pool_run: View<i64>,
-    pub fraction: f64,
+    pub fraction: View<f64>,
     pub floor2: f64,
     pub tiny: f64,
     pub held: View<f64>,
@@ -354,69 +354,13 @@ unsafe fn reusable(
     }
 }
 
-/// Whether the forms by synapses `offset` holds after its block offsets
-/// (`fused.sparse_offset`) lie inside it and inside their blocks: each form's column starts
-/// rising from 0 to its synapse count, each presynaptic row inside its block.
-pub(crate) unsafe fn forms_ok(net: &Net) -> bool {
-    let blocks = net.pair_pre.len;
-    let len = net.offset.len;
-    if len == blocks + 1 {
-        return true;
-    }
-    if len < 3 * blocks + 1 {
-        return false;
-    }
-    for which in 0..2 {
-        for k in 0..blocks {
-            let at = net.offset.get(blocks + 1 + which * blocks + k);
-            if at < 0 {
-                continue;
-            }
-            let (a, b) = (net.pair_pre.get(k), net.pair_post.get(k));
-            if a < 0 || b < 0 || a as usize >= net.ranges || b as usize >= net.ranges {
-                return false;
-            }
-            let (a, b) = (a as usize, b as usize);
-            let na = net.start(a + 1) - net.start(a);
-            let nb = net.start(b + 1) - net.start(b);
-            let at = at as usize;
-            if at + nb + 2 > len {
-                return false;
-            }
-            let count = net.offset.get(at);
-            if count < 0 || at + nb + 2 + count as usize > len || net.offset.get(at + 1) != 0 {
-                return false;
-            }
-            let mut last = 0i64;
-            for j in 0..=nb {
-                let c = net.offset.get(at + 1 + j);
-                if c < last || c > count {
-                    return false;
-                }
-                last = c;
-            }
-            if last != count {
-                return false;
-            }
-            for q in 0..count as usize {
-                let row = net.offset.get(at + nb + 2 + q);
-                if row < 0 || row as usize >= na {
-                    return false;
-                }
-            }
-        }
-    }
-    true
-}
-
-/// Block `k`'s product for the whole batch into `cache` at `c0`. A block `offset` holds by
-/// its synapses (`which`: 0 for `flat`'s blocks, 1 for the apical ones) sums each column's
-/// synapses in the order of their presynaptic neurons: the order `product` sums the whole
-/// block's rows, so the sums are the same to the bit.
+/// Block `k`'s product for the whole batch into `cache` at `c0`: the whole block's, whatever
+/// follows the block offsets in `offset` (natively `fused.sparse_offset` lists there the blocks
+/// Numba reads by their synapses; here `product` skips the rows of silent sources instead).
 #[inline(always)]
 unsafe fn block_product(
     net: &Net, columns: *const f64, flat: View<f64>, k: usize, cache: *mut f64, c0: usize,
-    keep: *mut u32, which: usize,
+    keep: *mut u32,
 ) {
     let a = net.pair_pre.get(k) as usize;
     let b = net.pair_post.get(k) as usize;
@@ -424,30 +368,6 @@ unsafe fn block_product(
     let na = net.start(a + 1) - a0;
     let nb = net.start(b + 1) - net.start(b);
     let batch = net.batch;
-    let blocks = net.pair_pre.len;
-    let at = if net.offset.len > blocks + 1 {
-        net.offset.get(blocks + 1 + which * blocks + k)
-    } else {
-        -1
-    };
-    if at >= 0 {
-        let at = at as usize;
-        let rows = at + nb + 2;
-        let base = net.offset.get(k) as usize;
-        for row in 0..batch {
-            let x = columns.add(batch * a0 + row * na);
-            let w = if net.per_life { flat.p.add(row * flat.n1 + base) } else { flat.p.add(base) };
-            for j in 0..nb {
-                let mut acc = 0.0f64;
-                for q in net.offset.get(at + 1 + j) as usize..net.offset.get(at + 2 + j) as usize {
-                    let i = net.offset.get(rows + q) as usize;
-                    acc += *x.add(i) * *w.add(i * nb + j);
-                }
-                *cache.add(c0 + row * nb + j) = acc;
-            }
-        }
-        return;
-    }
     if net.per_life {  // each row through its own life's block
         for row in 0..batch {
             product(
@@ -573,7 +493,7 @@ unsafe fn pool_gains(
             }
             raw2 = square_sum(values, 0, m) / m as f64;
         }
-        *gain.add(k) = net.fraction * sqrt(basal2) / sqrt(raw2 + net.floor2 * basal2 + net.tiny);
+        *gain.add(k) = net.fraction.get(k) * sqrt(basal2) / sqrt(raw2 + net.floor2 * basal2 + net.tiny);
     }
 }
 
@@ -959,10 +879,10 @@ pub(crate) unsafe fn settle(
             let q = *todo.add(j);
             if q < np_ {
                 block_product(net, columns, net.flat, net.pairs.get(q) as usize, cache,
-                              *cache_offset.add(q), keep, 0);
+                              *cache_offset.add(q), keep);
             } else {
                 block_product(net, columns, net.flat_apical, net.apical_pairs.get(q - np_)
-                              as usize, cache_up, *cache_up_offset.add(q - np_), keep, 1);
+                              as usize, cache_up, *cache_up_offset.add(q - np_), keep);
             }
         }
         for r in 0..ranges {
@@ -1089,13 +1009,13 @@ pub(crate) unsafe fn residual(
         if q < np_ {
             let k = net.pairs.get(q) as usize;
             if *moved_range.add(net.pair_pre.get(k) as usize) != 0 {
-                block_product(net, columns, net.flat, k, cache, *cache_offset.add(q), keep, 0);
+                block_product(net, columns, net.flat, k, cache, *cache_offset.add(q), keep);
             }
         } else {
             let k = net.apical_pairs.get(q - np_) as usize;
             if *moved_range.add(net.pair_pre.get(k) as usize) != 0 {
                 block_product(net, columns, net.flat_apical, k, cache_up,
-                              *cache_up_offset.add(q - np_), keep, 1);
+                              *cache_up_offset.add(q - np_), keep);
             }
         }
     }
@@ -1237,7 +1157,7 @@ pub(crate) unsafe fn publish(
 /// a refusal count from `v`.
 pub(crate) unsafe fn net_of(
     ids: &[usize; 30], masked: i32, rule: [f64; 5], has_adapt: i32, strength: f64, tau: f64,
-    has_nudge: i32, ngroups: i32, beta: f64, has_apical: i32, apical: [f64; 3], has_held: i32,
+    has_nudge: i32, ngroups: i32, beta: f64, has_apical: i32, apical: [f64; 2], has_held: i32,
 ) -> Result<Net, i32> {
     macro_rules! get {
         ($k:expr, $t:ty, $num:expr) => {
@@ -1289,9 +1209,9 @@ pub(crate) unsafe fn net_of(
         pool_index: get!(21, i64, INT64),
         pool_starts: get!(22, i64, INT64),
         pool_run: get!(23, i64, INT64),
-        fraction: apical[0],
-        floor2: apical[1],
-        tiny: apical[2],
+        fraction: get!(25, f64, FLOAT64),
+        floor2: apical[0],
+        tiny: apical[1],
         held: get!(24, f64, FLOAT64),
         has_held: has_held != 0,
         per_life: false,
@@ -1307,7 +1227,6 @@ pub(crate) unsafe fn net_of(
         }
     }
     if ranges == 0 || net.start(ranges) != n || net.offset.len < net.pair_pre.len + 1
-        || !forms_ok(&net)
     {
         return Err(refused(8));
     }
@@ -1340,6 +1259,9 @@ pub(crate) unsafe fn net_of(
     if net.has_apical && (net.pool_of.len != n || (net.has_held && net.held.len < batch)) {
         return Err(refused(20));
     }
+    if net.has_apical && net.fraction.len != net.pools() {
+        return Err(refused(25));
+    }
     Ok(net)
 }
 
@@ -1357,18 +1279,18 @@ pub unsafe extern "C" fn settle_rows(
     leak: f64, has_adapt: i32, adapt_strength: f64, adapt_tau: f64, has_nudge: i32,
     target: usize, nmask: usize, gid: usize, ngroups: i32, beta: f64, softmax_t: usize, weight: usize,
     anchor: usize, anchor_gain: usize, has_apical: i32, pool_of: usize, pool_index: usize,
-    pool_starts: usize, pool_run: usize, fraction: f64, floor2: f64, tiny: f64, held: usize,
+    pool_starts: usize, pool_run: usize, fraction: usize, floor2: f64, tiny: f64, held: usize,
     has_held: i32, steps: i32, tolerance: f64, use_tolerance: i32, given: usize, has_given: i32,
     activity_change: usize, kept: usize,
 ) -> i32 {
     let ids = ids30([
         v, a, s, standing, flat, pairs, flat_apical, apical_pairs, starts, pair_pre, pair_post,
         offset, keep, target, nmask, gid, softmax_t, weight, anchor, anchor_gain, pool_of,
-        pool_index, pool_starts, pool_run, held, 0, 0, 0, 0, 0,
+        pool_index, pool_starts, pool_run, held, fraction, 0, 0, 0, 0,
     ]);
     let net = match net_of(&ids, masked, [dt, slope, threshold, rest, leak], has_adapt,
                            adapt_strength, adapt_tau, has_nudge, ngroups, beta, has_apical,
-                           [fraction, floor2, tiny], has_held) {
+                           [floor2, tiny], has_held) {
         Ok(x) => x,
         Err(code) => return code,
     };
@@ -1397,18 +1319,18 @@ pub unsafe extern "C" fn settle_lives(
     leak: f64, has_adapt: i32, adapt_strength: f64, adapt_tau: f64, has_nudge: i32,
     target: usize, nmask: usize, gid: usize, ngroups: i32, beta: f64, softmax_t: usize, weight: usize,
     anchor: usize, anchor_gain: usize, has_apical: i32, pool_of: usize, pool_index: usize,
-    pool_starts: usize, pool_run: usize, fraction: f64, floor2: f64, tiny: f64, held: usize,
+    pool_starts: usize, pool_run: usize, fraction: usize, floor2: f64, tiny: f64, held: usize,
     has_held: i32, steps: i32, tolerance: f64, use_tolerance: i32, given: usize, has_given: i32,
     activity_change: usize, kept: usize,
 ) -> i32 {
     let ids = ids30([
         v, a, s, standing, flat, pairs, flat_apical, apical_pairs, starts, pair_pre, pair_post,
         offset, keep, target, nmask, gid, softmax_t, weight, anchor, anchor_gain, pool_of,
-        pool_index, pool_starts, pool_run, held, 0, 0, 0, 0, 0,
+        pool_index, pool_starts, pool_run, held, fraction, 0, 0, 0, 0,
     ]);
     let net = match net_of(&ids, masked, [dt, slope, threshold, rest, leak], has_adapt,
                            adapt_strength, adapt_tau, has_nudge, ngroups, beta, has_apical,
-                           [fraction, floor2, tiny], has_held) {
+                           [floor2, tiny], has_held) {
         Ok(x) => Net { per_life: true, ..x },
         Err(code) => return code,
     };
@@ -1440,18 +1362,18 @@ pub unsafe extern "C" fn residual_rows(
     masked: i32, dt: f64, slope: f64, threshold: f64, rest: f64, leak: f64, has_adapt: i32,
     adapt_strength: f64, has_nudge: i32, target: usize, nmask: usize, gid: usize, ngroups: i32,
     beta: f64, softmax_t: usize, weight: usize, anchor: usize, anchor_gain: usize, has_apical: i32,
-    pool_of: usize, pool_index: usize, pool_starts: usize, pool_run: usize, fraction: f64, floor2: f64,
+    pool_of: usize, pool_index: usize, pool_starts: usize, pool_run: usize, fraction: usize, floor2: f64,
     tiny: f64, held: usize, has_held: i32, out: usize, given: usize, has_given: i32, in_place: i32,
     kept: usize,
 ) -> i32 {
     let ids = ids30([
         v, a, s, standing, flat, pairs, flat_apical, apical_pairs, starts, pair_pre, pair_post,
         offset, keep, target, nmask, gid, softmax_t, weight, anchor, anchor_gain, pool_of,
-        pool_index, pool_starts, pool_run, held, 0, 0, 0, 0, 0,
+        pool_index, pool_starts, pool_run, held, fraction, 0, 0, 0, 0,
     ]);
     let net = match net_of(&ids, masked, [dt, slope, threshold, rest, leak], has_adapt,
                            adapt_strength, 1.0, has_nudge, ngroups, beta, has_apical,
-                           [fraction, floor2, tiny], has_held) {
+                           [floor2, tiny], has_held) {
         Ok(x) => x,
         Err(code) => return code,
     };
@@ -1490,17 +1412,17 @@ pub unsafe extern "C" fn solve_rows(
     strength: f64, tau: f64, target: usize, nmask: usize, gid: usize, ngroups: i32, beta: f64,
     softmax_t: usize, weight: usize, anchor: usize, anchor_gain: usize, pool_of: usize, pool_index: usize,
     pool_starts: usize, pool_run: usize, held: usize, budget: i32, chunk: i32, tolerance: f64,
-    out: usize, given: usize, has_given: i32, in_place: i32, has_apical: i32, fraction: f64,
+    out: usize, given: usize, has_given: i32, in_place: i32, has_apical: i32, fraction: usize,
     floor2: f64, tiny: f64, change: usize, kept_a: usize, kept_b: usize, report: usize,
 ) -> i32 {
     let ids = ids30([
         v, a, s, standing, flat, pairs, flat_apical, apical_pairs, starts, pair_pre, pair_post,
         offset, keep, target, nmask, gid, softmax_t, weight, anchor, anchor_gain, pool_of,
-        pool_index, pool_starts, pool_run, held, 0, 0, 0, 0, 0,
+        pool_index, pool_starts, pool_run, held, fraction, 0, 0, 0, 0,
     ]);
     // the off flags of a free solve: no mask, adaptation or nudge, no gain held
     let net = match net_of(&ids, 0, [dt, slope, threshold, rest, leak], 0, strength, tau, 0,
-                           ngroups, beta, has_apical, [fraction, floor2, tiny], 0) {
+                           ngroups, beta, has_apical, [floor2, tiny], 0) {
         Ok(x) => x,
         Err(code) => return code,
     };

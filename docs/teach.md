@@ -220,12 +220,58 @@ each step its symbol. Started from an even split, the path converges on the true
 true timing. A label that depends on the brain's own sampled act does not work: the same input
 then takes both a symbol's lesson and blank's.
 
+### When a deep brain's motor learns but its hidden regions do not
+
+Start with motor labels only and make the signal visible before tuning. This small smoke
+check presents one past observation, then teaches only the three motor slots of the next
+decision. The reported movement confirms that this lesson reaches a hidden population.
+It does not test acquisition of a useful hidden function.
+
+```python
+import numpy as np
+from cadence import Brain
+
+deep_brain = Brain.compose(
+    inputs=8, actions=6, slots=(2, 2, 2), modules=(16, 12, 8),
+    apical=0.25, teaching="deep", learned_code=16, attention=True,
+    recall_heads=4, recall_key_norm=True, learning_credit_window=15, seed=1, backend="cpu",
+)
+past, present = np.eye(8)[0:1], np.eye(8)[1:2]
+deep_brain.act(past, greedy=True)
+deep_brain.step(present, teacher=np.array([[0, 1, 0]]))
+credit = deep_brain.last_learning
+assert credit["demonstration_credit_motor_contrast"] > 0
+assert credit["demonstration_credit_module_0_return_share"] == 1
+assert credit["demonstration_credit_module_0_contrast"] > 0
+```
+
+For a composed brain that stalls, use
+`brain.retune(learning_credit_calibration=64, learning_credit_window=15)` before resuming
+the same lessons. The first setting periodically probes the brain's existing return paths
+and attempts a bounded correction without labels. The second is optional and logs which
+regions see the teaching signal. Neither requires a list of regions or their gains.
+
+If a region has no return path, revisit the wiring. If calibration reports no safe
+improvement, it leaves the circuit as it was. Check the actual lesson contrasts, then
+compare held-out behavior with and without calibration. A recovered signal shows that a
+region can respond, not that it took over a useful function.
+[Calibration and diagnostics](settling.md#automatic-deep-credit-calibration).
+
+With an apical graph, `learning_credit_transport=3.0` is an experimental way to strengthen
+the correction without raising ordinary return during play. Leave recall and working
+context intact. Compare against `1.0`, which gives the paired solves the same precision
+but doesn't amplify them, and against an unmodified brain. In a modular brain, also freeze
+hidden plasticity during training or mute the coordinator's branch outputs at evaluation.
+That separates responding to a correction from learning useful downstream control.
+[Teaching-only transport](settling.md#transporting-a-correction-without-amplifying-ordinary-return).
+See [Build and test a deep brain](deep-brains.md) for a symptom-by-symptom checklist.
+
 ## Learning from outcomes
 
 `step(observations, reward=...)` learns from every outcome it is given. `live(observation,
 reward=...)` runs one creature (a brain composed with `arousal=True`) that learns while it is
 young or aroused and answers calmly otherwise
-([routine and repair](start.md#routine-and-repair-live)). Both learn by a three-factor rule:
+([routine and repair](life.md#routine-and-repair-live)). Both learn by a three-factor rule:
 each synapse keeps an eligibility trace of what it did recently, and one broadcast prediction
 error turns the traces into weight changes ([learning from reward](reward.md)).
 
@@ -289,7 +335,12 @@ its label does.
 
 **`weights=`, one per row.** A nonnegative number per row scales that row's pull, and with it the
 row's share of the update: weight one is the lesson without weights, weight zero teaches the row
-nothing. Use it to balance a curriculum, giving rare classes or critical positions more weight.
+nothing. A lesson whose rows all weigh zero is the lesson of no row: no teaching phase runs, and
+the weights, the optimizer's history and its count of updates stay as they are, on a brain that
+has learned as on a new one; an episodic memory records no demonstration for a row of weight
+zero. Learned sensory fields also skip zero-weight frames. Positive weights scale the cortical
+lesson, and each positive-weight frame supplies one ordinary observation to the fields.
+Use weights to balance a curriculum, giving rare classes or critical positions more weight.
 Under the [normalized point](#many-lessons-the-normalized-point-for-imitation) a weight common to
 every row divides out, so the weights act through their ratios. Under `learning_surprise` the
 weights of the taught rows apply. The rehearsal replays its rows at weight one, so a brain with
@@ -587,9 +638,51 @@ taught at every lesson and counts no agreed slot). `agreed_slots / (attempted_pr
 is the share of the answer that is right. It reads zero where the lesson judges no row: under
 `learning_surprise=False` and for `targets`.
 
-Select it where a readout saturates under lessons it answers correctly, or where streams are
-shown row by row for many passes; [benchmarks/stream_words](../benchmarks/stream_words/README.md)
-uses it with every-row lessons as the control.
+**By slot, opt-in: `learning_surprise_slots=True`** (with `learning_surprise=True`;
+`LearnerConfig(surprise=True, surprise_slots=True)` for a learner). By rows, a row that is wrong
+in one slot is taught in every slot: a brain of two hundred slots that answers nine in ten of them
+as shown skips no row and pulls every slot of every row, the ones it had right too. By slot, a
+taught row pulls only the slots whose answer differs from their label. A labelled slot the answer
+already gives as shown is left open at that row, as
+[a slot the lesson leaves open](#a-slot-the-lesson-leaves-open) is: its target is what the slot
+says in the lesson's own free phase, the pull on it is zero, and no synapse learns that answer
+again from the row. A row that agrees in every slot stays untaught.
+
+```python
+import numpy as np
+from cadence import Brain
+
+by_slot = Brain.compose(8, 12, slots=(3, 3, 3, 3), seed=0, recall=False,
+                        learning_surprise=True, learning_surprise_slots=True)
+rows = np.eye(8)[[2, 5]]
+shown = np.array([[0, 1, 2, 0], [2, 2, 1, 0]])        # one label per slot
+report = by_slot.lesson(rows, shown)
+# the slots pulled: the labelled slots of the lesson less the ones the answer gave as shown
+assert report["taught_slots"] == 2 * 4 - report["agreed_slots"]
+assert by_slot.describe()["genes"]["learning_surprise_slots"] is True
+```
+
+- The report adds `taught_slots`, the slots the lesson pulled. `agreed_slots` counts as before.
+- The slots are judged by the answer the rows are judged by: the act the composed brain would
+  issue, a caller's `answer`, or the lesson's free phase. With `recall_tokens`, a row whose answer
+  is no token is taught in every slot. `targets` are not judged and teach every slot. A slot the
+  caller leaves open stays open.
+- With `learning_surprise_share=True` the step is scaled by the share of the lesson's labelled
+  slots it taught, in place of the share of its rows.
+- `retune` switches it in a living brain. A brain of one slot is unchanged: its row is its slot.
+  A lesson of several slots runs its phases in turn; the lesson in one compiled call
+  (`learning_compiled_moment`) is a lesson of one slot.
+- A saved brain names the feature `learning_surprise_slots`, and its learner's checkpoint the
+  format `cadence-checkpoint/7`: a library without the setting refuses the file by name where it
+  would otherwise teach every slot. `Lives` refuses the setting by name.
+
+No chamber of the library has read it. It is for lessons of many slots in which most slots of a
+row are already right, where the row rule keeps teaching what the brain holds.
+
+Select surprise lessons where a readout saturates under lessons it answers correctly, or where
+streams are shown row by row for many passes;
+[benchmarks/stream_words](../benchmarks/stream_words/README.md) uses it with every-row lessons as
+the control.
 
 Under the [normalized point](#many-lessons-the-normalized-point-for-imitation), select it from the
 first lesson of a long curriculum. Normalized steps do not shrink as an answer becomes right, so
@@ -690,7 +783,7 @@ resumed.lesson(cues, labels)                     # training continues where it s
 
 - **Pending outcomes.** A brain saved while a sampled action waits for its reward loads with that
   action pending. Report the outcome once, to the loaded brain
-  ([reset and save](start.md#reset-and-save)).
+  ([reset and save](life.md#reset-and-save)).
 - **The environment is yours to save.** The brain does not save the world it lives in. Save the
   environment's state, and the rows' order, beside the brain.
 - **Keep checkpoints to choose from.** Save a copy at a declared schedule, score each copy on the
@@ -737,6 +830,7 @@ print(f"held out {accuracy:.2f} ± {2 * error:.2f}, per class {per_class}, contr
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Every answer is the commoner class | class imbalance | [weights; compare every-row and surprise lessons](#every-answer-is-the-majority-class) |
+| The error falls in the first lessons, then stays flat far above repeating what was sensed | what the answer repeats has no path to the motor region, or is asked one moment early | [the value path on a state sensed first](#the-error-falls-fast-and-then-stays-flat) |
 | A brain that answered well gets worse as training continues | steps too large for a trained brain | [smaller steps, surprise lessons](#a-trained-brain-gets-worse-with-more-training) |
 | After long reward training the greedy answer is the same for every observation | the motor neurons saturated at a high `actor_eta` | [a tenth of the actor rate](#reward-training-pins-the-answer) |
 | `predict` answers right, `act` answers wrong, and lessons do not change the act | a deep brain with two stable states for one observation | [teach inside the stream](#a-deep-brain-whose-lessons-do-not-reach-its-act) |
@@ -763,6 +857,109 @@ the rare class is never answered. Read per-class accuracy, then:
   ([lessons only where the answer differs](#lessons-only-where-the-answer-differs)), so read
   both on the task;
 - or sample the lessons so every class appears about equally often.
+
+### The error falls fast and then stays flat
+
+A brain with many motor slots is taught what comes next in a stream that mostly continues: the next
+bar of a pattern, the next frame of a scene, the next row of a log. Its error falls steeply in the
+first lessons and then stays where it is, however long the training runs. Read the curve against
+two controls that need no brain:
+
+- **the commonest answer of each slot**, whatever was sensed. A brain at this level has learned how
+  often each answer occurs and nothing of what it senses;
+- **persistence**: the answer is what was just sensed. Where the stream mostly continues, this is
+  the level to reach first.
+
+A brain that stays between the two carries part of what it senses to its answer and loses the rest.
+
+**What the answer repeats needs a path.** The regions between the senses and the motor region learn
+which answer a moment deserves. They are a narrow place for content to pass through: the error
+follows the width of the narrowest region, and more lessons do not lower it. The recall memory
+carries content. [The learned value path](memory.md#the-learned-value-path-opt-in) reads a held
+token straight to its motor neuron, so the regions are left with what changes. Two conditions keep
+the path in place, and each is refused with a `ValueError` where it fails:
+
+- the tokens are in the recall values: no learned code, or a learned code at least as wide as the
+  observation. A narrower code is a narrow place of its own;
+- every slot of a lesson has a label. A slot with no answer at a moment is taught what it last held;
+  it is not left [open](#a-slot-the-lesson-leaves-open).
+
+Answer either refusal by widening the code or labelling the slot. A brain composed without
+`recall_tokens` is not refused, and the curve above is what it learns. The path's gains start at
+zero, and lessons raise them about as fast in a brain of many motor slots as in a brain of few
+([its lesson](memory.md#the-learned-value-path-opt-in)).
+
+**Sense first, then ask.** The memory a moment reads holds the moments before it. A brain that
+answers at the moment it first senses a state reads the state before that one, so on a slot that
+just changed the path gives the value from before the change, one moment late. Give the state a
+moment of its own, then teach and ask on the same observation: the memory then holds the state the
+answer repeats. `lesson` warns about this order, because a read that should find an earlier moment
+finds the present one. Here the present one is what is asked for.
+
+```python
+import warnings
+
+SLOTS, VALUES = 8, 4                                   # a state of eight slots, four values each
+TOKENS = SLOTS * VALUES
+
+
+def streams(count, length, seed):                      # each stream keeps its state; now and then one slot changes
+    draw = np.random.default_rng(seed)
+    out = np.empty((count, length, SLOTS), dtype=int)
+    out[:, 0] = draw.integers(0, VALUES, (count, SLOTS))
+    for t in range(1, length):
+        out[:, t] = out[:, t - 1]
+        moved = np.flatnonzero(draw.random(count) < 0.15)
+        out[moved, t, draw.integers(0, SLOTS, len(moved))] = draw.integers(0, VALUES, len(moved))
+    return out
+
+
+def sensed(state):                                     # one-hot per slot: observation i and action i are one token
+    one_hot = np.zeros((len(state), TOKENS))
+    one_hot[np.arange(len(state))[:, None], np.arange(SLOTS) * VALUES + state] = 1.0
+    return one_hot
+
+
+lessons_on, read_on = streams(32, 24, 1), streams(16, 24, 2)
+usual = np.array([np.bincount(lessons_on[..., s].ravel(), minlength=VALUES).argmax() for s in range(SLOTS)])
+commonest = float(np.mean(read_on[:, 1:] != usual))             # the commonest answer of each slot
+persistence = float(np.mean(read_on[:, 1:] != read_on[:, :-1]))  # the state just sensed
+
+
+def next_state_error(modules=(16,), sense_first=False, **memory):
+    learner = Brain.compose(TOKENS, TOKENS, slots=(VALUES,) * SLOTS, modules=modules, seed=0, recall=True, **memory)
+
+    def moment(state, answer=None):
+        observation = sensed(state)
+        if sense_first:
+            learner.act(observation, greedy=True)      # the state is sensed: a moment of its own
+        if answer is not None:
+            learner.lesson(observation, answer)
+        return learner.act(observation, greedy=True).reshape(len(state), SLOTS)
+
+    order = np.random.default_rng(0)
+    for _ in range(12):                                # 276 lessons
+        rows = lessons_on[order.choice(len(lessons_on), 8, replace=False)]
+        learner.reset()
+        for t in range(rows.shape[1] - 1):
+            moment(rows[:, t], rows[:, t + 1])
+    learner.reset()
+    return float(np.mean([moment(read_on[:, t]) != read_on[:, t + 1] for t in range(read_on.shape[1] - 1)]))
+
+
+tokens = dict(recall_tokens=range(TOKENS), recall_gain=1.0)
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", RuntimeWarning)    # the lesson after an act on the same observation is meant here
+    narrow, wide = next_state_error(), next_state_error(modules=(64,))
+    late, carried = next_state_error(**tokens), next_state_error(sense_first=True, **tokens)
+print(f"commonest {commonest:.2f}, persistence {persistence:.2f}; a region of 16: {narrow:.2f}, of 64: {wide:.2f}; "
+      f"the value path: {late:.2f}, on a state sensed first: {carried:.2f}")
+assert carried < late / 2 and late < wide / 2 and wide < narrow < commonest
+```
+
+The example prints the commonest answer wrong on 0.75 of the slots and persistence on 0.01. One
+region of 16 between the senses and the motor region stays at 0.48 and one of 64 at 0.28. The
+value path reads 0.05 asked as the state is first sensed, and 0.01 on a state sensed first.
 
 ### A trained brain gets worse with more training
 

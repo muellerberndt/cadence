@@ -92,6 +92,14 @@ def test_the_senses_cross_by_name():
     assert spans["voice"] == (held.senses["voice"].start, held.senses["voice"].stop)
 
 
+def test_a_cortex_that_reads_the_observation_beside_the_code_is_refused_by_name():
+    held = cd.Brain.compose(senses=SENSES, actions=4, code=32, modules=(10, 10),
+                            cortex_reads="both", arousal={"youth": 6}, backend="cpu", seed=3)
+    assert len(held.observation_index)
+    with pytest.raises(ValueError, match="cortex_reads"):
+        BRAIN.state_of(held)
+
+
 core_built = pytest.mark.skipif(not _default_library().exists(),
                                 reason="the core library is not built")
 
@@ -244,6 +252,72 @@ def test_lessons_through_live_in_the_core():
         same(core.brain_state(handle), BRAIN.state_of(held))
     finally:
         core.brain_drop(handle)
+
+
+def stopping(seed: int) -> Any:
+    """The brain at a teaching point whose nudged phases stop at the tolerance (the deep
+    lesson's run their whole budget)."""
+    held = cd.Brain.compose(
+        senses=SENSES, actions=4, code=32, modules=(10, 10), apical=0.25, teaching="normalized",
+        recall_capacity=6, recall_heads=2, bound=5, voice="heard", maturity=True,
+        surprise={"hold": 0.8, "reach": 3.0}, arousal={"youth": 6, "threshold": 0.2},
+        backend="cpu", seed=seed)
+    assert not held.learner.config.nudged_fixed and held.learner.config.tolerance
+    return held
+
+
+@core_built
+def test_lessons_of_a_small_weight_and_of_none_in_the_core():
+    """0.104's lessons: a pull too small for the tolerance to see runs the nudged phases'
+    whole budget, and a lesson whose row weighs zero teaches nothing; given to ``lesson`` and
+    to ``live``."""
+    core = Core()
+    held = stopping(seed=21)
+    budget = held.learner.config.nudged_steps
+    handle = core.brain(BRAIN.state_of(held))
+    whole = untaught = taken = 0
+    try:
+        for t, (given, reward) in enumerate(moments(24, seed=22)):
+            targets, _ = shown(t)
+            weights = [(0.05, 0.0, 0.5, 1.0)[t % 4]]
+            updates = held.learner.updates
+            if t % 8 < 4:  # the lesson alone, then the moment
+                before = BRAIN.state_of(held)
+                args = lesson_arguments(held, given, targets, weights)
+                try:
+                    held.lesson(given, targets=targets, weights=weights)
+                except RuntimeError:  # a sampled action's outcome is pending
+                    with pytest.raises(Refused):
+                        core.brain_call(handle, "lesson", args)
+                else:
+                    taken += 1
+                    theirs, out = core.call("brain", "lesson", before, args)
+                    assert not out
+                    same(theirs, BRAIN.state_of(held))
+                    core.brain_call(handle, "lesson", args)
+                    assert (held.learner.updates > updates) == (weights[0] > 0)
+                    untaught += weights[0] == 0
+                    if weights[0] == 0.05:
+                        assert held.last_learning["demonstration_nudged_steps"] == budget
+                        whole += 1
+                kwargs = {"reward": [reward]} if reward is not None and held.pending_feedback \
+                    else {}
+            else:  # the lesson inside the moment
+                kwargs = {"reward": [reward]} if reward is not None and held.pending_feedback \
+                    else {}
+                kwargs["lesson"] = (targets, weights)
+            _, _, after = BRAIN.calling(held, "live", (given,), kwargs)
+            args = {**BRAIN._live(given, **kwargs), **after()}
+            before = BRAIN.state_of(held)
+            action = held.live(given, **kwargs)
+            theirs, out = core.call("brain", "live", before, args)
+            assert np.array_equal(out["action"], action)
+            same(theirs, BRAIN.state_of(held))
+            assert np.array_equal(core.brain_call(handle, "live", args)["action"], action)
+        same(core.brain_state(handle), BRAIN.state_of(held))
+    finally:
+        core.brain_drop(handle)
+    assert whole and untaught and taken
 
 
 @core_built

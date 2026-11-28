@@ -1,23 +1,36 @@
-# Wide inputs: images and codes
+# Senses: named senses, images and codes
 
-For wide inputs (an image, a long sensor vector, thousands of features), choose how the brain
-reads them:
+<a id="wide-inputs-images-and-codes"></a>
+
+A sense is what reaches the brain at each moment. Declare several senses by name, and give each
+by its name at every moment; with `code=units` each sense counts alike in the code the brain's
+memories key on, whatever its width:
+
+```python
+import numpy as np
+from cadence import Brain
+
+brain = Brain.compose(senses={"eyes": 24, "ear": 16}, actions=2, code=64, seed=0)
+seen, heard = np.random.default_rng(0).random((1, 24)), np.eye(16)[[3]]
+action = brain.act({"eyes": seen, "ear": heard}, greedy=True)    # each sense by its name
+action = brain.act({"eyes": seen}, greedy=True)                  # the ear is silent
+assert brain.observation_code({"eyes": seen}).shape == (1, 64)   # what the memories key on
+```
+
+For a few numbers, named senses, an image, a long sensor vector or thousands of features, choose
+how the brain reads them:
 
 | Setting | What the brain reads | Section |
 | --- | --- | --- |
 | `inputs=(height, width)` | the image through a visual cortex | [image inputs](#image-inputs) |
 | `inputs=(height, width)` with `learned_fields=features` (opt-in) | the image through receptive fields a local rule shapes, pooled over overlapping regions | [learned receptive fields](#learned-receptive-fields) |
 | `code=units` | a fixed sparse code of the observation, which the memories key on and a vector brain's cortex reads | [the observation code](#the-observation-code) |
+| `code=units` with `cortex_reads="both"` (opt-in) | the code, and the observation itself beside it in a region of its own; the memories key on the code | [what the cortex reads](#what-the-cortex-reads) |
 | `learned_code=units` (opt-in) | a code that a region of the brain's own neurons learns while the brain lives | [the learned code](#the-learned-code) |
 | `attention=True` with `learned_code` | Recall selects a recent event and its successor by an ordered pair of learned codes | [single-head attention](memory.md#single-head-learned-code-attention-opt-in) |
 | `PopulationCode(ranges)` before the brain | a few continuous readings (an angle, a velocity, a distance), each spread over tuned inputs | [continuous readings](#continuous-readings-a-population-code) |
 | `senses={name: width}` in place of `inputs` (opt-in) | several senses declared by name, each given by name at every moment; with `code=units` every sense enters the code at unit length | [senses by name](#senses-by-name) |
 | `cadence.senses.Things` and `Ear` | a seen thing as tuned cells a field, and an utterance as one code | [a sense for things and an ear](#a-sense-for-things-and-an-ear) |
-
-```python
-import numpy as np
-from cadence import Brain
-```
 
 ## Image inputs
 
@@ -270,7 +283,9 @@ with a fixed random sparse code of `units` width and unit length, one unit in te
 saved with the brain as `brain.sparse_code`. The code is fixed and learns nothing.
 
 - In `compose` a vector brain's sensory region reads the code too; on an image brain and in
-  `Brain(connectome, code=units)` only the memories use it.
+  `Brain(connectome, code=units)` only the memories use it. `cortex_reads` chooses what a
+  vector brain's cortex reads: the code, the code and the observation itself, or the
+  observation itself ([what the cortex reads](#what-the-cortex-reads)).
 - Keys stored under one code do not match another.
 - `Genome.observation_width(inputs, code)` gives the key width before building, the size of a
   custom anatomy's `recall` and `next` regions.
@@ -290,6 +305,79 @@ assert key.shape == (1, 1024) and (key > 0).sum() == 102 and np.isclose(np.linal
 assert Genome.observation_width(2048, 1024) == 1024     # the key width before building
 assert len(coded.connectome.populations["sensory"]) == 1024  # the cortex reads the code
 ```
+
+### What the cortex reads
+
+A fixed code where a body's senses meet holds which of them are on together, the conjunctions
+a record of a bound moment and a heard name need. It holds a bearing, a distance or a speed
+less directly: each field enters the code at unit length among every other field, and the
+code keeps its largest sums. A body whose action follows the geometry of what it senses (turn
+toward the nearest food, stop at reach) needs the senses themselves in its cortex, and its
+memories need the code. `cortex_reads` (construction, with `code=units` on a vector brain)
+chooses what the cortex reads:
+
+| `cortex_reads` | The cortex reads | For |
+| --- | --- | --- |
+| `"code"` (the founder) | the code: the sensory region is the code | senses whose meaning lies in what is on together: words, things named |
+| `"both"` (opt-in) | the code, and the observation itself in a region of its own, `observation`, one neuron per input, which projects into the first module beside the code | a body that acts on the geometry of its senses and keeps records or names keyed on the code |
+| `"observation"` (opt-in) | the observation itself, as a brain without a code reads it; the code keys the memories alone, as on an image brain | a wide observation whose code serves to bound the memories' keys |
+
+Every memory keys on the code whichever the cortex reads: the recall memory, the associative
+store, records of bound moments, and with `"code"` and `"both"` a held message and the long-term
+records keyed on it, which hear the sensory region's code (`"observation"` refuses a held
+message, which would hear the observation itself). The heard history hears what the sensory
+region holds (the code with `"code"` and `"both"`, the observation with `"observation"`). The brain with
+`cortex_reads="both"` is the brain with the code plus the `observation` region and its one
+projection into the first module, at the sensory scale (`scales={"sensory": ...}`), drawn after
+every other part, so every other synapse and bias starts as in the brain with the code: it
+holds `inputs` more neurons and `inputs` times the first module's width more synapses. The
+`observation` region reads the senses as they are given, and the code reads them at equal
+length ([equal senses](#equal-senses-in-the-fixed-code)): scale a sense to the range its
+meaning needs, as for a brain without a code.
+
+```python
+senses = {"eyes": 32, "food": {"bearing": 8, "distance": 4}, "body": 8}
+body = Brain.compose(senses=senses, actions=5, code=128, cortex_reads="both", seed=0)
+coded = Brain.compose(senses=senses, actions=5, code=128, seed=0)
+seen = {"eyes": np.random.default_rng(1).random((1, 32)),
+        "food": {"bearing": np.eye(8)[[2]], "distance": np.eye(4)[[1]]}}
+assert len(body.connectome.populations["observation"]) == body.inputs == 52
+assert np.array_equal(body.observation_code(seen), coded.observation_code(seen))  # the key
+assert body.parameters() == coded.parameters() + 52 * 64 + 52   # synapses and biases
+assert body.describe()["layout"]["code"]["cortex"] == "both"
+assert body.act(seen, greedy=True).shape == (1,)
+```
+
+**What it reads.** In the [forager chamber](../benchmarks/forager/README.md) a brain with an
+animal's senses (104 inputs: eyes in eight sectors, ears, a call heard, the thing it attends,
+the nearest food's bearing and distance, its body), modules of 32 and `code=128` is taught to
+forage by a teacher that turns to the nearest plant in sight, walks to it and bites it. On twelve
+fresh founders of its declared run, a linear readout of the teacher's turn from the
+association's settled state reads .837 with `"both"` against .756 with the code alone (.804 to
+.881 against .696 to .813, higher on 12 of 12), where the senses themselves hold it at .875. On
+its own path the brain agrees with the teacher at .601 against .500 and eats 8.0 plants a body
+in 150 moments against 6.2 (the teacher 13.2), higher on 12 of 12 founders. On the teacher's
+path its agreement is .679 against .672, higher on 6 of 12 (the declared bar was 10): the walks
+are three in five of those moments, and the brain that reads the bearing turns at more of them.
+`"observation"` reads .824, .571 and 7.5 plants, and a brain without a code .788, .471 and 6.0.
+
+In the [symbols chamber](../benchmarks/symbols/README.md#the-senses-beside-the-code-01020),
+where a brain learns names from a trainer, every gate holds on four fresh founders with
+`"both"` as with the code alone, at the same readings: a name heard alone brings its thing back
+from the records and in the settled state at 1.00, a reward teaches names and colours in the same
+exchanges, and a heard name draws the focus as before.
+
+A checkpoint of a brain with `cortex_reads` other than `"code"` saves as `cadence-brain/5` with
+the feature `cortex_reads`, which 0.101.0 refuses by name; `describe()` names it under the
+layout's `code` as `cortex` and under the genes. `grow` keeps it, and `graft` carries the
+`observation` region between brains that hold it. Refused with `ValueError`: a value other than
+the three, `cortex_reads` other than `"code"` without `code=units`, beside a learned code, on an
+image brain, and beside a trained module, and `"observation"` beside a held message; `Lives`
+refuses it as it refuses a code, and `grow` and `retune` refuse to change it. A custom anatomy
+reads both with a population named `observation` of one neuron per input
+(`Genome.composed(..., cortex_reads="both")` lays it out), which is driven only with
+`cortex_reads="both"`. With `surprise=True`, `places` gives a place to each neuron of the
+sensory region, the code's units; the `observation` region takes no place in the focus.
 
 ## Senses by name
 
@@ -486,14 +574,44 @@ v_j = Phi_j . (x' - Phi s) + s_j + top_down * (p_j - s_j) - t_j,    s_j = f(v_j)
 ```
 
 the sparse state that reconstructs the sensory activation, as read, through the dictionary
-as far as the thresholds allow, drawn toward what the context predicts. The sensory neurons
-project to the code region alone, and nothing leads back into it.
+as far as the thresholds allow, drawn toward what the context predicts. In a composed brain
+the sensory neurons project to the code region alone, and nothing leads back into it.
 
 The code units project to the first module alone (`module_0`, or the association region in a
 brain of one module). That module reads the rectified code at unit length
 (`LearnedCode.code_of`, the code part of the memories' key), whatever the number of modules:
 the settled activations of the units that are on are a fraction of a sensory neuron's, and
 the unit-length read is the region's output gain, one per stream.
+
+A connectome of your own may project the sensory neurons one way to a region that does not
+read the code, such as a reflex arc from the observation onto the motor region. Those
+synapses are ordinary synapses of the whole graph, as in a brain without the region: the
+sensory neurons hold the observation there as a source, the synapses carry it, and lessons
+and rewards move them by the local rule. The region's phase, its tables and its own synapses
+are the same with and without them. The neurons that read the code still read it alone: a
+sensory projection onto them is refused, and so is any synapse into the sensory neurons, a
+reciprocal projection among them.
+
+```python
+import numpy as np
+from cadence import Brain, Genome, Projection, develop
+
+layout = Genome.composed(12, 6, modules=(16,), learned_code=16, seed=0)
+arc = Projection("sensory", "motor", reciprocal=False, scale=0.1)   # one way, born small
+anatomy = develop(Genome(layout.regions, (*layout.projections, arc)), seed=0)
+reflex = Brain.compose(12, 6, connectome=anatomy, learned_code=16, recall=False, seed=0)
+pre, post = reflex.connectome.pre, reflex.connectome.post
+arc_synapses = np.isin(pre, reflex.sensory_index) & np.isin(post, reflex.motor_index)
+assert arc_synapses.sum() == 12 * 6 and reflex.learner.plastic_synapses[arc_synapses].all()
+born = reflex.brain.efficacy.copy()
+reflex.lesson(np.eye(12)[[0, 5]], np.array([1, 4]))            # a motor lesson teaches the arc
+assert (reflex.brain.efficacy[arc_synapses] != born[arc_synapses]).any()
+```
+
+This is wiring a custom anatomy takes; no chamber has measured what such an arc does for a
+brain. Wire it from few named populations: every contiguous population cuts the
+[block layout](api.md#blocks-cadenceblocks), and past 256 blocks the layout is one block over
+the whole matrix, which a brain of many thousand neurons settles on the sparse path.
 
 ### How a moment settles
 
@@ -515,9 +633,13 @@ At the founder standing gain of 2, the code's slope-weighted lateral coupling is
 but a synchronous sweep at the model's step can oscillate when units with overlapping
 columns are active together. After each phase the region reports the step's halvings for
 those negative modes (`LearnedCode.stability`), and its next phase runs at that step with its
-budget scaled by the same power of two. Whether the halvings hold is settled by Cholesky
-factorizations at their bounds, a fraction of an eigenvalue solve's cost; the eigenvalues decide
-when they change, and the answer is the same integer. A phase that does not qualify is settled once more at
+budget scaled by the same power of two. Whether the halvings hold, or change by one, is settled
+by Cholesky factorizations at their bounds, a fraction of an eigenvalue solve's cost; the
+eigenvalues decide where the step changes by more or lies a hair from a bound, and the answer is
+the same integer. A step that changes keeps the sub-network's layout, and on the host the
+dictionary's Gram matrix is made once per dictionary: it is kept with a copy of the dictionary
+it was made from, which costs one more copy of the dictionary, and is made again where the
+dictionary reads otherwise. A phase that does not qualify is settled once more at
 the step the dictionary's negative modes allow over every state (`LearnedCode.rest_stability`).
 If it does not qualify there either, the moment is refused with `RuntimeError` before anything
 changes, as a refused free solve is. A world of one input needs this from its first moment.
@@ -529,6 +651,14 @@ that uses it is accepted. Refusal restores the previous step and latest accepted
 while attempted-work counters and refusal diagnostics may advance.
 Custom controls such as `top_down=0` with a large negative-branch leak need that separate
 check: damping cannot stabilize an intrinsically growing mode.
+
+The code phase runs in float64 on every backend. On `"cpu"`, on `"mlx"` and on a torch MPS
+device, which has no float64, it runs on the host. On any other torch device (CUDA, the CPU
+device) it runs on that device, whatever the brain's precision: the sub-network settles there,
+and the factorizations and eigenvalues of the step are read there, or on the host with a
+warning where the device fails in them. `brain.learned_code.device` names the device, `None`
+on the host. The tables, their learning rules and the memories' key stay on the host
+([a learned code on torch](backends.md#a-learned-code-on-torch)).
 
 The top-down boundary reads the working trace, the settled association activity of the moment
 before, and never the association region of the moment: a prediction read from the moment's
@@ -591,9 +721,9 @@ and `IDENTITY` 0.9 (the weight of the observation's own identity in the memories
 
 Refused with `ValueError`: `learned_code` below 2, `learned_code_fields` without the region,
 fields that do not sum to the inputs or leave a field fewer than two units, `code` beside
-`learned_code`, an image brain, the `torch` backend, and a custom connectome without a
+`learned_code`, an image brain, and a custom connectome without a
 `code` population and the complete dictionary, lateral and predictor synapses, or whose
-sensory neurons project anywhere but to the code region.
+sensory neurons project onto the neurons that read the code or receive a synapse.
 
 ### When to declare fields
 

@@ -1,10 +1,27 @@
 # Memory
 
 A memory is anything the brain keeps from an earlier moment and can use in a later answer.
-Everything else is computed again from the present observation. A new brain holds three
-memories, and more are a setting away. This page starts with what each memory is, in plain
-words, then helps you choose, with a minimal example of each; the reference for every memory
-follows.
+Everything else is computed again from the present observation. A new brain holds four memories
+(a working trace, a heard history, a recall memory and an associative store;
+[the default brain](modules.md#the-default-brain) lists all it holds), and more are a setting
+away. This page starts with what each memory is, in plain words, then helps you choose, with a
+minimal example of each; the reference for every memory follows.
+
+Here a brain hears a name stated with a value, then something else, and later the name alone: the
+recall memory brings the value back into the settle.
+
+```python
+import numpy as np
+from cadence import Brain
+
+notebook = Brain.compose(inputs=4, actions=2, modules=(16,), seed=1)
+assert list(notebook.memories) == ["working_memory", "history", "recall", "hippocampus"]
+notebook.act(np.array([[1.0, 0.0, 0.0, 1.0]]), greedy=True)   # a name (0) stated with a value (3)
+notebook.act(np.array([[0.0, 1.0, 0.0, 0.0]]), greedy=True)   # something else
+drive = notebook.stimulus(np.array([[1.0, 0.0, 0.0, 0.0]]))    # the name alone, later
+recalled = drive[0, notebook.connectome.populations["recall"]]
+assert recalled[3] > recalled[1]                               # the value comes back
+```
 
 ## The memories in plain words
 
@@ -27,6 +44,14 @@ follows.
   reminder, keeps what is used often, lets the rest go and revises a fact that changed. Opt-in:
   `cd.LongTermMemory`, a standalone store, or `longterm=records`, the brain's own records keyed by
   its held message.
+- **Records of bound moments: what the senses held together.** Each moment a named sense holds
+  something is a record; a part (a sound heard alone) brings back the rest (the thing it was heard
+  with), and a voice says the sound that stands for a thing. Opt-in, `bound=records` with
+  `senses=` and `code=`.
+
+A memory's **strength** is a law some of them follow: a record told again or written at a moment
+of surprise grows deep, one deep enough is kept for good, one never used fades. It is on for the
+records of bound moments and opt-in for the recall memory and the long-term records.
 
 Three smaller carriers: the **heard history** of the raw observations (`history_decays`), whose one
 block of the moment before a new brain holds, and two opt-ins, the **efference copy** of the actions
@@ -48,9 +73,52 @@ the brain issued (`efference_amplitude`) and the **held message**, the whole epi
 | Episodic memory | one-shot records that vote | no | a demonstration shown once, a chain paid at its end, a cue that is gone | `memory_choice=True` |
 | Long-term memory | a library of records kept by use | no | thousands of facts asked long after they were told, facts that change, a fixed budget of slots | `longterm=records` with a held message ([long-term records](#long-term-records)), or `cd.LongTermMemory` beside the brain ([a large memory](#a-large-memory)) |
 | Records of bound moments | what the senses held together, read back by a part | no | a sound must bring back the thing it was heard with, and a voice say what the records bind to a thing | `bound=records` with `senses=` and `code=` ([records of bound moments](#records-of-bound-moments-opt-in)) |
+| A memory's strength | what comes again or came with a surprise is kept | no (always on in bound records) | a fact told often, or once with a surprise, must outlast a full notebook | `recall_strength=True` ([a slot's strength](#a-slots-strength-opt-in)), `longterm_strength=True` ([a record's strength](#a-records-strength-opt-in)) |
 | Efference copy | what I just did | no | sequencing the brain's own actions under identical input | `efference_amplitude=1.0` |
 | Heard history | what I just heard | one block, the moment before | the same observation needs different answers after different earlier observations | `history_decays=(0.2, 0.8)` for slower blocks; `history_decays=()` removes it |
 | No memory | the control | | always measure a memory against the brain without it | `recall=False, episodic=False, working_memory_amplitude=0.0` |
+
+<a id="start-with-the-need"></a>
+<a id="find-your-situation"></a>
+
+### By situation
+
+| The situation | Write | Section |
+| --- | --- | --- |
+| The present observation holds the answer | `recall=False, episodic=False, working_memory_amplitude=0.0` is the control to compare against; add one memory at a time | [check that a memory does the work](#check-that-a-memory-does-the-work) |
+| A moment heard once has to return by its content: a name stated with a value, look back, n-back, copying | nothing: a new brain holds the memory | [recall memory](#the-recall-memory-in-full) |
+| Whole sentences or stories, read at lengths no lesson reached | nothing: a new brain's memory is this composition | [one composition for sequences](#one-composition-for-sequences) |
+| A position nothing marks, past the table: a period of 40, n-back at 400 | `recall_capacity` about 2.5 times the distance: a new brain holds the grid and 128 slots | [reads over long context](#reads-over-long-context) |
+| A sound heard alone must bring back the thing it was heard with; a voice says it; a reward makes a said sound the answer | `senses=`, `code=units`, `bound=records`, `voice="ear"` | [records of bound moments](#records-of-bound-moments-opt-in) |
+| A fact told often, or once with a surprise, must outlast a full notebook | `recall_strength=True` (`surprise=True` counts the surprise) | [a slot's strength](#a-slots-strength-opt-in) |
+| Thousands of facts, asked long after they were told | `cd.LongTermMemory` beside the brain; or `recall_position=0, recall_temperature=0.05` and a `recall_capacity` that holds them | [a large memory](#a-large-memory) |
+| Two or more facts in one answer | `recall_heads=2` | [several heads](#several-heads-opt-in) |
+| One answer needs several of the brain's long-term records | `longterm_heads=k, longterm_attention=1.0, longterm_motor=0.05` | [several heads, each with a record of its own](#several-heads-each-with-a-record-of-its-own-opt-in) |
+| A read that depends on what another read found | a "think" moment between the two reads | [several heads](#several-heads-opt-in) |
+| "How long ago?", "was A told before B?" | `recall_when=True` | [when a read item happened](#when-a-read-item-happened-opt-in) |
+| The answer is the token the read found, tokens no lesson used included | `recall_tokens=..., recall_gain=1.0` | [the learned value path](#the-learned-value-path-opt-in) |
+| What it did itself, where the observations are alike | `efference_amplitude=1.0` for its last command; `recall_action=True` to find commands with their moments | [efference copy](#efference-copy), [its own actions](#its-own-actions-in-the-slots-opt-in) |
+| How strongly each carried region is heard, per task | nothing: a new brain with the memory learns it (`carried_gain=0.01`) | [carried gain](#how-strongly-a-carried-region-is-heard) |
+| How strongly the read drives the settle, per task | nothing: a new brain with the memory learns it (`recall_drive_gain=True`) | [the read's route](#the-reads-drive-as-a-route) |
+| A cue carried across a short delay | nothing: the working trace is on, with or without a recall memory | [working trace](#working-trace) |
+| One cue held over a delay and replaced by a later one | no measured memory: the trace alone does not serve it | [working trace](#working-trace) |
+| Which action pays in a situation, with quick reversal | nothing: the associative store is on | [associative store](#associative-store-the-hippocampus) |
+| Noisy or signed pay | nothing: a new brain's store averages its outcomes (`memory_rate=0.2`) | [associative store](#associative-store-the-hippocampus) |
+| A demonstration remembered once, or a chain paid at its end | `memory_choice=True` | [episodic memory](#episodic-memory-what-happened-in-this-situation-before) |
+| A paid action stops paying and its failures pay 0 | the store alone: leave `memory_choice` off; beside the vote, `memory_extinction=0.5` | [extinction](#a-paid-action-that-stops-paying-extinction) |
+| Stages that look alike, where a miss changes nothing | `memory_context_hold="unchanged"` beside `memory_choice=True` | [the context hold](#stages-that-look-alike-the-context-hold) |
+| The same observation needs different answers after different earlier observations | `history_decays=(0.2, 0.8)` | [heard history](#heard-history) |
+| An action paid a few moments later; a chain whose stage is observed | nothing: the actor's eligibility is on | [learned weights and eligibility](#learned-weights-and-eligibility) |
+| A wide observation | `code=units` bounds every key | [the observation code](senses.md#the-observation-code) |
+| Keys that overlap where meanings do | `learned_code=units, attention=True` | [single-head attention](#single-head-learned-code-attention-opt-in) |
+| Types taught one after another | `learning_rehearsal=1.0` | [rehearsal](teach.md#teach-several-types-in-sequence-rehearsal) |
+| A memory for a brain trained without it | `brain.grow(recall=True)` | [grow and combine brains](grow.md) |
+| Situations whose keys overlap strongly, outside a brain | a standalone store behind a centered, habituated separator | [pattern separation](#pattern-separation) |
+
+Every memory changes the answer through the same composed brain: the working trace, the efference
+copy, the heard history and the recall memory drive neural regions the association region reads;
+the associative store drives motor neurons; the episodic records add a vote to the motor readout.
+The answer has to [qualify](life.md#qualification-and-refusal) whichever of them shaped it.
 
 Start with the default brain. Add one memory at a time and compare it with the same brain
 without that memory, on held-out moments, through `act`, `step` or `live`: `predict` reads no
@@ -70,16 +138,8 @@ assert thinker.working_memory.trace.any()                   # carried into the n
 quiet = Brain.compose(inputs=3, actions=2, seed=0, working_memory_amplitude=0.0)
 ```
 
-**Recall memory.** A moment heard once comes back when the present shares its content:
-
-```python
-notebook = Brain.compose(inputs=4, actions=2, modules=(16,), seed=1)
-notebook.act(np.array([[1.0, 0.0, 0.0, 1.0]]), greedy=True)   # a name (0) stated with a value (3)
-notebook.act(np.array([[0.0, 1.0, 0.0, 0.0]]), greedy=True)   # something else
-drive = notebook.stimulus(np.array([[1.0, 0.0, 0.0, 0.0]]))    # the name alone, later
-recalled = drive[0, notebook.connectome.populations["recall"]]
-assert recalled[3] > recalled[1]                               # the value comes back
-```
+**Recall memory.** A moment heard once comes back when the present shares its content: the
+example at the top of this page.
 
 **Recall options.** Each is one setting at `compose`:
 
@@ -155,45 +215,6 @@ A trained brain without a recall memory can be given one later: `brain.grow(reca
 ([grow and combine brains](grow.md)). Types taught one after another are kept by rehearsal,
 a training setting ([curriculum and rehearsal](teach.md#curriculum-and-rehearsal)).
 
-<a id="start-with-the-need"></a>
-
-## Find your situation
-
-| The situation | Write | Section |
-| --- | --- | --- |
-| The present observation holds the answer | `recall=False, episodic=False, working_memory_amplitude=0.0` is the control to compare against; add one memory at a time | [check that a memory does the work](#check-that-a-memory-does-the-work) |
-| A moment heard once has to return by its content: a name stated with a value, look back, n-back, copying | nothing: a new brain holds the memory | [recall memory](#the-recall-memory-in-full) |
-| Whole sentences or stories, read at lengths no lesson reached | nothing: a new brain's memory is this composition | [one composition for sequences](#one-composition-for-sequences) |
-| A position nothing marks, past the table: a period of 40, n-back at 400 | `recall_capacity` about 2.5 times the distance: a new brain holds the grid and 128 slots | [reads over long context](#reads-over-long-context) |
-| Thousands of facts, asked long after they were told | `cd.LongTermMemory` beside the brain; or `recall_position=0, recall_temperature=0.05` and a `recall_capacity` that holds them | [a large memory](#a-large-memory) |
-| Two or more facts in one answer | `recall_heads=2` | [several heads](#several-heads-opt-in) |
-| One answer needs several of the brain's long-term records | `longterm_heads=k, longterm_attention=1.0, longterm_motor=0.05` | [several heads, each with a record of its own](#several-heads-each-with-a-record-of-its-own-opt-in) |
-| A read that depends on what another read found | a "think" moment between the two reads | [several heads](#several-heads-opt-in) |
-| "How long ago?", "was A told before B?" | `recall_when=True` | [when a read item happened](#when-a-read-item-happened-opt-in) |
-| The answer is the token the read found, tokens no lesson used included | `recall_tokens=..., recall_gain=1.0` | [the learned value path](#the-learned-value-path-opt-in) |
-| What it did itself, where the observations are alike | `efference_amplitude=1.0` for its last command; `recall_action=True` to find commands with their moments | [efference copy](#efference-copy), [its own actions](#its-own-actions-in-the-slots-opt-in) |
-| How strongly each carried region is heard, per task | nothing: a new brain with the memory learns it (`carried_gain=0.01`) | [carried gain](#how-strongly-a-carried-region-is-heard) |
-| How strongly the read drives the settle, per task | nothing: a new brain with the memory learns it (`recall_drive_gain=True`) | [the read's route](#the-reads-drive-as-a-route) |
-| A cue carried across a short delay | nothing: the working trace is on, with or without a recall memory | [working trace](#working-trace) |
-| One cue held over a delay and replaced by a later one | no measured memory: the trace alone does not serve it | [working trace](#working-trace) |
-| Which action pays in a situation, with quick reversal | nothing: the associative store is on | [associative store](#associative-store-the-hippocampus) |
-| Noisy or signed pay | nothing: a new brain's store averages its outcomes (`memory_rate=0.2`) | [associative store](#associative-store-the-hippocampus) |
-| A demonstration remembered once, or a chain paid at its end | `memory_choice=True` | [episodic memory](#episodic-memory-what-happened-in-this-situation-before) |
-| A paid action stops paying and its failures pay 0 | the store alone: leave `memory_choice` off; beside the vote, `memory_extinction=0.5` | [extinction](#a-paid-action-that-stops-paying-extinction) |
-| Stages that look alike, where a miss changes nothing | `memory_context_hold="unchanged"` beside `memory_choice=True` | [the context hold](#stages-that-look-alike-the-context-hold) |
-| The same observation needs different answers after different earlier observations | `history_decays=(0.2, 0.8)` | [heard history](#heard-history) |
-| An action paid a few moments later; a chain whose stage is observed | nothing: the actor's eligibility is on | [learned weights and eligibility](#learned-weights-and-eligibility) |
-| A wide observation | `code=units` bounds every key | [the observation code](senses.md#the-observation-code) |
-| Keys that overlap where meanings do | `learned_code=units, attention=True` | [single-head attention](#single-head-learned-code-attention-opt-in) |
-| Types taught one after another | `learning_rehearsal=1.0` | [rehearsal](teach.md#teach-several-types-in-sequence-rehearsal) |
-| A memory for a brain trained without it | `brain.grow(recall=True)` | [grow and combine brains](grow.md) |
-| Situations whose keys overlap strongly, outside a brain | a standalone store behind a centered, habituated separator | [pattern separation](#pattern-separation) |
-
-Every memory changes the answer through the same composed brain: the working trace, the efference
-copy, the heard history and the recall memory drive neural regions the association region reads;
-the associative store drives motor neurons; the episodic records add a vote to the motor readout.
-The answer has to [qualify](start.md#qualification-and-refusal) whichever of them shaped it.
-
 <a id="memory-in-the-composed-brain"></a>
 <a id="complete-memory-inventory"></a>
 
@@ -211,6 +232,7 @@ The answer has to [qualify](start.md#qualification-and-refusal) whichever of the
 | Learned weights | yes | learning rates of zero freeze them | synapse scales and biases, actor and critic | none | lessons, and outcomes (aroused ones under `live`) | yes | [the free/nudged rule](settling.md#learning-the-freenudged-rule) |
 | Actor eligibility | yes | `actor_lam=0.0` credits the last action only | each synapse's credit for recent sampled acts | none | each sampled act | no | [reward.md](reward.md#eligibility-traces-and-dopamine) |
 | Long-term memory | no: a standalone store | `cd.LongTermMemory(width, value_width, capacity)` beside the brain | records, a key with a value, under a budget of slots | the caller's key | when the caller writes; a key told again revises its record | yes: the brain does not hold it | [below](#a-long-term-memory-of-records) |
+| Records of bound moments | no | `bound=records` with `senses=` and `code=units` | what each named sense gave at a moment, its depth and its pay | the fixed code of the named senses, each at unit length | every moment a named sense holds something; a reward pays the moment it follows | yes: one store all streams share (`brain.bound`) | [below](#records-of-bound-moments-opt-in) |
 | Long-term records | no | `longterm=records` with `message=units`, `message_boundary` and `message_boundary_holds=True` | each stream's records: the held message at a turn and the moment after it | the held message at the turn | the moment after a turn, where it says more than the record the key finds | yes | [below](#long-term-records) |
 
 `predict`, `accuracy` and `fit` answer independent samples and read none of these except the
@@ -223,7 +245,7 @@ stopped. The long-term memory stands beside the brain, so its caller saves it (`
 a settle and writes them after it: `working_memory`, `efference`, `history`, `recall`,
 `hippocampus` and, with `memory_choice=True`, `episodic` (the episodic records: their vote,
 the temporal context and the paths a reward is replayed along); `brain.memories["recall"]` is
-`brain.recall`. Every member keeps one contract (`cadence.memories`):
+`brain.recall`. The records of bound moments are `brain.bound`, beside `brain.memories`. Every member keeps one contract (`cadence.memories`):
 
 - `stimulus(drive, moment)` adds what it holds to the drive of a moment;
 - `branch()` gives an imagined branch a private copy;
@@ -243,10 +265,10 @@ Memories have three lifetimes:
 - **Permanent until learning changes them**: the learned weights.
 
 The per-stream traces advance at every moment. Under
-[`live`](start.md#routine-and-repair-live) a calm brain reads its records and weights and
+[`live`](life.md#routine-and-repair-live) a calm brain reads its records and weights and
 changes neither; an aroused one learns and writes. `reset()` keeps the arousal state,
 including the income and error references that decide when a `live` brain wakes;
-`reset(keep=())` clears them ([reset and save](start.md#reset-and-save)).
+`reset(keep=())` clears them ([reset and save](life.md#reset-and-save)).
 
 ## Check that a memory does the work
 
@@ -347,6 +369,21 @@ the settle as a sensory drive is: the settle answers on the mixture the address 
 cannot revise the choice. Both regions reach the association region through one-way plastic
 synapses of initial magnitude 1.2 (a constant).
 
+**When input energy swamps a relevant match.** Start a new brain with `recall_key_norm=True`
+to compare directions in the order-sensitive recall keys. Use it as a separate trial if dense
+observations, a learned code, or a clock alongside it make newer keys much larger than old ones.
+Each nonzero stored key and the key used as the fixed part of the query have unit Euclidean
+norm. For a window this is one normalization of the entire ordered window. A silent key
+stays zero. Values, successors, learned address terms and the inputs to their maps are unchanged.
+After learning, the full address is not itself forced to have unit norm. Key normalization
+does not force equal attention by age and is not a distinct memory bank or a value path into
+the motor. It does not compose with `recall_action`. The read, map lesson and bank run on the
+host for this option, though the graph can use its usual device.
+
+This choice changes the coordinate scale of the learned attention. An existing checkpoint
+continues with the geometry it saved. Compare fresh brains and held-out earlier-cue swaps before
+adopting it, and keep the baseline's attention temperature and data fixed in the first comparison.
+
 ### How it writes and how the address learns
 
 After each act, and after each moment `wait` senses, every stream writes one slot and the
@@ -357,8 +394,11 @@ others) are views that a write changes in place; code that holds them across a w
 `recall.snapshot()`, whose arrays the next write leaves alone.
 
 The address lesson runs after each teacher lesson (`step(..., teacher=...)` or
-`brain.lesson`). It reads the association region's movement between the nudged phases back
-through the recall and next synapses, scores each slot's value and next against it, weighs
+`brain.lesson`). It reads the movement of each port's actual receiving neurons between the
+nudged phases back through the recall and next synapses. These are association neurons in a
+standard composition. A custom recall port that drives an instrument plan or another hidden
+region takes its lesson locally from those receiving neurons. The coordinator's previous
+activity still supplies the query context. The lesson scores each slot's value and next against it, weighs
 the scores by `softmax(score / T + log p)` at the temperature `T = 0.1`
 (`Recall.address_temperature`, a constant of the memory) and steps the map on the keys so
 weighted less the keys the read attended,
@@ -490,6 +530,7 @@ only where they differ from their founder. A saved brain keeps its genes, slots 
 | `recall_gain_after` | `0` | construction | With `recall_gain`, the gains drive nothing and learn nothing through the memory's first this many lessons, and start then ([the value path released late](#the-value-path-released-once-the-read-has-formed-opt-in)) |
 | `recall_gain_next` | `0.0` | construction | With `recall_gain`, every next port's gain starts at this value when the gains start, every recall port's at zero ([the value path released late](#the-value-path-released-once-the-read-has-formed-opt-in)) |
 | `recall_cortex_norm` | `False` | construction | Every map reads the cortex of the moment before at unit norm per stream, so what every moment shares cannot outweigh the event in the address lesson ([the cortex at the event's weight](#the-cortex-at-the-events-weight-opt-in)) |
+| `recall_key_norm` | `False` | construction | Normalize nonzero observation keys and windows to unit norm. Keep the original values and successors. |
 | `recall_anchor` | `False` | construction | Every head's position term also reads each slot's place in its episode, so "the first told" holds at every story length ([the anchor](#positions-at-lengths-no-lesson-reached)); needs `recall_position` |
 | `recall_boundary` | `False` | retune | Each stream that begins holds a silent boundary slot whose next the first event teaches ([the episode's boundary](#episodes-keys-and-windows)); a retune applies from the next stream that begins |
 | `recall_tokens` | `None` | construction | Per action the observation coordinate of the same token (`-1` for none). No synapse is added: a lesson whose answer has no token leaves the read's maps as they are, and `recall_gain` reads the tokens ([declared tokens](#declared-tokens)) |
@@ -855,8 +896,8 @@ and `recall_founder=True` for the founder memory.
 
 #### Where each fall comes from
 
-A declared run on fresh founders (#280; one machine, 0.95.2) silenced one part of the
-composition at a time and read the falls again. A part is a fall's cause when silencing it
+A declared run on fresh founders ([#280](https://github.com/muellerberndt/cadence/issues/280))
+silenced one part of the composition at a time and read the falls again. A part is a fall's cause when silencing it
 brings the composition back to its control:
 
 | Fall | Control | Composition | Cause | Composition with the cause silenced |
@@ -1037,10 +1078,14 @@ can be read in full once per moment, so the heads read in turn and each takes of
 at most the share the heads before it left. A head keeps the shape of its own attention where
 the slots allow and gives what a taken slot cannot give to the slots it prefers next, with
 its whole mass while enough is left; a head whose slots the heads before took whole reads
-nothing. At birth, with every address map at zero, head 0 reads the best-matching moment and
-head 1 the best of what head 0 left.
+nothing. Over any number of heads the shares of a slot sum to at most one, so k heads read at
+most k slots' worth of a bank and no more than the bank holds: with fewer slots than heads the
+last heads read nothing. At birth, with every address map at zero, head 0 reads the
+best-matching moment and head 1 the best of what head 0 left. Heads taught toward the same
+slot divide it in their order: the head that reads first takes its share and a later head at
+most the rest, and the later head's next lesson names the best of what it was left.
 
-The address lesson after a teaching step reads the association's movement back through each
+The address lesson after a teaching step reads the receivers' movement back through each
 head's own synapses, so each head's map moves toward the records whose values would have
 helped through that head, among the shares it reads with. Reward trains the maps only at
 `recall_address_reward` above zero, with one eligibility block per head; in a life of rewards
@@ -1155,11 +1200,16 @@ for token in range(TOKENS):                          # no lesson used any of the
 - **Its lesson.** After each teacher lesson, beside the address lesson, each gain takes the mean
   over the taught rows of the row's rate times the sum over the tokens of the port's read of the
   token times its motor neuron's movement between the lesson's two nudged phases: the contrast
-  every synapse learns by, with the source held. A row's rate is `min(recall_gain, 5 / E)`, `E` the
-  energy of the row's reads over every port (`Recall.GAIN_BOUND`, a constant of the memory), so a
-  row taught alone moves its own drive by at most five times the neuron's movement. Above the bound
-  the rate moves nothing, and without the bound a large rate collapses the read. A step that
-  is not finite is refused whole; the report gives `gain_rows` and `gain_refused`.
+  every synapse learns by, with the source held. A row's rate is `min(recall_gain, 5 S / E)`, `E` the
+  energy of the row's reads over every port and `S` the number of motor slots (`Recall.GAIN_BOUND`,
+  a constant of the memory, is the 5). A lesson nudges each of `S` motor slots at `beta / S`, so
+  that `eta` means the same at any number of slots. Each slot then moves that much less, while `E`
+  sums the reads of all of them. With `S` in the bound the gains of a brain of many motor slots
+  rise about as fast as those of a brain of one, and the drive a row taught alone adds on the
+  motor neurons is at most `5 S` times their movement. Where several slots read one coordinate
+  as their token, `E` counts it once for each motor neuron that reads it. Above the bound the
+  rate moves nothing, and without the bound a large rate collapses the read. A step that is not
+  finite is refused whole; the report gives `gain_rows` and `gain_refused`.
 - **The gains learn which port holds the answer.** Nothing assigns a port. On six fresh founders the
   next port's gain ends at 1.5 to 1.9 on a period of 8 and the recall port's near zero; on two hops
   the recall port's falls to -1.6 to -1.8 while the next port's rises to 3.3 to 3.5, which removes
@@ -1168,8 +1218,10 @@ for token in range(TOKENS):                          # no lesson used any of the
   movement read back through the port synapses; nothing is read back through the gains.
 - **Under reward.** Each sampled act keeps the step the lesson would take were the act's action the
   lesson's label, in one column per port of the read's eligibility (`reward_blocks`); the actor
-  traces it and a unit of dopamine moves each gain by one such step. `learn` reports the whole
-  read's step as `address_reward_step`.
+  traces it and a unit of dopamine moves each gain by one such step. A sampled act's nudge carries
+  the whole `beta` on every motor slot, so this step's rate is `min(recall_gain, 5 / E)` at any
+  number of slots, each coordinate counted once. `learn` reports the whole read's step as
+  `address_reward_step`.
 - **A newborn is the founder.** The gains start at zero, so a newborn settles, acts and saves as one
   without the path: the motor drive gains exactly nothing. They are saved as the array `gains`,
   counted by `parameters()`, kept by `graft` and `grow`; `retune` refuses the setting. `grow` adds no
@@ -1217,6 +1269,11 @@ recipe in the place of the composition):
 Use it for a brain that has to say tokens no lesson used where the answer is what the read holds:
 continuing, copying and inducing from what was heard. Leave it out of a brain that relies on repeated
 tokens at lengths no lesson reached, on Dyck sentences or on chained facts.
+
+Use it also where the answer repeats much of what was sensed over many motor slots, which the
+regions are too narrow to carry. The read holds the moments before the present one, so a state
+the answer repeats is sensed as a moment of its own before the answer is asked
+([the error falls fast and then stays flat](teach.md#the-error-falls-fast-and-then-stays-flat)).
 
 ### The value path released once the read has formed (opt-in)
 
@@ -1403,7 +1460,7 @@ the option decides which moments a full bank holds.
 
 | What happens | Its depth |
 | --- | --- |
-| The slot is written | One telling, 1. In a brain composed with `surprise=True`, 1 plus the brain's surprise at the moment in tellings: the ratio of the most surprised neuron's residual to its tolerated size, less one ([surprise](start.md#surprise-and-the-focus-it-draws-opt-in)). A moment nine times the tolerated size is written at 9 |
+| The slot is written | One telling, 1. In a brain composed with `surprise=True`, 1 plus the brain's surprise at the moment in tellings: the ratio of the most surprised neuron's residual to its tolerated size, less one ([surprise](life.md#surprise-and-the-focus-it-draws-opt-in)). A moment nine times the tolerated size is written at 9 |
 | A later moment tells it again | Plus 1. A moment tells a slot again where their keys lie at cosine `recall_again` (.95) or above; where several slots hold the moment, the deepest gains the telling. The moment is a slot of its own all the same, so the bank keeps its order |
 | A later moment's read attends it with weight `p` | `depth + p * max(1 - depth, 0)`: a read renews a slot that has faded, by its share of the read, and deepens none past one telling |
 | A later moment is written | Times `1 - 1 / (8 * capacity)` below `recall_kept` (8), the time scale of a record's depth; at or past `recall_kept` the depth stays whole |
@@ -1771,7 +1828,9 @@ bit.
 - **What stays.** Each stream's records are a [`cd.LongTermMemory`](#a-long-term-memory-of-records):
   a read deepens the records it holds, idle records fade, a full memory replaces the most faded
   one. The records survive `reset()` and the end of every episode; `brain.longterm.clear()` empties
-  them.
+  them. `reset()` and an episode's end (`done` given to `step`, `learn` or `live`) begin the
+  stream's turn afresh, so the next episode's turn writes its own record; a stream that goes on
+  beside one that ended keeps its turn.
 
 ```python
 TURN = 14                                  # agents 0-5, verbs 6-9, patients 10-13, the turn 14
@@ -2102,12 +2161,21 @@ more than half of the fields it holds are held alike. `brain.bound.said_from` na
 Pass the sound back under `"voice"` at the moment it is said, so the moment's record binds it.
 
 **A reward.** A reward given to `live` or `step` pays the record of the moment the brain acted
-at (a moment `wait` sensed in between is written and is not the one paid): it deepens by 4
+at (a moment `wait` sensed in between is written and is not the one paid; `learn` called by
+hand pays and refuses no record): it deepens by 4
 tellings a unit of reward, counted as its pay (`brain.bound.paid`). A record of something said
 answers only once paid; a reward of zero or less refuses it (`brain.bound.refused`), and its
 sound is passed over at moments like it until a reward pays it. Telling a said moment again, or
 the brain's surprise at it, deepens its record and pays nothing. A life with no reward given
-pays and refuses nothing.
+pays and refuses nothing. A moment told again is the same situation with the same sound: a
+record that holds another sound, or a sound where the moment holds none, is another event and
+the moment takes a record of its own, so a reward pays the sound the brain said, whichever of two
+near moments came first. The record awaited keeps its value until the reward comes: a moment
+`wait` senses deepens it only where it holds that moment exactly; it is neither replaced nor
+forgotten, in a full store a sensed moment replaces another record, and in a store whose every
+record awaits a reward the moment is not written. The streams of one moment that act at one
+event share its record: a reward any of them is paid pays it, and it is refused only where none
+of them is paid.
 
 ```python
 for word in (said_cup, np.random.default_rng(1).normal(size=(20, 10))):
@@ -2124,7 +2192,7 @@ are named as the fields of a sense (`Map(values={"hue": 8, "shape": 24})` beside
 `hue` and `shape`), a heard sound is read alone at every moment: where its records bring back a
 thing's fields, each thing on the map whose values hold more than half of them alike takes a
 salience of 8 times their mean cosine in the focus's competition
-([the focus](start.md#surprise-and-the-focus-it-draws-opt-in)), at its place, in view or out
+([the focus](life.md#surprise-and-the-focus-it-draws-opt-in)), at its place, in view or out
 of it. `brain.focus.sense` is then `"named"`.
 
 | Setting | Founder | Changed by | What it sets |
@@ -2434,9 +2502,9 @@ so do P4 with a mature skill A (A gains 2.4 points over the ring, B .24) and the
 (A loses 28.8 points, B .35), each to the same counts and means as without it.
 
 A sense that is active at every moment keeps its records in use. In a body whose senses stay
-busy, only the records of the senses that fall silent fade. Twelve brains of the
-[Robot Arena demo](https://github.com/muellerberndt/cadence-demos/tree/main/robot-arena) read
-this way ([#253](https://github.com/muellerberndt/cadence/issues/253)): over a nursery the
+busy, only the records of the senses that fall silent fade. Twelve brains of a body that
+fights in a ring read this way ([#253](https://github.com/muellerberndt/cadence/issues/253)):
+over a nursery the
 fade takes records of "outside the ring", a sense that falls silent as a brain learns to stay
 inside, and little else. The fights, the acquisition from birth and the revision test there
 hold every gate that maturity alone holds.
@@ -3103,7 +3171,7 @@ long as the store keeps its depth (`hold`, eight capacities), so a fact told onc
 is gone after about eight times as many moments as the store has slots. A fact told again as the record holds it (which writes nothing) counts
 one more telling, and a read deepens the record only where it delivers it, once its moment is
 accepted: a refused moment deepens none. In a brain composed
-with `surprise=True` ([surprise](start.md#surprise-and-the-focus-it-draws-opt-in)) the brain's
+with `surprise=True` ([surprise](life.md#surprise-and-the-focus-it-draws-opt-in)) the brain's
 own surprise at the moment a record is written counts as tellings: `brain.surprise.moment` is the
 log of how many times its tolerated size the most surprised neuron's residual was, and the write
 counts that ratio less one. A moment within what every neuron is used to adds nothing, and one

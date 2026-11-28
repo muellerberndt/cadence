@@ -136,6 +136,9 @@ pub struct Apical {
     pub groups: Vec<i64>,
     pub fraction: f64,
     pub floor: f64,
+    /// `Apical.pool_fractions`: one fraction a pool in the order of the pools' ids, where the
+    /// pools do not all hold `fraction` (a credit calibration sets them); None where they do.
+    pub pool_fractions: Option<Vec<f64>>,
 }
 
 /// What the parameters, the layout and the compartment determine, made once per set of them.
@@ -154,6 +157,9 @@ struct Tables {
     pool_index: Vec<i64>,
     pool_starts: Vec<i64>,
     pool_run: Vec<i64>,
+    /// `Apical.fractions`: each pool's fraction; one 1.0 without a compartment, as the
+    /// kernels are given it.
+    fractions: Vec<f64>,
     members: Vec<Vec<usize>>,
     /// `~_fed_ranges`: the ranges no block lands on.
     freezable: Vec<u8>,
@@ -650,6 +656,11 @@ impl Graph {
                 groups: s.i64s("apical.groups")?,
                 fraction: s.f64("apical.fraction")?,
                 floor: s.f64("apical.floor")?,
+                pool_fractions: if s.has("apical.pool_fractions") {
+                    Some(s.f64s("apical.pool_fractions")?)
+                } else {
+                    None
+                },
             })
         } else {
             None
@@ -723,6 +734,9 @@ impl Graph {
             out.put("apical.groups", i(&ap.groups));
             out.put("apical.fraction", Array::scalar_f64(ap.fraction));
             out.put("apical.floor", Array::scalar_f64(ap.floor));
+            if let Some(f) = &ap.pool_fractions {
+                out.put("apical.pool_fractions", Array::from_f64(&[f.len()], f));
+            }
         }
     }
 
@@ -790,6 +804,15 @@ impl Graph {
                  && ap.floor > 0.0)
             {
                 return Err(refused("apical fraction and floor must be finite and positive"));
+            }
+            if let Some(f) = &ap.pool_fractions {
+                let mut ids: Vec<i64> = ap.groups.iter().copied().filter(|&g| g >= 0).collect();
+                ids.sort_unstable();
+                ids.dedup();
+                if f.len() != ids.len() || f.iter().any(|&x| !(x.is_finite() && x > 0.0)) {
+                    return Err(refused(
+                        "apical pool_fractions needs one positive finite value per pool"));
+                }
             }
             if (0..e).any(|k| ap.synapses[k] && ap.groups[self.post[k] as usize] < 0) {
                 return Err(refused("every apical synapse must land on a neuron of a pool"));
@@ -878,6 +901,7 @@ impl Graph {
                 t.pairs = (0..pairs as i64).collect();
                 t.pool_of = vec![-1; n];
                 t.pool_starts = vec![0];
+                t.fractions = vec![1.0];
             }
             Some(ap) => {
                 t.flat_apical = Some(vec![0.0f64; self.size()]);
@@ -911,6 +935,10 @@ impl Graph {
                     t.pool_run.push(if run { members[0] as i64 } else { -1 });
                     t.members.push(members);
                 }
+                t.fractions = match &ap.pool_fractions {
+                    Some(f) => f.clone(),
+                    None => vec![ap.fraction; t.members.len()],
+                };
             }
         }
         self.tables = t;
@@ -1023,9 +1051,9 @@ impl Graph {
         let t = &self.tables;
         let m = &self.neuron;
         let nd = &k.nudge;
-        let (fraction, floor2, tiny) = match &self.apical {
-            Some(ap) => (ap.fraction, ap.floor * ap.floor, APICAL_TINY),
-            None => (1.0, 1.0, 0.0),
+        let (floor2, tiny) = match &self.apical {
+            Some(ap) => (ap.floor * ap.floor, APICAL_TINY),
+            None => (1.0, 0.0),
         };
         Net {
             batch,
@@ -1068,7 +1096,7 @@ impl Graph {
             pool_index: column(&t.pool_index),
             pool_starts: column(&t.pool_starts),
             pool_run: column(&t.pool_run),
-            fraction,
+            fraction: column(&t.fractions),
             floor2,
             tiny,
             held: seen(&k.held, k.held_shape.0, k.held_shape.1),
@@ -1569,12 +1597,13 @@ impl Graph {
     /// per row and pool.
     fn pool_gain(&self, basal: &[f64], raw: &[f64], batch: usize) -> Vec<f64> {
         let ap = self.apical.as_ref().expect("a compartment");
-        let (fraction, floor2) = (ap.fraction, ap.floor * ap.floor);
+        let floor2 = ap.floor * ap.floor;
         let n = self.n();
         let pools = self.pools();
         let mut out = vec![0.0f64; batch * pools];
         for (k, members) in self.tables.members.iter().enumerate() {
             let m = members.len() as f64;
+            let fraction = self.tables.fractions[k];
             for b in 0..batch {
                 let bs: Vec<f64> = members.iter().map(|&i| basal[b * n + i]).collect();
                 let us: Vec<f64> = members.iter().map(|&i| raw[b * n + i]).collect();

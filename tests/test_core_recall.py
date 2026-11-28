@@ -150,3 +150,8 @@ def test_refused_options_name_themselves():
                           recall_strength=True)
     with pytest.raises(ValueError, match="strength"):
         RECALL.state_of(brain.recall)
+    keyed = Brain.compose(senses={"eyes": 30, "body": 4}, actions=3, code=40, modules=(8,),
+                          backend="cpu", seed=3, maturity=True, arousal={"youth": 4},
+                          recall_key_norm=True)
+    with pytest.raises(ValueError, match="key_norm"):
+        RECALL.state_of(keyed.recall)

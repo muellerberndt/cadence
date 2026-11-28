@@ -8,7 +8,7 @@ NumPy float64 unless you pick another. Start from the NumPy-only
 [installation](../README.md#get-started) and add an extra:
 
 ```bash
-python -m pip install "cadence-net[fast]==0.101.0"
+python -m pip install "cadence-net[fast]==0.104.1"
 ```
 
 `[fast]` installs Numba and SciPy, `[accel]` PyTorch and `[apple]` MLX (0.21.1 or later); from a checkout, use
@@ -17,10 +17,14 @@ everything else takes `backend="torch"` or `backend="mlx"` by name. `available_b
 importable backends with the device and default precision each would use.
 
 ```python
+import numpy as np
 import cadence as cd
 
 print(cd.available_backends())
 # e.g. {'cpu': 'numpy float64', 'torch': 'mps float32', 'mlx': 'gpu float32'} on an M-series Mac
+brain = cd.Brain.compose(inputs=8, actions=3)              # "auto": it picks at its first moment
+brain.act(np.eye(8)[[0]])
+print(brain.placement["backend"], brain.placement["why"])  # where it runs, and why
 ```
 
 ## Which backend should I use?
@@ -38,6 +42,7 @@ backend for its size at its first moment, by a rule measured on real machines.
 | float64 on a GPU | `backend="torch", precision="float64"` | slower: CUDA's float64 runs at a fraction of its float32 rate |
 | One backend for a whole run, without changing code | the environment variable `CADENCE_BACKEND=cpu` (or `mlx`, `torch`, `torch:cuda`, `torch:cuda:float64`) | every brain that names no backend takes it |
 | A brain trained on a GPU, read on a CPU | `Brain.load(path, backend="cpu")` | the same brain in float64 |
+| A brain in a web page (Pyodide) | name `cadence_kernel.wasm` in `CADENCE_WASM` before the import ([in a browser](#in-a-browser)) | the CPU path's compiled kernels in WebAssembly, three to five times the NumPy loop's rate |
 
 One minimal example per choice:
 
@@ -79,7 +84,8 @@ lives, imagines, saves and continues a pending outcome, reads several recall hea
 an apical compartment or a learned code ([`tests/test_mlx_backend.py`](../tests/test_mlx_backend.py),
 [`tests/test_mlx_launch.py`](../tests/test_mlx_launch.py), [`tests/test_mlx_memory.py`](../tests/test_mlx_memory.py)).
 On a float32 backend a brain reloaded from its checkpoint continues within that rounding, not
-bit for bit; on the CPU the reloaded brain is exact.
+bit for bit; on the CPU the reloaded brain takes the same actions, and its arrays repeat to the
+bit under the conditions below.
 
 <a id="a-reloaded-brain-and-blas-threads"></a>
 On the NumPy path (`CADENCE_FUSED=0`) a reloaded brain's continued life repeats to the bit at
@@ -87,8 +93,12 @@ one BLAS thread count. In a reading of 35 compositions on an x86-64 machine, fou
 a load to other last bits with the thread variables unset than at one thread, where the life
 before the save read the same at either count, and each count repeated its own bits (#315). For
 a reloaded life that repeats to the bit on another run or machine, set
-`OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=MKL_NUM_THREADS=1` before NumPy is imported. The fused
-path read one set of bits at either count.
+`OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=MKL_NUM_THREADS=1` before NumPy is imported. On the
+compiled kernel a life takes the same actions and saves the same arrays at any BLAS thread count;
+on some machines one value of the saved report of the last learning step (`last_learning`)
+differs by one ulp at two threads against one (#315). On some machines the compiled kernel also continues a brain with a held message from its
+save in other last bits, with the same actions (#346). The NumPy loop at one BLAS thread
+repeats to the bit.
 
 `available_backends()` asks MLX for its device in a child interpreter, once per process, so an
 unsupported Metal or system configuration that aborts MLX's discovery ends only the child. MLX
@@ -110,6 +120,12 @@ Loads default to the saved precision. `Brain.load` with no backend takes the rul
 brain the rule placed, and the CPU for any other; `Learner.load` defaults to the saved backend.
 `Learner.load(path, backend="cpu")` brings a checkpoint learned on any device back to the
 float64 receipt backend.
+
+An array read from a state that rests on a device is a copy, and the host keeps the fetched
+array beside it: a state whose arrays a caller wrote becomes its host arrays, and one nobody
+wrote continues on its device with no upload. A torch tensor given as a drive is read finite
+once per version of it on an accelerator and at every settle on the CPU device, and an MLX
+array with the settle's first launch; a drive the brain made itself is not read again.
 
 On CUDA and on MLX a composed brain's memories rest on the device once a moment is large enough to pay
 for it (the [rule and its readings](#memories-on-the-device)); below that size, on MPS and a torch CPU
@@ -199,6 +215,88 @@ hold no eligibility. A large read eligibility goes to a checkpoint as the actor 
 or the full layout.
 
 
+### A learned code on torch
+
+`Brain.compose(..., learned_code=units, backend="torch")` runs the region's own phase on the brain's device:
+the settle of its sub-network and the tests of its step
+([how a moment settles](senses.md#how-a-moment-settles)). The phase is float64 whatever the brain's
+precision, because the step's factorizations hold a relative margin of 1e-9 from their bounds, which float32
+does not resolve. MPS has no float64, so a brain there keeps the phase on the host, as a brain on `"cpu"` or
+`"mlx"` does. `brain.learned_code.device` names the device, `None` on the host.
+
+```python
+coded = cd.Brain.compose(12, 3, learned_code=16, backend="torch", device="cpu")  # "cuda" for a GPU
+coded.act(np.eye(12)[[0, 5]], greedy=True)
+print(coded.learned_code.device, coded.learned_code.graph.precision)  # cpu float64
+```
+
+On the device the sub-network is a graph of its own, `units` neurons with every ordered pair of lateral
+synapses. Its kernel takes the lateral weights and the thresholds in place after each learning step, and the
+brain's kernel takes the thresholds as its code units' biases the same way, so no kernel is built again and a
+state settled on either continues on it. The step's tests read the rows of a batch in groups that work within
+128 MiB (`LearnedCode.DEVICE_BYTES`; `brain.learned_code.DEVICE_BYTES = bytes` sets it for a brain while it
+is held, and a file does not carry it): at 1,024 units four rows are factorized at a time, and two are solved
+for their eigenvalues where the factorizations do not settle the step. A group is at least one row, so a wider
+region passes those bytes: an eigenvalue read of one row from about 1,650 units, a factorization from about
+2,650. Where the device fails in a test, by a solver's error or by its memory, the host reads the same step
+and a `RuntimeWarning` names the failure. The
+region's tables and their three learning rules, the key of the memories and the memories themselves
+([the options that keep them on the host](#memories-on-the-device)) run on the host in NumPy, where a moment
+also makes its warm start from the stream's state and the phase.
+
+In float64 with `learning_fast_settle=False` a life on torch reads as the life on the CPU within rounding at
+each moment, with the same step of every code phase. One case reads within the solver's tolerance instead. A
+phase the solver damps ends a stalled attempt at two repeated states at rounding, which the host and a device
+can reach a check (32 sweeps) apart, so `code_steps` can differ; the later attempts then take other portions
+of the budget, and where the last of them runs to its portion's end the two settled codes agree within the
+tolerance. Of 5,760 damped settles read on a torch CPU device beside the host, 19 ended a check apart with
+their states within rounding and 4 by other sweeps with their states within the tolerance.
+[`tests/test_learned_code_torch.py`](../tests/test_learned_code_torch.py) reads small brains to 1e-9 on a torch
+CPU device and on CUDA where there is one: lessons, outcomes, `live` and `wait`, `value`, imagined branches,
+copies, a refused moment, `grow`, `graft`, `retune`, and files saved on either backend and continued on the
+other. On the brain of the table below at 32 rows on an A10G, twelve lessons with a greedy act each left the
+dictionary within 5.5e-12 of the CPU's, the predictor within 3.9e-12, the thresholds equal and the efficacies
+within 1.6e-10, with every action equal. In float32, the device's default, the phase reads its context and its
+warm start from the brain's float32 state and learns from float32 activations, so the life is another run, as
+any float32 life is ([precision matters](#precision-matters)). On the same brain and rows the dictionary stood
+1.9e-5 from the CPU's after six moments; at the seventh one unit's count at the active floor fell on the other
+side, which is one step of a threshold (`LearnedCode.THRESHOLD_RATE`, 6.25e-4), and over the twelve moments 97%
+of the actions' slots agreed. Compare such runs by means over seeds.
+
+On an NVIDIA A10G against one core of its machine's EPYC 7R32, one thread per process, milliseconds of
+`act`, `lesson` and `step` as [the default backend's table](#the-default-backend) reads them (the least of four
+rounds after one to warm). Other jobs kept the machine and the card busy, its 48 threads at a load of 23 to 33
+and the card at 13 to 100%, so both columns were read in the same seventeen minutes, each cell of the card
+gives the least and the greatest of six readings, and the reading's process was held under 3 GB of the card's
+memory:
+
+| Brain | Synapses | Rows | One core | A10G, float32 |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000 inputs, 400 actions in four slots, `modules=(256, 128), learned_code=1024, attention=True, recall_heads=4, teaching="normalized"` | 4,721,664 | 16 | 2,284, 2,982, 5,427 | 357 to 493, 763 to 1,073, 1,169 to 1,640 |
+| The same | | 64 | 9,166, 9,305, 24,043 | 637 to 1,283, 909 to 1,716, not read |
+
+A lesson with a greedy act, the mean over 16 consecutive moments of that brain at 64 rows, took 20.5 seconds on
+one core and 2.8 to 4.1 seconds on the card in the same minutes, five to seven times less; float64 on the card
+read 3.1 seconds beside 2.7 to 3.0 for float32 in the minutes before. The card's `step` at 64 rows holds the
+streams' synapse eligibility, 1.2 GB an array in float32, which is more than the reading's share of the card
+([memories on the device](#memories-on-the-device)). On one core 85% of such a moment is the code phase: 70% in
+the step's factorizations and eigenvalues and 14% in the sub-network's settle (a profile of six moments after
+two to warm, in which two of twelve tests read the eigenvalues). On the card the same six moments spend 41% in
+the step's tests, 42% in the recall heads' read and lesson on the host in NumPy at one thread, and 5% in the
+region's learning step on the host.
+
+Over a life of 300 such moments the card's allocated memory read 412 to 414 MiB at each of twelve readings, its
+peak of 751 MiB was reached within the first 25 moments, and torch held 1,042 MiB reserved throughout. The
+life's 600 tests of the step took 0.21 seconds each, a sixth of its time, and two of them read the eigenvalues,
+at 4 seconds each. A test the factorizations hold works in 77 MiB beside what the brain holds and one that
+reads the eigenvalues in 100 MiB; with `DEVICE_BYTES` at 512 MiB (sixteen rows factorized at a time, eight
+solved) they take 0.11 and 2.1 seconds in 305 and 395 MiB.
+
+A file saved on either backend loads on the other, and `Brain.load(path, backend="torch")` places the phase on
+the device again. A float32 brain holds its code units' biases as float32 holds the negated thresholds, and a
+load takes them exact or so rounded; the tables themselves are saved in float64. `Lives` refuses a learned code
+on every backend ([what does not go together](modules.md#what-does-not-go-together)).
+
 ## The default backend
 
 With no backend named, `Brain.compose` uses `backend="auto"`: the fastest backend this machine has for
@@ -263,7 +361,9 @@ On an Apple M4, the same, single readings on a shared machine at a load of 12 to
 MPS and other torch devices are not on the list: MPS reads slower than MLX and the CPU, and the others
 have no reading; name them to use them. Options that keep the moment's memories on the
 host take a device from four times the work, and `precision="float64"` named on CUDA from four times, both
-reasoned from the readings above and not read at that size. A learned code stays off torch.
+reasoned from the readings above and not read at that size. The rule takes no CUDA device for a brain with a
+learned code, whose crossing it has not read: name `backend="torch"` for one
+([a learned code on torch](#a-learned-code-on-torch)).
 
 A CUDA card this table has not read is measured once. The first brain whose work reaches a quarter of
 the table's crossing times the chamber's default brain on the card in float32 and on one core of the
@@ -482,7 +582,8 @@ and use within 1e-9.
 A life leaves with `lives.life(i, stream=True)`: a lone brain that carries its stream as it stands, its pending
 sampled action and that action's eligibility among it, and continues the life where it left. A life joins with
 `lives.join(i, brain)`, taking the place of life `i` with its stream afresh, so a life whose episode finished makes
-room for another without holding the batch. Lives that left mid-stream, sampled and calm, continue on their own as
+room for another without holding the batch. On either backend the brain that leaves is its own and the
+brain that joins stays its caller's. Lives that left mid-stream, sampled and calm, continue on their own as
 their lone brains over 12 moments of `live`, every action the same and every learned part within 1e-9; a brain
 that joins after living alone and a `reset` lives on in the batch as alone over 14 moments, every action and mood
 the same and every learned part within 1e-9.
@@ -580,11 +681,18 @@ of one float per synapse, and in float32 a float64 copy of the blocks for the se
 ## In a browser
 
 Under Pyodide (the library in a web page: CPython and NumPy compiled to WebAssembly) Numba is
-absent, and the CPU path's kernels come from one WebAssembly module, `cadence_kernel.wasm`, built
-from [`kernels/wasm`](../kernels/wasm) by `python kernels/wasm/build.py` (Rust with the
-`wasm32-unknown-unknown` target; the file is a release artefact of about 115 KB). A page opts in:
-it writes the file into Pyodide's file system and names it in `CADENCE_WASM` before `cadence` is
-imported, or calls `cadence._wasm.load(path)` before its first brain.
+absent and a brain runs the NumPy loop. One WebAssembly module, `cadence_kernel.wasm`, holds the
+CPU path's kernels for it: the kernels of `cadence.fused` and the compiled parts around the settle
+([`cadence.compiled`](#the-parts-around-the-settle)). Every
+[release](https://github.com/muellerberndt/cadence/releases) from 0.103.0 attaches the module
+CI built on its tag's commit (about 130 KB, Linux on x86-64) with its SHA-256, and
+`python kernels/wasm/build.py` builds it from [`kernels/wasm`](../kernels/wasm): Rust through
+`rustup`, the compiler pinned in that folder. A build repeats its bytes on one platform, wherever
+the checkout lies, and a build on another platform (macOS on arm64) differs in its bytes. Take
+the module of the library's own version. From 0.104.0 the library uses kernel ABI 2 for per-pool
+apical gains. An earlier module is rejected and the library uses the NumPy loop. A page opts in by
+writing the file into Pyodide's file system
+and names it in `CADENCE_WASM` before `cadence` is imported.
 
 ```js
 const kernel = await (await fetch('cadence_kernel.wasm')).arrayBuffer();
@@ -595,10 +703,31 @@ pyodide.runPython("import os; os.environ['CADENCE_WASM'] = '/home/pyodide/cadenc
 A brain then takes the compiled path it takes with Numba: `cadence.fused` holds a function of each
 kernel's name and arguments, and the module computes inside Pyodide's own memory, so an array
 passes as its address and nothing is copied. `CADENCE_FUSED=0` keeps the NumPy loop. A page without
-the file keeps the NumPy loop, and so does one whose NumPy the module cannot read, with a warning
-that says why. The rows of a settle run on one thread: Pyodide's memory is not shared between
-workers, so a page settles brains side by side in several workers, each with its own Pyodide and
-module.
+the file keeps the NumPy loop, and so does one whose module is another version's or whose NumPy
+the module cannot read, with a `RuntimeWarning` that says why. The rows of a settle run on one
+thread: Pyodide's memory is not shared between workers, so a page settles brains side by side in
+several workers, each with its own Pyodide and module.
+
+Milliseconds a moment of a life of 300 moments (every fifth a greedy act, the others `live` with
+its lessons) under Pyodide 314.0.7 in headless Chromium 159 on an Apple M4, one thread, the best
+of six runs (`lives.py`, the compositions of `compositions.py`):
+
+| Life | NumPy loop | The module | Faster by |
+| --- | ---: | ---: | ---: |
+| plain, 8 inputs | 3.08 | 0.83 | 3.7x |
+| chamber, 35 inputs | 2.88 | 0.74 | 3.9x |
+| deep apical (128, 64, 64, 64) | 9.56 | 1.74 | 5.5x |
+| recall heads 2 | 4.01 | 1.11 | 3.6x |
+| free solves without the fast form | 2.86 | 0.74 | 3.8x |
+| wide, four senses | 11.75 | 2.88 | 4.1x |
+| composed, with a map | 12.99 | 4.28 | 3.0x |
+
+The last row's brain holds most of the library's parts: senses by name, a code where they meet,
+two apical regions under the deep lesson, recall with two heads, records of bound moments with a
+voice, surprise with its focus, and a map of things beside it (872 neurons, 28,160 synapses).
+Twelve such brains in one page take 5.6 ms a brain and moment on the module against 17.1 on the
+NumPy loop (`many.py`); natively the same twelve take 3.7 ms with Numba and 9.6 on the NumPy
+loop.
 
 Each kernel computes in the order of `fused.py`, with the C library's `exp` (the function NumPy
 calls under Pyodide), and sums its block products in the order of the matrix product of a NumPy
@@ -607,12 +736,13 @@ suite's lives and launches equals, to the bit, `fused.py`'s own kernels run as P
 arrays (`kernels/wasm/browser/shadow.py` and `direct.py`: the settle, the residual, both free
 solves, masks, adaptation, plain, softmax and anchored nudges, held apical gains, the optimizer's
 passes, the tied step, the trace step, the recall read's terms and the greedy choice). A life on
-the module chooses the NumPy loop's action at every moment, and ends on the NumPy loop's arrays to
-the bit wherever the compiled path keeps its bits; the fast form of a free solve
-(`learning_fast_settle`) is another solve there as with Numba, and a softmax nudge over eight or
-more motor neurons sums in another order than NumPy's pairwise sum. On a native machine Numba's
-lives choose the same actions and end within about 1e-11 of the module's: BLAS and the platform's
-`exp` round the last bits otherwise.
+the module chooses the NumPy loop's action at every moment of the lives above, and ends on the
+NumPy loop's arrays to the bit wherever the compiled path keeps its bits. It keeps them outside
+two places, as with Numba: the fast form of a free solve (`learning_fast_settle`, a new brain's
+default) is another solve of the same equations, and a softmax nudge over eight or more motor
+neurons sums in another order than NumPy's pairwise sum. On a native machine Numba's lives choose
+the same actions and end within 1e-11 of the module's: BLAS and the platform's `exp` round the
+last bits otherwise.
 
 The suite runs a script of [`kernels/wasm/browser`](../kernels/wasm/browser) under Pyodide in
 headless Chromium (Playwright), or natively where it names the engine:
@@ -621,71 +751,49 @@ headless Chromium (Playwright), or natively where it names the engine:
 python kernels/wasm/build.py
 python kernels/wasm/browser/run.py shadow.py    # lives, each kernel call against fused.py's Python
 python kernels/wasm/browser/run.py direct.py    # the launches lives rarely make, the same check
+python kernels/wasm/browser/run.py maps.py      # the map's moments, compiled against its Python
+python kernels/wasm/browser/run.py records.py   # every read of the bound records, both ways
+python kernels/wasm/browser/run.py pieces.py    # the map's pieces over random masks
 python kernels/wasm/browser/run.py lives.py wasm > wasm.txt
 python kernels/wasm/browser/run.py lives.py numpy > numpy.txt
 python kernels/wasm/browser/compare.py wasm.txt numpy.txt
 python kernels/wasm/browser/run.py --workers 4 many.py wasm 12 10 3 {k}   # brains in 4 workers
 ```
 
-The parts around the settle have compiled forms in `cadence.compiled`, one call each for the Python
-it stands for: the map of things' settle, its pieces (in the order a Python set pops their seeds),
-the moves its surprise reads, the values it writes and each report's claims and writes, and the
-bound records' read. Numba compiles
-them natively and the same WebAssembly module holds them under Pyodide; the Python of each part
-is the reference, and `CADENCE_FUSED=0` takes it. In Chromium each equals its Python to the bit;
-natively NumPy's BLAS sums a dot product in another order, within 1e-9.
+CI builds the module and runs the first five on every pull request (the `browser-kernel` job),
+each a check to the bit; the lives and their timings are read by hand.
 
-```bash
-python kernels/wasm/browser/run.py maps.py      # the map's moments, both ways
-python kernels/wasm/browser/run.py records.py   # every read of the bound records, both ways
-python kernels/wasm/browser/run.py pieces.py    # the map's pieces over random masks
-```
-
-A block whose synapses fill less than six tenths of it is read by its synapses
-(`fused.sparse_offset`): its product sums each column's synapses in the order of their presynaptic
-neurons, the order the product of the whole block sums its rows without BLAS, so in a browser the
-sums are the same to the bit, and natively within rounding of BLAS's. The map of things' sheet is
-wired one to one (1,536 synapses in blocks of 299,008 entries), an apical brain's blocks hold no
-apical synapses where only basal ones arrive, and a module wired at a half holds half its block:
-read by their synapses, Wild's founders take 8.8 ms an animal-moment natively against 11.2 ms on
-whole blocks, and 14.8 ms under Pyodide in Node against 20.3 ms; a founder's free solve under
-Pyodide takes 0.86 ms with its half-full modules read by their synapses against 1.38 ms whole
-(`kernels/wasm/browser/sparse.py` compares synapses and whole blocks to the bit).
-
-### A batch of lives on the GPU
+### A batch of lives on WebGPU (experimental)
 
 [`kernels/webgpu/lives.js`](../kernels/webgpu/lives.js) settles many lives of one anatomy on the
 GPU through WebGPU, each life with its own synapses: a sweep is three passes (each neuron's basal
 and apical input over its incoming synapses, each pool's apical gain, each neuron's step and
-activation), and a settle's sweeps go to the GPU as one submission. WGSL has no float64, so the GPU
-computes in float32; over 30 sweeps of Wild's pocket brain (872 neurons, 28,160 synapses) its
-activations lie within 1.1e-6 of the WebAssembly kernel's float64 ones, and the check passes under
-1e-5. `GpuLives.create()` rejects where a browser has no WebGPU, and the lives settle on the
-WebAssembly kernel.
+activation), and a settle's sweeps go to the GPU as one submission. It is a kernel beside the
+library and no brain runs on it: it settles free lives for a given number of sweeps, without the
+stop on the residual, the nudges, the masks and the learning a brain's moment needs, and the
+library's Python calls its kernels synchronously where the GPU answers a promise. It states what
+a batch gains in a browser. WGSL has no float64, so the GPU computes in float32; over 30 sweeps of
+the composed brain above its activations lie within 1.2e-6 of the WebAssembly kernel's float64
+ones, and the check passes under 1e-5. `GpuLives.create()` rejects where a browser has no WebGPU.
 
-Milliseconds a life for a free settle of the pocket brain, Chromium 156 on an Apple M4 (Metal),
-the GPU's figure the best of five round trips (upload, sweeps, read back):
+Milliseconds a life for a free settle of that brain, Chromium 159 on an Apple M4 (Metal), the
+GPU's figure the best of five round trips (upload, sweeps, read back), each row the best of four
+runs:
 
 | sweeps | lives | WebAssembly, lives in one call | WebAssembly, each life alone | WebGPU | WebGPU against the faster |
-|---|---|---|---|---|---|
-| 30 | 12 | 0.51 | 0.34 | 0.32 | 1.1x |
-| 30 | 50 | 0.59 | 0.36 | 0.090 | 4.0x |
-| 30 | 200 | 0.71 | 0.35 | 0.062 | 5.6x |
-| 30 | 1000 | 0.90 | 0.37 | 0.055 | 6.8x |
-| 10 | 12 | 0.20 | 0.14 | 0.14 | 1.0x |
-| 10 | 50 | 0.20 | 0.15 | 0.050 | 2.9x |
-| 10 | 200 | 0.24 | 0.15 | 0.024 | 6.3x |
-| 10 | 1000 | 0.26 | 0.15 | 0.021 | 7.1x |
+|---:|---:|---:|---:|---:|---:|
+| 30 | 12 | 1.07 | 0.54 | 0.475 | 1.1x |
+| 30 | 50 | 0.61 | 0.46 | 0.112 | 4.1x |
+| 30 | 200 | 1.00 | 0.45 | 0.064 | 7.0x |
+| 30 | 1000 | 0.86 | 0.42 | 0.056 | 7.6x |
+| 10 | 12 | 0.42 | 0.39 | 0.183 | 2.1x |
+| 10 | 50 | 0.22 | 0.19 | 0.048 | 4.0x |
+| 10 | 200 | 0.27 | 0.16 | 0.025 | 6.7x |
+| 10 | 1000 | 0.28 | 0.18 | 0.022 | 8.3x |
 
 The GPU overtakes the WebAssembly kernel at about 12 lives: below that its round trip of a few
 milliseconds outweighs the sweeps. A life settles alike alone and among others on the WebAssembly
 kernel, to the bit, and alone it settles faster there, since one life's synapses stay in cache.
-
-The GPU settles free lives for a given number of sweeps. A brain's settle stops on its residual,
-takes nudges and clamps, and learns between settles; Python under Pyodide calls its kernels
-synchronously while the GPU answers a promise. A brain on the GPU takes a settle of `Lives`, whose
-lives share an anatomy, with its weights kept on the GPU between moments and its Python awaiting
-the settle (Pyodide's `run_sync` over JavaScript promise integration).
 
 ```bash
 python kernels/wasm/browser/run.py gpu.py 1 2                     # one sweep against NumPy
@@ -715,7 +823,7 @@ float32, whichever of the first two taught it. On that benchmark's four regions 
 the mean of the ten readings from lesson 3,100 over six seeds is .802 on the CPU (.719 to .831) and
 .786 on MLX (.751 to .817): MLX reads .016 below, with a standard error of .015 on that difference. A
 single reading swings further on both, down to .40 past lesson 2,000 on the CPU and .39 on MLX, so
-compare runs by such a mean over seeds, not by a last reading.
+compare runs by such a mean over seeds; a last reading alone misleads.
 
 ## Residual checks, masks and conformance
 
@@ -865,6 +973,36 @@ readings (see [the depth benchmark](../benchmarks/depth/README.md)). `CADENCE_FU
 environment before `cadence` is imported forces the NumPy loop; use it to reproduce the depth,
 look-back, contextual-choice, held-heads, copy-tokens and own-action receipts, which were
 recorded on that loop.
+
+<a id="the-parts-around-the-settle"></a>
+
+The parts around the settle have compiled forms in `cadence.compiled`, one call each for the Python
+it stands for: the map of things' settle, its pieces (in the order a Python set pops their seeds),
+the moves its surprise reads, the values it writes and each report's claims and writes, and the
+bound records' read. Numba compiles them natively and the WebAssembly module holds them under
+Pyodide; the Python of each part is the reference, and `CADENCE_FUSED=0`, a trace or a wrapped
+`settle_batch` takes it. A map's moment takes 1.16 ms compiled against
+1.77 in Python on an Apple M4, and 1.52 against 2.72 under
+Pyodide. In Chromium each part equals its Python to the bit (`maps.py`, `records.py`, `pieces.py`).
+Natively the pieces are the same cells in the same order and the bound read the same fields. On
+an Apple M4 the map's settle, pieces and written values equal their Python to the bit, a report's
+writes lie within 2e-17 of it, and the moves within 1e-14: their Python sums a thing's middle and
+a distance in BLAS's order and the kernel in order, so surprise reads within 2e-14 on the two.
+The tests hold every part within 1e-9, since another machine's BLAS and `tanh` round the last
+bits their own way (`tests/test_compiled_map.py`, `tests/test_compiled_bound.py`).
+A free solve of a graph with an apical compartment runs in one compiled call, to the bit of its
+launches (`tests/test_fused_solve_apical.py`).
+
+Natively a block in which no neuron receives more than one synapse is read by its synapses
+(`fused.sparse_offset`): the map of things' one-to-one sheet (512 synapses in a block of 262,144
+entries on an 8 by 8 map with 8 units a cell) and a block that holds none, such as an apical
+brain's blocks where only basal synapses arrive. Its product sums each neuron's one synapse where BLAS would
+multiply the whole block; every other term of that product is a zero, so the sum is the same to
+the bit (`tests/test_sparse_blocks.py` reads lives both ways). On an Apple M4 a map's moment takes
+6% less for it and a composed brain's 3%. A block in which a neuron receives several synapses
+keeps BLAS's product: read by its synapses it would sum in another order than BLAS, and from a
+fifth filled it reads slower. Under Pyodide every block is read whole: the module's product skips the rows of
+silent sources, which reads faster there on a map and on a composed brain.
 
 On MLX a recall address map of at least 1,048,576 entries of a memory that keeps to the host (several
 heads, a window, the command) rests on the device: its product with a moment and its step are launched
