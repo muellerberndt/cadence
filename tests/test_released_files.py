@@ -77,6 +77,22 @@ def test_a_released_file_loads_and_continues_as_its_release_did(version, name, t
         assert panel.learned(brain) == recorded["learned"]["numpy"]
 
 
+def test_the_released_0_104_2_open_rehearsal_continues():
+    """The PyPI 0.104.2 wheel wrote this file, then refused it. tests/compat/open_rehearsal.py
+    records the next lesson and greedy command on the uninterrupted released brain."""
+    path = HERE / "v0.104.2" / "open_rehearsal.npz"
+    with np.load(path, allow_pickle=False) as saved:
+        assert json.loads(str(saved["meta"]))["version"] == "0.104.2"
+    brain = _load(path)
+    labels = np.array([[0, -1, -1]])
+    np.testing.assert_array_equal(brain.rehearsal_labels, labels)
+    lesson = brain.lesson(np.array([[0., 1., 0., .5, 0., 0.]]), labels)
+    assert lesson["accepted_presentations"] == 1
+    brain.reset()
+    action = brain.act(np.array([[1., 0., .3, 0., .5, .1]]), greedy=True)
+    np.testing.assert_array_equal(action, [[1, 0, 1]])
+
+
 def _with_record(source: Path, target: Path, change) -> Path:
     """A copy of ``source`` whose brain record ``change`` edits."""
     with np.load(source, allow_pickle=False) as archive:
