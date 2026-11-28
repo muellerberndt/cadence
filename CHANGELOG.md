@@ -4,9 +4,18 @@
 
 ### Fixed
 
+- A slotted brain can reload a rehearsal checkpoint containing a legal `OPEN` label.
+  Previous releases accepted these lessons and saved them, then refused to restore the file.
+
 - Carried-route teaching now uses its NumPy calculation when a CPU brain requests
   `learning_compiled_moment=True` and the optional compiled kernels are unavailable.
   The same lessons, including those with open motor slots, can continue in a NumPy-only install.
+
+### Added
+
+- `Brain.lesson(..., record_demo=False)` can teach known motor slots on a brain whose native
+  episodic records vote in its choices. A boolean per stream selects complete demonstrations
+  in a mixed batch. The default retains the requirement to label every recorded slot.
 
 ## 0.104.2 - 2026-11-27
 
