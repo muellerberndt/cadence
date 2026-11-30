@@ -151,6 +151,9 @@ def record_action(
     # The chosen motor neurons in motor order: one per row, or one per slot.
     rows, chosen = _chosen(action, offsets)
     value = reward[:, None] if action.ndim == 2 else reward
+    if write is not None and not write.all():
+        # Preserve lane indices. An excluded demonstration can have genuinely open slots.
+        rows, chosen, value = rows[write], chosen[write], value[write]
     if isinstance(memory, SynapticMemory):
         target = np.zeros((len(action), len(memory.post)))
         target[rows, chosen] = value

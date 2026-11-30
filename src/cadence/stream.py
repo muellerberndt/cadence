@@ -1267,6 +1267,7 @@ class Hearing:
         compiled = (
             backs is None and self.__dict__.get("compiled_moment", False)
             and graph._efficacy is not None and not graph.layout.parallel_synapses
+            and _moment.available()
         )
         for k, route in enumerate(self.routes):
             memory = route["memory"]
