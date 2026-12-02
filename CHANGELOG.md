@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Brain.compose(returns=1.0)` (with `apical=`): held returns from the motor slots (#394). A
+  one-way projection from the motor region to every module below the association, on the apical
+  compartment, centred per slot and held out of every lesson; a custom anatomy names its own with
+  `Projection("motor", name, reciprocal=False)`. Saved and loaded with the brain. A brain
+  composed without them is unchanged.
+- `Map(read="sheet", overlap=)`: the map read as a sense (#393). A brain that holds the map reads
+  every unit's picture of the plane at a gain the map is born with (one thing at a cell's middle at
+  length 1), and with `overlap` a second time through overlapping fields. `read="settled"`
+  (`where` and `what`) stays the default; maps saved before read as they did.
+
 ## 0.104.4 - 2026-12-02
 
 ### Fixed

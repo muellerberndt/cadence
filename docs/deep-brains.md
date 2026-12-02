@@ -74,6 +74,16 @@ credit beyond the sweep budget. Re-run your old failure before changing settings
   choice of geometry. Do not retrofit it by editing a checkpoint or combine it with
   `recall_action`. [Recall addressing and learning](memory.md#how-it-writes-and-how-the-address-learns)
 
+- **The first cortex receives almost nothing**. Compare the opt-in `returns=1.0` (with
+  `apical=`): a one-way projection from the motor slots to every module below the association,
+  on the apical compartment, centred per slot and held out of every lesson, so a correction at
+  the motor reaches each module in one hop. In a chain of three cortices on lessons from a game,
+  the first cortex's share of the motor's correction rose from 0.021% to 2.8%. A custom anatomy
+  names its returns as `Projection("motor", name, reciprocal=False)` (or from one slot,
+  `"motor/slot"`) and is composed with `returns=1.0`; its projection sets their scale. Check
+  each cortex's share in the credit report, and that the task fails again with the first
+  cortex's lessons held: returns that reach a cortex do not by themselves give it a job.
+
 - **Many motor slots**. With `learning_surprise=True` a row that is wrong in one slot is taught
   in every slot. Compare the opt-in `learning_surprise_slots=True`, which pulls only the slots
   answered wrong, and read `taught_slots` beside `accepted_presentations`.

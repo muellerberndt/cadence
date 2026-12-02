@@ -453,8 +453,8 @@ class Map:
         With ``read="sheet"``: the sheet's carried activity, a picture of the plane for each
         unit (``(width, cells x, cells y)`` raveled), so which kind is where is read for every
         kind at once. A sense's gain is born with it: the picture is read at two over
-        ``level``, the length at which one thing at a cell's middle reads one, as a sense at
-        unit length. With ``overlap`` each picture is read a second time through overlapping
+        ``level``, the gain at which one thing at a cell's middle reads at length one (within
+        a ten-thousandth: the activity is the potential's tanh), as a sense at unit length. With ``overlap`` each picture is read a second time through overlapping
         fields (a cell's activity spread over its neighbours by a bell of ``overlap`` cells),
         at the gain that reads the same thing at length one through them."""
         if self.read == "settled":
@@ -463,7 +463,7 @@ class Map:
         parts = [pictures.ravel()]
         if self.overlap:
             along_x, along_y = (self._bell(n) for n in self.cells)
-            spread = np.einsum("ia,uab,jb->uij", along_x, pictures, along_y)
+            spread = along_x @ pictures @ along_y.T  # along x, then along y, each unit's picture
             # one thing at a cell's middle, away from the edges, spreads to the bell's outer
             # product, whose length is the bell's squares summed
             parts.append(spread.ravel() / float(np.sum(self._bell(1, whole=True) ** 2)))
