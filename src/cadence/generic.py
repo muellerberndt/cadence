@@ -9133,6 +9133,7 @@ def _grow(brain: Brain, settings: Mapping[str, Any]) -> Brain:
         # afresh
         _saved_afresh(brain, root / "trained.npz")
         template.save(root / "template.npz", compressed=False)
+        returns = template.returns
         del template
         with (
             np.load(root / "trained.npz", allow_pickle=False) as old,
@@ -9142,6 +9143,7 @@ def _grow(brain: Brain, settings: Mapping[str, Any]) -> Brain:
                 {name: old[name] for name in old.files},
                 {name: new[name] for name in new.files},
                 (actions, grown),
+                returns,
             )
         _write(data, root / "grown.npz", compressed=False)
         result = type(brain).load(
@@ -9416,10 +9418,14 @@ def _visual_genes(connectome: Connectome, image: Sequence[int]) -> tuple[int, in
 
 
 def _grown_checkpoint(
-    old: Mapping[str, np.ndarray], new: Mapping[str, np.ndarray], actions: tuple[int, int]
+    old: Mapping[str, np.ndarray],
+    new: Mapping[str, np.ndarray],
+    actions: tuple[int, int],
+    returns: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
     """The checkpoint of the grown brain: the template's layout ``new`` carrying the trained
-    brain ``old`` (both saved by ``Brain.save``) on every neuron and synapse it has."""
+    brain ``old`` (both saved by ``Brain.save``) on every neuron and synapse it has; ``returns``
+    marks the template's held returns."""
     import json
 
     from .receipts import canonical_json
@@ -9462,12 +9468,11 @@ def _grown_checkpoint(
         if kept[partner[paired]].any():
             raise RuntimeError("grow could not lay this brain out again: a trained pair splits")
         silent[partner[paired]] = True
-    if "apical_synapses" in new:
+    if returns is not None:
         # held returns from a new slot keep the template's centred efficacies: the slot's new
         # neurons start alike (their reciprocal pair with the association starts at zero), and
         # a centred return from neurons alike drives nothing until lessons part them
-        held_returns = np.asarray(new["apical_synapses"]) & ~np.asarray(new["plastic_synapses"])
-        silent &= ~(held_returns & ~known[np.asarray(new["pre"], dtype=np.int64)])
+        silent &= ~(returns & ~known[np.asarray(new["pre"], dtype=np.int64)])
     data["efficacy"][silent] = 0.0
     if "apical_synapses" in old:
         flags = np.array(new["apical_synapses"])
