@@ -145,8 +145,23 @@ def _write(data: dict[str, Any], path: str | Path, *, compressed: bool = True) -
     return path
 
 
+def _written(path: Any) -> Any:
+    """The file ``save`` wrote for ``path``. A file at ``path`` is read as given. Where none is
+    there and the path does not end in ``.npz``, the path with ``.npz`` added is read where
+    that file exists: the name ``_write`` gave it. Anything else is returned as given."""
+    if not isinstance(path, (str, os.PathLike)):
+        return path
+    given = Path(path)
+    if given.suffix != ".npz" and not given.is_file():
+        named = given.with_suffix(given.suffix + ".npz")
+        if named.is_file():
+            return named
+    return given
+
+
 def save(learner: Learner, path: str | Path, *, compressed: bool = True) -> Path:
-    """Atomically write ``learner`` to ``path`` (``.npz``); returns the path written."""
+    """Atomically write ``learner`` to ``path``; returns the path written: ``path`` itself, or
+    with ``.npz`` added where it does not end in it. ``load`` reads the file by either name."""
     return _write(_learner_data(learner), path, compressed=compressed)
 
 
@@ -175,9 +190,10 @@ def load(
     """Rebuild a learner from a checkpoint; ``backend`` and ``device`` may differ from the saved.
 
     ``config`` replaces the saved learner configuration (a deployment may learn at another rate,
-    or not at all: set ``eta`` and ``eta_bias`` to zero and the brain only settles).
+    or not at all: set ``eta`` and ``eta_bias`` to zero and the brain only settles). ``path``
+    is the path ``save`` was given or the path it returned.
     """
-    with np.load(Path(path), allow_pickle=False) as data:
+    with np.load(_written(path), allow_pickle=False) as data:
         meta: dict[str, Any] = json.loads(str(data["meta"]))
         saved = meta.get("format")
         apical_format = saved in (APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT)
