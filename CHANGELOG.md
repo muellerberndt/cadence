@@ -7,8 +7,9 @@
 - `Brain.load(path)` and `Learner.load(path)` read the file `save(path)` wrote when `path`
   does not end in `.npz`. `save` adds the suffix to such a path and returns the path written;
   previous releases then refused the path `save` had been given with `FileNotFoundError`.
-  A file at the path given is read as before, and the path `save` returns loads as before.
-  File formats, saved bytes and every brain's behavior are unchanged.
+  A file at the path given is the file read, as before, and the path `save` returns loads as
+  before. A path that names no file fails as it did. File formats and every brain's behavior
+  are unchanged.
 
 ## 0.104.3 - 2026-11-28
 

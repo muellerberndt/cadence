@@ -200,7 +200,8 @@ resetting the arousal.
 
 `brain.save(path)` writes the whole brain, streams and all; `Brain.load(path)` continues the
 same life, an action awaiting its outcome included. `save` adds `.npz` to a path that does not
-end in it and returns the path written; `load` reads the file by either name.
+end in it and returns the path written. `load` takes the path returned, and the path `save` was
+given where no other file is at it.
 
 ```python
 brain.live(observation)

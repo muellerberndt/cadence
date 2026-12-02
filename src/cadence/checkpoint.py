@@ -146,22 +146,25 @@ def _write(data: dict[str, Any], path: str | Path, *, compressed: bool = True) -
 
 
 def _written(path: Any) -> Any:
-    """The file ``save`` wrote for ``path``. A file at ``path`` is read as given. Where none is
-    there and the path does not end in ``.npz``, the path with ``.npz`` added is read where
-    that file exists: the name ``_write`` gave it. Anything else is returned as given."""
-    if not isinstance(path, (str, os.PathLike)):
+    """The path to read for ``path``. It is ``path`` as given, with one exception: where no file
+    is at a path that does not end in ``.npz`` and a file is at that path with ``.npz`` added
+    (the name ``_write`` gave it), that file's path. A file at the path given is the file read,
+    and a path that names no file fails in the read as it did before."""
+    try:
+        given = Path(path)
+    except TypeError:
         return path
-    given = Path(path)
-    if given.suffix != ".npz" and not given.is_file():
+    if given.name and given.suffix != ".npz" and not os.path.isfile(given):
         named = given.with_suffix(given.suffix + ".npz")
-        if named.is_file():
+        if os.path.isfile(named):
             return named
-    return given
+    return path
 
 
 def save(learner: Learner, path: str | Path, *, compressed: bool = True) -> Path:
     """Atomically write ``learner`` to ``path``; returns the path written: ``path`` itself, or
-    with ``.npz`` added where it does not end in it. ``load`` reads the file by either name."""
+    with ``.npz`` added where it does not end in it. ``load`` takes the path returned, and the
+    path given where no other file is at it."""
     return _write(_learner_data(learner), path, compressed=compressed)
 
 
@@ -191,9 +194,10 @@ def load(
 
     ``config`` replaces the saved learner configuration (a deployment may learn at another rate,
     or not at all: set ``eta`` and ``eta_bias`` to zero and the brain only settles). ``path``
-    is the path ``save`` was given or the path it returned.
+    is the path ``save`` returned, or the path it was given: a file at the path given is the
+    file read, and with none there the path with ``.npz`` added is read.
     """
-    with np.load(_written(path), allow_pickle=False) as data:
+    with np.load(Path(_written(path)), allow_pickle=False) as data:
         meta: dict[str, Any] = json.loads(str(data["meta"]))
         saved = meta.get("format")
         apical_format = saved in (APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT)

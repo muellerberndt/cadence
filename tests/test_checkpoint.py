@@ -184,7 +184,24 @@ def test_a_file_at_the_path_is_read_as_given_and_a_missing_one_is_refused(tmp_pa
     saved = other.save(tmp_path / "folder")
     assert saved == tmp_path / "folder.npz"
     assert np.array_equal(cd.Learner.load(tmp_path / "folder").brain.efficacy, other.brain.efficacy)
-    with pytest.raises(FileNotFoundError, match="absent"):
-        cd.Learner.load(tmp_path / "absent")
-    with pytest.raises(FileNotFoundError, match="absent"):
-        cd.Brain.load(tmp_path / "absent")
+    for load in (cd.Learner.load, cd.Brain.load):
+        with pytest.raises(FileNotFoundError) as refused:
+            load(tmp_path / "absent")
+        assert refused.value.filename == str(tmp_path / "absent")  # the path given, not absent.npz
+
+
+def test_a_path_that_names_no_file_fails_as_it_did(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Paths the lookup of the saved name must leave alone: a directory, a path with an empty
+    name, an absent name too long to take a suffix, and anything that is no path."""
+    import io
+
+    monkeypatch.chdir(tmp_path)
+    for path in ("", ".", tmp_path):
+        with pytest.raises(OSError) as refused:
+            cd.Learner.load(path)
+        assert isinstance(refused.value, (IsADirectoryError, FileNotFoundError, PermissionError))
+    with pytest.raises(FileNotFoundError):
+        cd.Learner.load(tmp_path / ("n" * 253))
+    for path in (io.BytesIO(b""), None, 3):
+        with pytest.raises(TypeError):
+            cd.Learner.load(path)  # type: ignore[arg-type]
