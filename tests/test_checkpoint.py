@@ -149,3 +149,59 @@ def test_checkpoint_preserves_explicit_precision_and_allows_override(tmp_path: P
     np.savez(path, **arrays)
     legacy = cd.load(path, backend="torch", device="cpu")
     assert legacy.brain._torch.dtype == torch.float64
+
+
+def test_a_file_loads_by_the_name_its_save_was_given(tmp_path: Path) -> None:
+    """``save`` adds ``.npz`` to a path that does not end in it. ``load`` reads the file by the
+    path ``save`` was given and by the path it returned, for a learner and for a brain."""
+    learner, drive = trained_learner()
+    written = learner.save(tmp_path / "learner")
+    assert written == tmp_path / "learner.npz" and not (tmp_path / "learner").exists()
+    for path in (tmp_path / "learner", str(tmp_path / "learner"), written):
+        loaded = cd.Learner.load(path)
+        assert np.array_equal(loaded.brain.efficacy, learner.brain.efficacy)
+
+    brain = cd.Brain.compose(8, 3, modules=(12,), seed=4)
+    observation = np.random.default_rng(0).random((2, 8))
+    brain.lesson(observation, np.array([0, 2]))
+    written = brain.save(tmp_path / "run.1")  # a name with a dot keeps it: run.1.npz
+    assert written == tmp_path / "run.1.npz"
+    acted = brain.act(observation, greedy=True)
+    for path in (tmp_path / "run.1", str(tmp_path / "run.1"), written):
+        assert np.array_equal(cd.Brain.load(path).act(observation, greedy=True), acted)
+
+
+def test_a_file_at_the_path_is_read_as_given_and_a_missing_one_is_refused(tmp_path: Path) -> None:
+    """A file at the path given is the file read, whatever lies beside it. With no file at the
+    path and none at the path with ``.npz`` added, the load fails on the path given."""
+    learner, _ = trained_learner()
+    other, _ = trained_learner(seed=1)
+    (tmp_path / "plain").write_bytes(learner.save(tmp_path / "first").read_bytes())
+    other.save(tmp_path / "plain.npz")
+    assert np.array_equal(cd.Learner.load(tmp_path / "plain").brain.efficacy, learner.brain.efficacy)
+    assert np.array_equal(cd.Learner.load(tmp_path / "plain.npz").brain.efficacy, other.brain.efficacy)
+    (tmp_path / "folder").mkdir()  # a directory at the path is no file: the saved file is read
+    saved = other.save(tmp_path / "folder")
+    assert saved == tmp_path / "folder.npz"
+    assert np.array_equal(cd.Learner.load(tmp_path / "folder").brain.efficacy, other.brain.efficacy)
+    for load in (cd.Learner.load, cd.Brain.load):
+        with pytest.raises(FileNotFoundError) as refused:
+            load(tmp_path / "absent")
+        assert refused.value.filename == str(tmp_path / "absent")  # the path given, not absent.npz
+
+
+def test_a_path_that_names_no_file_fails_as_it_did(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Paths the lookup of the saved name must leave alone: a directory, a path with an empty
+    name, an absent name too long to take a suffix, and anything that is no path."""
+    import io
+
+    monkeypatch.chdir(tmp_path)
+    for path in ("", ".", tmp_path):
+        with pytest.raises(OSError) as refused:
+            cd.Learner.load(path)
+        assert isinstance(refused.value, (IsADirectoryError, FileNotFoundError, PermissionError))
+    with pytest.raises(FileNotFoundError):
+        cd.Learner.load(tmp_path / ("n" * 253))
+    for path in (io.BytesIO(b""), None, 3):
+        with pytest.raises(TypeError):
+            cd.Learner.load(path)  # type: ignore[arg-type]

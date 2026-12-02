@@ -8055,6 +8055,9 @@ class Brain:
         metadata. ``Learner.save`` saves the slow learned response alone.
         ``compressed=False`` writes a plain archive, as ``cadence.checkpoint.save`` does: larger
         on disk, and a large brain's is written in a small part of the time deflating takes.
+        Returns the path written: ``path`` itself, or with ``.npz`` added where it does not end
+        in it. ``Brain.load`` takes the path returned, and the path given where no other file is
+        at it.
         """
         from .checkpoint import _has_learning_credit, _learner_data, _write
         from .receipts import canonical_json
@@ -8294,10 +8297,15 @@ class Brain:
         of 0.85.0 on, and refuses the earlier ``cadence-generic/1`` to ``/10`` by name: cadence
         0.94.0 loads those and saves ``cadence-brain/1``. Keep the saved batch row identities, or
         call ``reset`` for new episodes. Cross-backend results are subject to floating-point
-        differences.
+        differences. ``path`` is the path ``save`` returned, or the path it was given: ``save``
+        adds ``.npz`` to a path that does not end in it, a file at the path given is the file
+        read, and with none there the path with ``.npz`` added is read.
         """
         import json
 
+        from .checkpoint import _written
+
+        path = _written(path)
         with np.load(path, allow_pickle=False) as archive:
             data: Mapping[str, Any] = archive
             if "generic" in archive:

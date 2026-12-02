@@ -145,8 +145,26 @@ def _write(data: dict[str, Any], path: str | Path, *, compressed: bool = True) -
     return path
 
 
+def _written(path: Any) -> Any:
+    """The path to read for ``path``. It is ``path`` as given, with one exception: where no file
+    is at a path that does not end in ``.npz`` and a file is at that path with ``.npz`` added
+    (the name ``_write`` gave it), that file's path. A file at the path given is the file read,
+    and a path that names no file fails in the read as it did before."""
+    try:
+        given = Path(path)
+    except TypeError:
+        return path
+    if given.name and given.suffix != ".npz" and not os.path.isfile(given):
+        named = given.with_suffix(given.suffix + ".npz")
+        if os.path.isfile(named):
+            return named
+    return path
+
+
 def save(learner: Learner, path: str | Path, *, compressed: bool = True) -> Path:
-    """Atomically write ``learner`` to ``path`` (``.npz``); returns the path written."""
+    """Atomically write ``learner`` to ``path``; returns the path written: ``path`` itself, or
+    with ``.npz`` added where it does not end in it. ``load`` takes the path returned, and the
+    path given where no other file is at it."""
     return _write(_learner_data(learner), path, compressed=compressed)
 
 
@@ -175,9 +193,11 @@ def load(
     """Rebuild a learner from a checkpoint; ``backend`` and ``device`` may differ from the saved.
 
     ``config`` replaces the saved learner configuration (a deployment may learn at another rate,
-    or not at all: set ``eta`` and ``eta_bias`` to zero and the brain only settles).
+    or not at all: set ``eta`` and ``eta_bias`` to zero and the brain only settles). ``path``
+    is the path ``save`` returned, or the path it was given: a file at the path given is the
+    file read, and with none there the path with ``.npz`` added is read.
     """
-    with np.load(Path(path), allow_pickle=False) as data:
+    with np.load(Path(_written(path)), allow_pickle=False) as data:
         meta: dict[str, Any] = json.loads(str(data["meta"]))
         saved = meta.get("format")
         apical_format = saved in (APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT)
