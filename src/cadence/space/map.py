@@ -165,7 +165,7 @@ class Map:
                  stride: float = 0.5, margin: float = 0.02, seed: int = 0,
                  values: dict[str, int] | None = None,
                  trace: bool = False, physics: Any = None, backend: Any = "cpu",
-                 surprise: Any = None):
+                 surprise: Any = None, read: str = "settled", overlap: float = 0.0):
         from ..brain import Apical
         from ..brain import Brain as Graph
         from ..connectome import Connectome
@@ -177,6 +177,13 @@ class Map:
             raise ValueError("a map takes a plane with low below high and 3 cells or more an axis")
         if empty not in ("near", "clear", "keep"):
             raise ValueError("empty is 'near', 'clear' or 'keep'")
+        if read not in ("settled", "sheet"):
+            raise ValueError("read is 'settled' (where and what, as a question settled them) or "
+                             "'sheet' (every unit's activity at every cell, at a sense's length)")
+        overlap = float(overlap)
+        if not np.isfinite(overlap) or overlap < 0 or (overlap and read != "sheet"):
+            raise ValueError("overlap is the width in cells of the fields the sheet is read "
+                             "through a second time: a finite number, 0 or more, with read='sheet'")
         if codes is not None:
             table = np.asarray(codes, dtype=np.float64)
             if table.ndim != 2 or not np.isin(table, (0.0, 1.0)).all() or not (
@@ -195,6 +202,13 @@ class Map:
         self.settings = {"plane": list(self.plane), "cells": [nx, ny], "units": self.units,
                          "level": self.level, "empty": empty, "reach": self.reach,
                          "step": self.step, "stride": self.stride, "margin": self.margin}
+        # what a brain that holds the map reads of it (``observation``); a map read as it was
+        # before the choice keeps the record it had
+        self.read, self.overlap = read, overlap
+        if read != "settled":
+            self.settings["read"] = read
+        if overlap:
+            self.settings["overlap"] = overlap
         # each group of values: its units on the sheet, after the kinds' units
         self.values: dict[str, slice] = {}
         for name, many in (values or {}).items():
@@ -430,10 +444,57 @@ class Map:
         return {**dict(record.get("card") or {}), "library": record.get("library")}
 
     def observation(self) -> np.ndarray:
-        """What a brain that holds the map reads of it: the activity of ``where`` (one value a
-        cell) and of ``what`` (one a code unit) as the latest moment settled them, side by
-        side, ``(cells + width,)``."""
-        return self.reading.copy()
+        """What a brain that holds the map reads of it (``reads`` gives the parts and widths).
+
+        With ``read="settled"``: the activity of ``where`` (one value a cell) and of ``what``
+        (one a code unit) as the latest moment or question settled them, side by side,
+        ``(cells + width,)``.
+
+        With ``read="sheet"``: the sheet's carried activity, a picture of the plane for each
+        unit (``(width, cells x, cells y)`` raveled), so which kind is where is read for every
+        kind at once. A sense's gain is born with it: the picture is read at two over
+        ``level``, the length at which one thing at a cell's middle reads one, as a sense at
+        unit length. With ``overlap`` each picture is read a second time through overlapping
+        fields (a cell's activity spread over its neighbours by a bell of ``overlap`` cells),
+        at the gain that reads the same thing at length one through them."""
+        if self.read == "settled":
+            return self.reading.copy()
+        pictures = self._activity().T.reshape(self.width, *self.cells) * (2.0 / self.level)
+        parts = [pictures.ravel()]
+        if self.overlap:
+            along_x, along_y = (self._bell(n) for n in self.cells)
+            spread = np.einsum("ia,uab,jb->uij", along_x, pictures, along_y)
+            # one thing at a cell's middle, away from the edges, spreads to the bell's outer
+            # product, whose length is the bell's squares summed
+            parts.append(spread.ravel() / float(np.sum(self._bell(1, whole=True) ** 2)))
+        return np.concatenate(parts)
+
+    def reads(self) -> dict[str, int]:
+        """The parts of ``observation``, each with its width, in order: ``where`` and ``what``
+        with ``read="settled"``; ``sheet`` with ``read="sheet"``, and ``fields`` (the sheet
+        through overlapping fields) with ``overlap``. A brain that holds the map reads them
+        as the fields of its sense ``space``."""
+        if self.read == "settled":
+            return {"where": self.count, "what": self.width}
+        out = {"sheet": self.width * self.count}
+        if self.overlap:
+            out["fields"] = self.width * self.count
+        return out
+
+    def _bell(self, n: int, whole: bool = False) -> np.ndarray:
+        """The overlapping fields along an axis of ``n`` cells, ``(n, n)``: column b spreads
+        cell b over its neighbours by a bell of ``overlap`` cells (to three of them), summing to
+        one where no edge cuts it. ``whole``: the bell itself, uncut, ``(2 reach + 1,)``."""
+        reach = int(np.ceil(3 * self.overlap))
+        whole_bell = np.exp(-0.5 * (np.arange(-reach, reach + 1) / self.overlap) ** 2)
+        whole_bell /= whole_bell.sum()
+        if whole:
+            return whole_bell
+        offset = np.arange(n)[:, None] - np.arange(n)[None, :]
+        out = np.zeros((n, n))
+        near = np.abs(offset) <= reach
+        out[near] = whole_bell[offset[near] + reach]
+        return out
 
     # -- places as weights on cells
 
