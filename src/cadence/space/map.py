@@ -454,9 +454,10 @@ class Map:
         unit (``(width, cells x, cells y)`` raveled), so which kind is where is read for every
         kind at once. A sense's gain is born with it: the picture is read at two over
         ``level``, the gain at which one thing at a cell's middle reads at length one (within
-        a ten-thousandth: the activity is the potential's tanh), as a sense at unit length. With ``overlap`` each picture is read a second time through overlapping
-        fields (a cell's activity spread over its neighbours by a bell of ``overlap`` cells),
-        at the gain that reads the same thing at length one through them."""
+        a ten-thousandth: the activity is the potential's tanh), as a sense at unit length.
+        With ``overlap`` each picture is read a second time through overlapping fields (a
+        cell's activity spread over its neighbours by a bell of ``overlap`` cells), at the gain
+        that reads the same thing at length one through them."""
         if self.read == "settled":
             return self.reading.copy()
         pictures = self._activity().T.reshape(self.width, *self.cells) * (2.0 / self.level)
