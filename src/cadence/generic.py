@@ -9462,6 +9462,12 @@ def _grown_checkpoint(
         if kept[partner[paired]].any():
             raise RuntimeError("grow could not lay this brain out again: a trained pair splits")
         silent[partner[paired]] = True
+    if "apical_synapses" in new:
+        # held returns from a new slot keep the template's centred efficacies: the slot's new
+        # neurons start alike (their reciprocal pair with the association starts at zero), and
+        # a centred return from neurons alike drives nothing until lessons part them
+        held_returns = np.asarray(new["apical_synapses"]) & ~np.asarray(new["plastic_synapses"])
+        silent &= ~(held_returns & ~known[np.asarray(new["pre"], dtype=np.int64)])
     data["efficacy"][silent] = 0.0
     if "apical_synapses" in old:
         flags = np.array(new["apical_synapses"])

@@ -86,6 +86,27 @@ def test_returns_save_and_load_with_the_brain(tmp_path):
     assert np.array_equal(np.asarray(loaded.act(x, greedy=True)), np.asarray(brain.act(x, greedy=True)))
 
 
+def test_a_grown_slot_returns_centred_and_the_grown_brain_answers_as_before():
+    brain = held()
+    rng = np.random.default_rng(5)
+    x = rng.random((4, 10))
+    brain.lesson(x, np.array([[0, 1], [2, 0], [1, 1], [0, 0]]))
+    grown = brain.grow(slots=(3, 2, 2))
+    c = grown.connectome
+    assert brain.returns is not None and grown.returns is not None
+    assert int(grown.returns.sum()) == int(brain.returns.sum()) + 2 * (12 + 8)
+    assert grown.brain.apical.synapses[grown.returns].all()
+    assert not grown.learner.plastic_synapses[grown.returns].any()
+    weight = grown.brain.efficacy * c.count
+    new = np.sort(np.asarray(c.populations["motor"]))[5:]
+    mine = np.flatnonzero(grown.returns & np.isin(c.pre, new))
+    assert np.linalg.norm(weight[mine]) > 0
+    for receiver in np.unique(c.post[mine]):
+        assert abs(weight[mine[c.post[mine] == receiver]].sum()) < 1e-12
+    old = np.asarray(brain.act(x, greedy=True))
+    assert np.array_equal(np.asarray(grown.act(x, greedy=True))[:, :2], old)
+
+
 def test_an_anatomy_of_its_own_names_its_returns_by_its_projections():
     base = Genome.composed(10, 5, modules=(12, 8), slots=(3, 2), seed=4)
     genome = Genome(base.regions, (*base.projections, Projection("motor", "module_0", reciprocal=False)),
