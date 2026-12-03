@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.105.0 - 2026-12-03
 
 ### Added
 
@@ -13,6 +13,13 @@
   every unit's picture of the plane at a gain the map is born with (one thing at a cell's middle at
   length 1), and with `overlap` a second time through overlapping fields. `read="settled"`
   (`where` and `what`) stays the default; maps saved before read as they did.
+
+### Files
+
+- A brain saved with held returns names the feature `returns`, and a brain whose map is read as
+  a sense names `map_read`. The 0.104 releases refuse such a file by that name. Every other
+  brain saves under the format and features it saved under in 0.104.4, and the files of earlier
+  releases load and continue as before.
 
 ## 0.104.4 - 2026-12-02
 
