@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.105.0 - 2026-12-03
+
+### Added
+
+- `Brain.compose(returns=1.0)` (with `apical=`): held returns from the motor slots (#394). A
+  one-way projection from the motor region to every module below the association, on the apical
+  compartment, centred per slot and held out of every lesson; a custom anatomy names its own with
+  `Projection("motor", name, reciprocal=False)`. Saved and loaded with the brain; a slot added
+  by `grow(slots=)` gets its own centred returns, and a graft keeps the returns where the donor
+  brings none. A brain composed without them is unchanged.
+- `Map(read="sheet", overlap=)`: the map read as a sense (#393). A brain that holds the map reads
+  every unit's picture of the plane at a gain the map is born with (one thing whose code lights one
+  unit, at a cell's middle and the founder `level`, at length 1), and with `overlap` a second time
+  through overlapping fields. `read="settled"`
+  (`where` and `what`) stays the default; maps saved before read as they did.
+
+### Files
+
+- A brain saved with held returns names the feature `returns`, and a brain whose map is read as
+  a sense names `map_read`. The 0.104 releases refuse such a file by that name. Every other
+  brain saves under the format and features it saved under in 0.104.4, and the files of earlier
+  releases load and continue as before.
+
 ## 0.104.4 - 2026-12-02
 
 ### Fixed

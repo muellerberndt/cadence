@@ -150,8 +150,9 @@ the choices can differ too.
 Each grafted pair of populations holds the same number of neurons, taken in order, and every
 synapse of the donor among the grafted neurons must be a synapse of this brain, wired alike: a
 one-way synapse of the donor may not land on half of a reciprocal pair here, whose halves share one
-efficacy. Wiring of this brain among the grafted neurons that the donor lacks starts at zero. The
-grafted neurons take the donor's biases and gains, and the synapses among them the donor's
+efficacy. Wiring of this brain among the grafted neurons that the donor lacks starts at zero.
+Held returns (`compose(returns=)`), which no lesson changes, keep this brain's weights wherever the
+donor brings none: a return set to zero would stay at zero. The grafted neurons take the donor's biases and gains, and the synapses among them the donor's
 contact counts, efficacies and plasticity masks: they drive their neurons as they did in the donor,
 and a synapse frozen in the donor stays frozen. Their signs, the construction their efficacies
 started from, stay this brain's, so `to_dict()["efficacy_changed"]` counts a grafted synapse whose

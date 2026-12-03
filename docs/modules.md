@@ -920,6 +920,27 @@ apple = coded.observation_code({"touch": touch})
 assert abs(float(empty[0] @ apple[0]) - 0.56) < 0.02     # at unit length the map moves the code
 ```
 
+**The map read as a sense.** `Map(read="sheet")` gives the brain every unit's picture of the
+plane in place of `where` and `what`: which kind is where, for every kind at once, at a gain the
+map is born with, the gain at which one thing whose code lights one unit (a kind of its own unit,
+no named value) reads at length 1 at a cell's middle, at the founder `level`; a thing whose code
+lights k units reads at about the root of k, and a larger `level` reads shorter. With
+`overlap=1.0` each picture is read a second time through overlapping fields (a cell's activity
+spread over its neighbours by a bell one cell wide), which helps where an answer lies between
+places a lesson lit. The brain then reads the sense `space` as the fields `sheet` and `fields`.
+No `code=` and no hand gain is needed: a brain of two cortices taught to face a thing out of
+view answers right 0.98 of the time from this read, as from a sheet scaled by hand, against 0.67
+from the settled read.
+
+```python
+sensed = Brain.compose(senses={"touch": 8}, actions=2, seed=0,
+                       trained=[Map((0.0, 2.0, 0.0, 2.0), (12, 12), units=4, read="sheet",
+                                    overlap=1.0)])
+assert sensed.senses["space"] == {"sheet": slice(8, 584), "fields": slice(584, 1160)}
+sensed.space.moment(seen=[(APPLE, [0.3, 0.6])], lit=ahead)
+assert abs(np.linalg.norm(sensed.space.observation()[:576]) - 1.0) < 0.001
+```
+
 What holding a map means:
 
 - **Held by the brain.** A map in `trained=`, by the name the library ships it under

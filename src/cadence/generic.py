@@ -153,12 +153,14 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # bound moments, ``compose(bound=records)``, 0.101) and ``cortex_reads`` (a cortex that reads the
 # observation itself beside or in place of its fixed code, ``compose(cortex_reads=...)``, 0.102.0),
 # ``recall_key_norm`` (unit-normalized recall keys), ``learning_credit`` (optional lesson
-# controls and reports, 0.104.0) and ``learning_surprise_slots`` (surprise lessons that leave
-# the slots already answered as shown open).
+# controls and reports, 0.104.0), ``learning_surprise_slots`` (surprise lessons that leave
+# the slots already answered as shown open), ``returns`` (held returns from the motor slots,
+# ``compose(returns=...)``, #394) and ``map_read`` (a held map read as a sense,
+# ``Map(read="sheet")``, #393).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
-     "recall_key_norm", "learning_credit", "learning_surprise_slots"}
+     "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -315,7 +317,30 @@ def _learning() -> LearnerConfig:
 _APICAL_STEP = 0.5
 
 
-def _apical(connectome: Connectome, fraction: float) -> Apical:
+def _regions(connectome: Connectome) -> np.ndarray:
+    """Each neuron's region by rank: the populations named without a slash, ordered by their
+    first neuron as ``develop`` lays a genome out; -1 for a neuron of no region."""
+    region = np.full(connectome.n, -1, dtype=np.int64)
+    named = [
+        (min(members), name) for name, members in connectome.populations.items()
+        if "/" not in name and len(members)
+    ]
+    for rank, (_, name) in enumerate(sorted(named)):
+        region[np.asarray(connectome.populations[name], dtype=np.int64)] = rank
+    return region
+
+
+def _paired(connectome: Connectome) -> np.ndarray:
+    """Whether each synapse's reverse synapse exists."""
+    n = connectome.n
+    pre, post = np.asarray(connectome.pre), np.asarray(connectome.post)
+    order = np.sort(pre * n + post)
+    reverse = post * n + pre
+    hit = np.minimum(np.searchsorted(order, reverse), max(len(order) - 1, 0))
+    return (order[hit] == reverse) if len(order) else np.zeros(0, dtype=bool)
+
+
+def _apical(connectome: Connectome, fraction: float, returns: np.ndarray | None = None) -> Apical:
     """The top-down half of every reciprocal pair between two regions, as an apical
     compartment of ``fraction``.
 
@@ -324,27 +349,96 @@ def _apical(connectome: Connectome, fraction: float) -> Apical:
     and its presynaptic region comes after its postsynaptic one: a module's input from the
     module above it, the association's from the motor region, any region's from an observer.
     The one-way projections (the sensory input, the working trace, the efference copy, the
-    history and the recall memory) and the synapses within a region stay basal. Each region
-    that receives apical synapses is one pool."""
-    n = connectome.n
-    region = np.full(n, -1, dtype=np.int64)
-    named = [
-        (min(members), name) for name, members in connectome.populations.items()
-        if "/" not in name and len(members)
-    ]
-    for rank, (_, name) in enumerate(sorted(named)):
-        region[np.asarray(connectome.populations[name], dtype=np.int64)] = rank
+    history and the recall memory) and the synapses within a region stay basal; the held
+    returns (``returns``, a flag a synapse) land apically. Each region that receives apical
+    synapses is one pool."""
+    region = _regions(connectome)
     pre, post = np.asarray(connectome.pre), np.asarray(connectome.post)
-    key = pre * n + post
-    reverse = post * n + pre
-    order = np.sort(key)
-    hit = np.minimum(np.searchsorted(order, reverse), max(len(order) - 1, 0))
-    paired = (order[hit] == reverse) if len(order) else np.zeros(0, dtype=bool)
-    synapses = paired & (region[pre] > region[post]) & (region[post] >= 0)
-    groups = np.full(n, -1, dtype=np.int64)
+    synapses = _paired(connectome) & (region[pre] > region[post]) & (region[post] >= 0)
+    if returns is not None:
+        synapses = synapses | returns
+    groups = np.full(connectome.n, -1, dtype=np.int64)
     for rank in np.unique(region[post[synapses]]):
         groups[region == rank] = rank
     return Apical(synapses, groups, fraction)
+
+
+def _returns(connectome: Connectome, returns: Any, fraction: float) -> np.ndarray | None:
+    """The held returns of a brain composed with ``returns`` (#394), a flag a synapse: every
+    synapse from a motor neuron onto a neuron of a region laid out before the motor region
+    whose reverse synapse does not exist. None for a brain without them. Refused without the
+    apical compartment they land on, and where the anatomy has no such synapse."""
+    scale = real("returns", returns, low=0)
+    if not scale:
+        return None
+    if not fraction:
+        raise ValueError(
+            "returns land on the apical compartment: compose with apical= (0.25, for one)"
+        )
+    region = _regions(connectome)
+    pre, post = np.asarray(connectome.pre), np.asarray(connectome.post)
+    motor = np.asarray(connectome.populations["motor"], dtype=np.int64)
+    found = (
+        np.isin(pre, motor) & ~_paired(connectome) & (region[post] >= 0)
+        & (region[post] < region[pre])
+    )
+    if not found.any():
+        raise ValueError(
+            "returns are one-way synapses from the motor region onto regions before it: "
+            "compose a chain of modules, or give the anatomy Projection('motor', name, "
+            "reciprocal=False) (or from a slot, 'motor/slot')"
+        )
+    return np.asarray(found, dtype=bool)
+
+
+def _saved_returns(value: Any, learner: Learner) -> np.ndarray | None:
+    """A saved brain's held returns: the motor's one-way synapses onto the regions before it,
+    which the checkpoint must hold apical and out of every lesson; None for a brain saved
+    without them."""
+    if value is None:
+        return None
+    brain = learner.brain
+    if value is not True or brain.apical is None:
+        raise ValueError("invalid saved returns: held returns are saved with their compartment")
+    found = _returns(brain.connectome, 1.0, brain.apical.fraction)
+    assert found is not None and learner.plastic_synapses is not None
+    if not brain.apical.synapses[found].all() or learner.plastic_synapses[found].any():
+        raise ValueError(
+            "the saved returns disagree with the saved synapses: held returns land apically "
+            "and no lesson teaches them"
+        )
+    return found
+
+
+def _centred_returns(
+    connectome: Connectome, returns: np.ndarray, motor: np.ndarray, slots: Any
+) -> np.ndarray:
+    """The brain's efficacies at birth (the connectome's signs) with the held returns centred:
+    onto each receiver, the contacts from one slot's motor neurons are moved to mean zero and
+    scaled back to the length they had, so a slot whose choices are equal drives nothing and
+    only a difference between its neurons reaches the receiver."""
+    efficacy = np.asarray(connectome.sign, dtype=float).copy()
+    weight = efficacy * np.asarray(connectome.count, dtype=float)
+    if isinstance(slots, (int, np.integer)) and not isinstance(slots, bool):
+        sizes = [len(motor) // int(slots)] * int(slots)
+    else:
+        sizes = [int(size) for size in slots]
+    pre, post = np.asarray(connectome.pre), np.asarray(connectome.post)
+    found = np.flatnonzero(returns)
+    for group in np.split(np.sort(motor), np.cumsum(sizes)[:-1]):
+        mine = found[np.isin(pre[found], group)]
+        for receiver in np.unique(post[mine]):
+            at = mine[post[mine] == receiver]
+            block = weight[at]
+            centred = block - block.mean()
+            size = np.linalg.norm(centred)
+            if len(at) > 1 and size > 0:
+                weight[at] = centred * (np.linalg.norm(block) / size)
+            else:
+                weight[at] = 0.0  # one contact, or equal ones, carry no difference
+    count = np.asarray(connectome.count, dtype=float)
+    efficacy[returns] = weight[returns] / np.where(count[returns] > 0, count[returns], 1.0)
+    return efficacy
 
 
 def _reward() -> ActorCriticConfig:
@@ -997,7 +1091,8 @@ _CONSTRUCTION = frozenset({
     *_EPISODIC_SETTINGS, "recall", *(f"recall_{name}" for name in Recall.CONSTRUCTION),
     *(f"recall_{name}" for name in Recall.CONSTRUCTION_OPTIONS), "code", "cortex_reads",
     "learned_code", *(f"learned_code_{name}" for name in LearnedCode.GENES),
-    "attention", "apical", "maturity", "tied", "trained", "surprise", "bound", "voice",
+    "attention", "apical", "returns", "maturity", "tied", "trained", "surprise", "bound",
+    "voice",
 })
 # surprise reads each neuron's residual in float64 on the host (``NeuralGraph.residual``)
 _SURPRISE_HOST = (
@@ -1201,7 +1296,7 @@ def _load_composition(value: Any, learner: Learner) -> dict[str, Any] | None:
                 "sensory_scale", "working_memory_scale", "seed"}
     if not isinstance(value, dict) or set(value) - {
         "history_scale", "recall_scale", "image", "code", "learned_code", "attention", "apical",
-        "learned_fields", "ports", "tied", "fields_motor", "cortex_reads",
+        "learned_fields", "ports", "tied", "fields_motor", "cortex_reads", "returns",
     } != expected:
         raise ValueError("invalid saved composition provenance")
     if "cortex_reads" in value and (
@@ -1220,6 +1315,10 @@ def _load_composition(value: Any, learner: Learner) -> dict[str, Any] | None:
         raise ValueError("a composed apical compartment is saved with its graph, and only then")
     if "attention" in value and value["attention"] is not True:
         raise ValueError("invalid saved composition attention")
+    if "returns" in value and (
+        compartment is None or not real("saved returns", value["returns"], low=0)
+    ):
+        raise ValueError("invalid saved composition returns")
     for name in ("inputs", "actions", "seed"):
         number = value[name]
         if isinstance(number, bool) or not isinstance(number, int) or number < (name != "seed"):
@@ -2129,6 +2228,10 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     held = saved.get("space")
     if isinstance(held, dict) and (held.get("values") or held.get("surprise")):
         out.append("map")
+    if isinstance(held, dict) and held.get("read", "settled") != "settled":
+        out.append("map_read")
+    if saved.get("returns") is True:
+        out.append("returns")
     if "surprise" in saved:
         out.append("surprise")
     if "bound" in saved:
@@ -2701,6 +2804,14 @@ def _layout(
         projections.append(
             Projection("sensory", "motor", scale=fields_motor, reciprocal=False)
         )
+    returned = real("returns", options.get("returns", 0.0), low=0)
+    if returned:
+        # Appended last: the brain with held returns (#394) is the brain without them plus one
+        # one-way projection from the motor region to each module below the association, which
+        # the brain marks apical, centres per slot and holds (``_returns``)
+        projections.extend(
+            Projection("motor", name, scale=returned, reciprocal=False) for name in names[:-1]
+        )
     genome = Genome(tuple(regions), tuple(projections), label="composed-brain")
     return genome, {
         "fields_motor": fields_motor,
@@ -2847,6 +2958,7 @@ class Brain:
         cortex_reads: str | None = None,
         learned_code: int | None = None,
         apical: float = 0.0,
+        returns: float = 0.0,
         dense_limit: int | None = None,
         learned_fields: int | None = None,
         image: Sequence[int] | None = None,
@@ -3064,7 +3176,10 @@ class Brain:
         # the apical compartment (opt-in): the top-down half of every reciprocal pair between
         # regions, normalized to the bottom-up input of the region it lands on
         fraction = real("apical", apical, low=0)
-        compartment = _apical(connectome, fraction) if fraction else None
+        # held returns (opt-in, #394): the motor's one-way synapses onto the regions before it,
+        # on the apical compartment, centred per slot and never taught
+        returned = _returns(connectome, returns, fraction)
+        compartment = _apical(connectome, fraction, returned) if fraction else None
         if compartment is not None and not compartment.synapses.any():
             raise ValueError("apical needs reciprocal pairs between regions; this anatomy has none")
         layout = make_layout(connectome)
@@ -3077,7 +3192,10 @@ class Brain:
             dense_limit=_composed_limit(layout, connectome.synapses, dense_limit, recall),
             layout=layout,
             apical=compartment,
+            efficacy=None if returned is None else _centred_returns(
+                connectome, returned, self.motor_index, slots),
         )
+        self.returns = returned  # the held returns' synapses, or None
         self._composition: dict[str, Any] | None = None  # construction provenance, not parameters
         # a composed brain's backend, when the rule chose it (``placement``); ``_unplaced``: it
         # takes it at its first moment, when its rows are known
@@ -3135,6 +3253,10 @@ class Brain:
                 plastic_synapses[synapses] = False
             plastic_neurons = np.ones(connectome.n, dtype=bool)
             plastic_neurons[self.code_index] = False
+        if returned is not None:  # the held returns: no lesson changes them
+            if plastic_synapses is None:
+                plastic_synapses = np.ones(connectome.synapses, dtype=bool)
+            plastic_synapses[returned] = False
         # tied projections (opt-in): equal blocks of a projection's ends share one set of
         # synapses, which the learner steps as one group, by the mean of its members' steps
         self.tied = _tied_map(tied)
@@ -4137,6 +4259,8 @@ class Brain:
             result._composition["attention"] = True
         if result.brain.apical is not None:
             result._composition["apical"] = result.brain.apical.fraction
+        if result.returns is not None:
+            result._composition["returns"] = real("returns", options["returns"], low=0)
         return result
 
     def retune(self, **genes: Any) -> Brain:
@@ -4411,10 +4535,12 @@ class Brain:
         them learning. A joint, a synapse of this brain between a grafted neuron and the rest,
         starts at zero with its reciprocal partner (``joints="zero"``), or keeps this brain's
         weight (``joints="kept"``); wiring of this brain among the grafted neurons that the donor
-        lacks starts at zero. With joints at zero the graft settles at first on what it reads from
-        its own regions, and learning gives the joints weight. Everything else is this brain's:
-        its other weights, its memories and their records, its settings, actor and arousal, so a
-        whole donor grafted into a larger anatomy chooses as the donor does where those agree.
+        lacks starts at zero. Held returns (``returns=``), which no lesson changes, keep this
+        brain's weights wherever the donor brings none. With joints at zero the graft settles at
+        first on what it reads from its own regions, and learning gives the joints weight.
+        Everything else is this brain's: its other weights, its memories and their records, its
+        settings, actor and arousal, so a whole donor grafted into a larger anatomy chooses as the
+        donor does where those agree.
         Every synapse steps at this brain's rates, the grafted ones too; the donor's stay with the
         donor. The streams start afresh, as after ``reset()``.
 
@@ -4506,6 +4632,8 @@ class Brain:
         )
         if self.brain.apical is not None:  # described where it differs from its founder, 0
             genes["apical"] = self.brain.apical.fraction
+        if self.returns is not None:  # their scale is the composition's (or the anatomy's)
+            genes["returns"] = (self._composition or {}).get("returns", True)
         genes.update(
             {f"actor_{name}": value for name, value in actor.items()
              if moved("actor", name, value)}
@@ -4801,9 +4929,9 @@ class Brain:
                   acted=acted)
 
     def _map_read(self, width: int) -> np.ndarray:
-        """What the brain reads of its map this moment (``brain.space.observation()``: ``where``
-        and ``what``), ``width`` values; refused by name where ``brain.space`` holds no map of
-        that read."""
+        """What the brain reads of its map this moment (``brain.space.observation()``, the parts
+        ``Map.reads`` names), ``width`` values; refused by name where ``brain.space`` holds no
+        map of that read."""
         space = self.space
         read = None if space is None else np.asarray(space.observation(), dtype=float).ravel()
         if read is None or len(read) != width:
@@ -8083,6 +8211,10 @@ class Brain:
                 getattr(held_map, "values", None) or getattr(held_map, "surprise", None)
                 is not None):
             features.append("map")
+        if held_map is not None and getattr(held_map, "read", "settled") != "settled":
+            features.append("map_read")
+        if self.returns is not None:
+            features.append("returns")
         if self.surprise is not None:
             features.append("surprise")
         if self.bound is not None:
@@ -8137,6 +8269,8 @@ class Brain:
             metadata["composition"] = plain(self._composition)
         if self.tied:  # the tied projections; the learner's checkpoint holds their groups
             metadata["tied"] = _tied_rows(self.tied)
+        if self.returns is not None:  # the held returns; the checkpoint holds their roles
+            metadata["returns"] = True
         if self.attention:
             metadata["attention"] = True
         if agent.maturity is not None:
@@ -8642,6 +8776,7 @@ class Brain:
                     "projection's copies form the learner's tie groups and hold one efficacy"
                 )
             result.learner = learner
+            result.returns = _saved_returns(meta.get("returns"), learner)
             result._composition = composition
             result.attention = attention
             agent = result.basal_ganglia
@@ -9010,6 +9145,7 @@ def _grow(brain: Brain, settings: Mapping[str, Any]) -> Brain:
         # afresh
         _saved_afresh(brain, root / "trained.npz")
         template.save(root / "template.npz", compressed=False)
+        returns = template.returns
         del template
         with (
             np.load(root / "trained.npz", allow_pickle=False) as old,
@@ -9019,6 +9155,7 @@ def _grow(brain: Brain, settings: Mapping[str, Any]) -> Brain:
                 {name: old[name] for name in old.files},
                 {name: new[name] for name in new.files},
                 (actions, grown),
+                returns,
             )
         _write(data, root / "grown.npz", compressed=False)
         result = type(brain).load(
@@ -9293,10 +9430,14 @@ def _visual_genes(connectome: Connectome, image: Sequence[int]) -> tuple[int, in
 
 
 def _grown_checkpoint(
-    old: Mapping[str, np.ndarray], new: Mapping[str, np.ndarray], actions: tuple[int, int]
+    old: Mapping[str, np.ndarray],
+    new: Mapping[str, np.ndarray],
+    actions: tuple[int, int],
+    returns: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
     """The checkpoint of the grown brain: the template's layout ``new`` carrying the trained
-    brain ``old`` (both saved by ``Brain.save``) on every neuron and synapse it has."""
+    brain ``old`` (both saved by ``Brain.save``) on every neuron and synapse it has; ``returns``
+    marks the template's held returns."""
     import json
 
     from .receipts import canonical_json
@@ -9339,6 +9480,11 @@ def _grown_checkpoint(
         if kept[partner[paired]].any():
             raise RuntimeError("grow could not lay this brain out again: a trained pair splits")
         silent[partner[paired]] = True
+    if returns is not None:
+        # held returns from a new slot keep the template's centred efficacies: the slot's new
+        # neurons start alike (their reciprocal pair with the association starts at zero), and
+        # a centred return from neurons alike drives nothing until lessons part them
+        silent &= ~(returns & ~known[np.asarray(new["pre"], dtype=np.int64)])
     data["efficacy"][silent] = 0.0
     if "apical_synapses" in old:
         flags = np.array(new["apical_synapses"])
@@ -9555,15 +9701,17 @@ def _compose_named(
             "a map's read joins the senses of a vector brain in this version: inputs is a "
             "count (or senses=), not an image shape"
         )
-    # the map's read: ``where``, one value a cell, and ``what``, one a unit of its sheet (the
-    # kinds' units and, with ``values``, the value units after them)
-    sheet = 0 if held is None else int(getattr(held, "width", held.units))
-    tail = 0 if held is None else int(held.count) + sheet
+    # the map's read (``Map.reads``): ``where``, one value a cell, and ``what``, one a unit of
+    # its sheet (the kinds' units and, with ``values``, the value units after them); or with
+    # ``Map(read="sheet")`` every unit's picture of the plane, and with ``overlap`` the
+    # pictures through overlapping fields
+    read: dict[str, int] = (
+        {} if held is None else {name: int(width) for name, width in held.reads().items()}
+    )
+    tail = int(sum(read.values()))
     named: dict[str, Any] = {} if declared is None else _sense_columns(declared, 0)[0]
     if held is not None:
-        named.update(_sense_columns(
-            {_SPACE: {"where": int(held.count), "what": sheet}}, own
-        )[0])
+        named.update(_sense_columns({_SPACE: read}, own)[0])
     for module in hosted:  # refused before anything is composed
         if getattr(module, "name", None) in named:
             raise ValueError(f"a sense and the module {module.name!r} share one name")
@@ -9767,6 +9915,7 @@ def _graft(
                 joints,
                 freeze,
                 np.asarray(untouchable, dtype=np.int64),
+                held=host.returns,
             )
         _write(data, root / "grafted.npz", compressed=False)
         return type(host).load(
@@ -9830,10 +9979,12 @@ def _grafted_checkpoint(
     joints: str,
     freeze: bool,
     untouchable: np.ndarray,
+    held: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
     """The checkpoint of the grafted brain: ``host`` carrying the donor's neurons ``source`` on
     its neurons ``target`` and the donor's synapses among them (both saved by ``Brain.save``);
-    no joint may land on the neurons ``untouchable``."""
+    no joint may land on the neurons ``untouchable``. ``held`` marks this brain's held returns,
+    which keep their weights where the donor has none."""
     import json
 
     meta_host, meta_donor = json.loads(str(host["meta"])), json.loads(str(donor["meta"]))
@@ -9916,6 +10067,10 @@ def _grafted_checkpoint(
     # wiring of this brain among the grafted neurons that the donor lacks is not the donor's:
     # it starts at zero; a joint starts at zero, or keeps this brain's weight
     silent = (grafted[host_pre] & grafted[host_post] & ~copied) | (joint & (joints == "zero"))
+    if held is not None:
+        # a held return learns nothing: one set to zero here would stay zero, so this brain's
+        # returns keep their centred weights where the donor brings none
+        silent &= ~(np.asarray(held, dtype=bool) & ~copied)
     for name in ("efficacy", "velocity", "second_moment"):
         data[name][silent] = 0.0
     if freeze:

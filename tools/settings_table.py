@@ -158,7 +158,7 @@ NOTES: dict[str, str] = {
 FAMILIES: tuple[tuple[str, str, str], ...] = (
     ("inputs actions senses seed", "start here", "start.md#1-a-brain-has-senses-and-actions"),
     ("slots lateral", "motor competition", "#operating-point-and-motor-competition"),
-    ("modules observers apical tied scales connectome", "the brain's layout", "#brain"),
+    ("modules observers apical returns tied scales connectome", "the brain's layout", "#brain"),
     ("features field learned_fields ports fields_motor", "image inputs", "senses.md#image-inputs"),
     ("code cortex_reads learned_code learned_code_fields attention", "codes",
      "senses.md#the-observation-code"),

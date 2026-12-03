@@ -50,11 +50,12 @@ jobs:
         run: |
           python examples/continuing_brain.py
   previous-release:
-    # Check the previous release and the boundary where 0.104.1 introduced new file features.
+    # Check the previous release, the boundary where 0.104.1 introduced new file features, and the
+    # refusal by feature name of the two 0.105.0 introduced (held returns, the map read as a sense).
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        release: ["0.104.3", "0.104.2", "0.104.1", "0.104.0"]
+        release: ["0.104.4", "0.104.3", "0.104.2", "0.104.1", "0.104.0"]
     env:
       PREVIOUS_RELEASE: ${{ matrix.release }}
       CADENCE_FUSED: "0"
@@ -76,7 +77,7 @@ jobs:
           previous/bin/python -m pip install "cadence-net==${PREVIOUS_RELEASE}"
           previous/bin/python tests/compat/previous_release.py load saved
       - name: Continue the previous release's files with the current wheel
-        if: matrix.release == '0.104.3' || matrix.release == '0.104.2'
+        if: matrix.release == '0.104.4' || matrix.release == '0.104.3' || matrix.release == '0.104.2'
         run: |
           previous/bin/python tests/compat/previous_release.py save previous-saved
           PREVIOUS_RELEASE= current/bin/python tests/compat/previous_release.py load previous-saved
