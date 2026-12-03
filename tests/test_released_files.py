@@ -29,14 +29,14 @@ assert _spec is not None and _spec.loader is not None
 panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(panel)
 
-# What the newest release in this checked-in fixture panel (0.104.0) reads.
-PREVIOUS = "0.104.0"
+# What the newest release in this checked-in fixture panel (0.104.4) reads.
+PREVIOUS = "0.104.4"
 PREVIOUS_FORMATS = frozenset(
     {"cadence-brain/1", "cadence-brain/2", "cadence-brain/3", "cadence-brain/4", "cadence-brain/5"}
 )
 PREVIOUS_FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
-     "recall_key_norm", "learning_credit"}
+     "recall_key_norm", "learning_credit", "learning_surprise_slots"}
 )
 
 FILES = [
@@ -53,13 +53,15 @@ def _load(path: Path) -> cd.Brain:
 
 
 def test_the_fixtures_cover_every_released_version_from_0_99_0():
-    # 0.103.2 has no fixture: its file formats and features are those of 0.103.1
+    # 0.103.2 has no fixture: its file formats and features are those of 0.103.1; 0.104.1 to
+    # 0.104.3 have none: the panel saves in them as in 0.104.0 and 0.104.4
     assert set(RELEASED) == {
-        "0.99.0", "0.99.1", "0.100.0", "0.101.0", "0.102.0", "0.103.0", "0.103.1", PREVIOUS
+        "0.99.0", "0.99.1", "0.100.0", "0.101.0", "0.102.0", "0.103.0", "0.103.1", "0.104.0",
+        PREVIOUS
     }
     assert set(RELEASED[PREVIOUS]["brains"]) == set(panel.PANEL)
     size = sum(path.stat().st_size for path in HERE.rglob("*") if path.is_file())
-    assert size < 8_000_000
+    assert size < 10_000_000
 
 
 @pytest.mark.parametrize("version,name", FILES)
@@ -146,6 +148,24 @@ def test_a_brain_whose_cortex_reads_the_senses_names_its_feature(tmp_path):
         brain.act(np.full((1, 40), 0.5), greedy=True)
         saved = panel.record(brain.save(tmp_path / f"{reads}.npz"))
         assert saved == {"format": "cadence-brain/5", "features": ["cortex_reads"]}
+
+
+def test_held_returns_and_a_map_read_as_a_sense_name_their_features(tmp_path):
+    """The features a 0.104 release refuses by name; 0.105.0 holds them. A held map read as it
+    was settled names none."""
+    from cadence.space.map import Map
+
+    held = cd.Brain.compose(10, 5, modules=(12, 8, 6), slots=(3, 2), apical=0.25, teaching="deep",
+                            returns=1.0, recall=False, backend="cpu", seed=3)
+    saved = panel.record(held.save(tmp_path / "returns.npz"))
+    assert saved == {"format": "cadence-brain/5", "features": ["returns"]}
+    for read, features in (("sheet", ["map_read"]), ("settled", [])):
+        held_map = Map((0.0, 2.0, 0.0, 2.0), (12, 10), units=2, read=read)
+        brain = cd.Brain.compose(senses={"touch": 3}, actions=2, trained=[held_map],
+                                 recall=False, backend="cpu", seed=0)
+        saved = panel.record(brain.save(tmp_path / f"{read}.npz"))
+        assert saved["features"] == features
+        assert _load(tmp_path / f"{read}.npz").space.read == read
 
 
 def test_the_previous_release_job_saves_brains_that_continue_as_recorded(tmp_path):

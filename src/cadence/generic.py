@@ -153,12 +153,14 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # bound moments, ``compose(bound=records)``, 0.101) and ``cortex_reads`` (a cortex that reads the
 # observation itself beside or in place of its fixed code, ``compose(cortex_reads=...)``, 0.102.0),
 # ``recall_key_norm`` (unit-normalized recall keys), ``learning_credit`` (optional lesson
-# controls and reports, 0.104.0) and ``learning_surprise_slots`` (surprise lessons that leave
-# the slots already answered as shown open).
+# controls and reports, 0.104.0), ``learning_surprise_slots`` (surprise lessons that leave
+# the slots already answered as shown open), ``returns`` (held returns from the motor slots,
+# ``compose(returns=...)``, #394) and ``map_read`` (a held map read as a sense,
+# ``Map(read="sheet")``, #393).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
-     "recall_key_norm", "learning_credit", "learning_surprise_slots"}
+     "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -2226,6 +2228,10 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     held = saved.get("space")
     if isinstance(held, dict) and (held.get("values") or held.get("surprise")):
         out.append("map")
+    if isinstance(held, dict) and held.get("read", "settled") != "settled":
+        out.append("map_read")
+    if saved.get("returns") is True:
+        out.append("returns")
     if "surprise" in saved:
         out.append("surprise")
     if "bound" in saved:
@@ -8203,6 +8209,10 @@ class Brain:
                 getattr(held_map, "values", None) or getattr(held_map, "surprise", None)
                 is not None):
             features.append("map")
+        if held_map is not None and getattr(held_map, "read", "settled") != "settled":
+            features.append("map_read")
+        if self.returns is not None:
+            features.append("returns")
         if self.surprise is not None:
             features.append("surprise")
         if self.bound is not None:

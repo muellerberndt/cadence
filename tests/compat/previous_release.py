@@ -6,11 +6,13 @@
 ``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``)
 after its life, with each brain's continuation after a load in this version. ``load`` reads
 them under the previous release: each brain of the panel loads and continues with the same
-actions and weights to the bit. CI also reads the 0.104.3 and 0.104.2 panels with the current
-wheel. 0.104.1 to 0.104.3 read the two features introduced in 0.104.1. 0.104.0 refuses a
+actions and weights to the bit. CI also reads the 0.104.4, 0.104.3 and 0.104.2 panels with the current
+wheel. 0.104.1 to 0.104.4 read the two features introduced in 0.104.1. 0.104.0 refuses a
 brain that teaches surprise by slot by feature name, its learner by checkpoint format, and a
-brain with a sensory projection beside a learned code by its connectome. CI uses the NumPy
-loop (``CADENCE_FUSED=0``).
+brain with a sensory projection beside a learned code by its connectome. Every 0.104 release
+refuses a brain with held returns (``returns``) and a brain that reads its map as a sense
+(``map_read``), both introduced in 0.105.0, by feature name. CI uses the NumPy loop
+(``CADENCE_FUSED=0``).
 """
 
 from __future__ import annotations
@@ -56,6 +58,16 @@ def save(directory: Path) -> None:
                                learning_surprise_slots=True, backend="cpu", seed=1)
     by_slot.save(directory / "learning_surprise_slots.npz")
     by_slot.learner.save(directory / "slots_learner.npz")
+    if panel.version(cd.__version__) >= (0, 105, 0):
+        from cadence.space.map import Map
+
+        held = cd.Brain.compose(10, 5, modules=(12, 8, 6), slots=(3, 2), apical=0.25,
+                                teaching="deep", returns=1.0, recall=False, backend="cpu", seed=3)
+        held.save(directory / "returns.npz")
+        sheet = Map((0.0, 2.0, 0.0, 2.0), (12, 10), units=2, read="sheet", overlap=1.0)
+        sense = cd.Brain.compose(senses={"touch": 3}, actions=2, trained=[sheet], recall=False,
+                                 backend="cpu", seed=0)
+        sense.save(directory / "map_read.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -85,6 +97,12 @@ def load(directory: Path) -> None:
         cd.Brain.load(directory / "sensory_projection.npz")
     else:
         failures.extend(older_refusals(directory))
+    if (directory / "returns.npz").exists():
+        if panel.version(cd.__version__) >= (0, 105, 0):
+            assert cd.Brain.load(directory / "returns.npz").returns is not None
+            assert cd.Brain.load(directory / "map_read.npz").space.read == "sheet"
+        else:
+            failures.extend(newer_refusals(directory))
     if failures:
         raise SystemExit("\n".join(failures))
     print(
@@ -116,6 +134,19 @@ def older_refusals(directory: Path) -> list[str]:
             failures.append(f"slots learner: not refused by format: {error}")
     else:
         failures.append("slots learner: previous release silently dropped surprise_slots")
+    return failures
+
+
+def newer_refusals(directory: Path) -> list[str]:
+    failures: list[str] = []
+    for name in ("returns", "map_read"):
+        try:
+            cd.Brain.load(directory / f"{name}.npz")
+        except ValueError as error:
+            if f"feature {name!r}" not in str(error):
+                failures.append(f"{name}: not refused by feature name: {error}")
+        else:
+            failures.append(f"{name}: previous release silently loaded the feature")
     return failures
 
 
