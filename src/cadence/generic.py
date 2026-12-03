@@ -4535,10 +4535,12 @@ class Brain:
         them learning. A joint, a synapse of this brain between a grafted neuron and the rest,
         starts at zero with its reciprocal partner (``joints="zero"``), or keeps this brain's
         weight (``joints="kept"``); wiring of this brain among the grafted neurons that the donor
-        lacks starts at zero. With joints at zero the graft settles at first on what it reads from
-        its own regions, and learning gives the joints weight. Everything else is this brain's:
-        its other weights, its memories and their records, its settings, actor and arousal, so a
-        whole donor grafted into a larger anatomy chooses as the donor does where those agree.
+        lacks starts at zero. Held returns (``returns=``), which no lesson changes, keep this
+        brain's weights wherever the donor brings none. With joints at zero the graft settles at
+        first on what it reads from its own regions, and learning gives the joints weight.
+        Everything else is this brain's: its other weights, its memories and their records, its
+        settings, actor and arousal, so a whole donor grafted into a larger anatomy chooses as the
+        donor does where those agree.
         Every synapse steps at this brain's rates, the grafted ones too; the donor's stay with the
         donor. The streams start afresh, as after ``reset()``.
 
@@ -9913,6 +9915,7 @@ def _graft(
                 joints,
                 freeze,
                 np.asarray(untouchable, dtype=np.int64),
+                held=host.returns,
             )
         _write(data, root / "grafted.npz", compressed=False)
         return type(host).load(
@@ -9976,10 +9979,12 @@ def _grafted_checkpoint(
     joints: str,
     freeze: bool,
     untouchable: np.ndarray,
+    held: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
     """The checkpoint of the grafted brain: ``host`` carrying the donor's neurons ``source`` on
     its neurons ``target`` and the donor's synapses among them (both saved by ``Brain.save``);
-    no joint may land on the neurons ``untouchable``."""
+    no joint may land on the neurons ``untouchable``. ``held`` marks this brain's held returns,
+    which keep their weights where the donor has none."""
     import json
 
     meta_host, meta_donor = json.loads(str(host["meta"])), json.loads(str(donor["meta"]))
@@ -10062,6 +10067,10 @@ def _grafted_checkpoint(
     # wiring of this brain among the grafted neurons that the donor lacks is not the donor's:
     # it starts at zero; a joint starts at zero, or keeps this brain's weight
     silent = (grafted[host_pre] & grafted[host_post] & ~copied) | (joint & (joints == "zero"))
+    if held is not None:
+        # a held return learns nothing: one set to zero here would stay zero, so this brain's
+        # returns keep their centred weights where the donor brings none
+        silent &= ~(np.asarray(held, dtype=bool) & ~copied)
     for name in ("efficacy", "velocity", "second_moment"):
         data[name][silent] = 0.0
     if freeze:

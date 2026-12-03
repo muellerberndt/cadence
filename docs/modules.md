@@ -922,7 +922,9 @@ assert abs(float(empty[0] @ apple[0]) - 0.56) < 0.02     # at unit length the ma
 
 **The map read as a sense.** `Map(read="sheet")` gives the brain every unit's picture of the
 plane in place of `where` and `what`: which kind is where, for every kind at once, at a gain the
-map is born with, the gain at which one thing at a cell's middle reads at length 1. With
+map is born with, the gain at which one thing whose code lights one unit (a kind of its own unit,
+no named value) reads at length 1 at a cell's middle, at the founder `level`; a thing whose code
+lights k units reads at about the root of k, and a larger `level` reads shorter. With
 `overlap=1.0` each picture is read a second time through overlapping fields (a cell's activity
 spread over its neighbours by a bell one cell wide), which helps where an answer lies between
 places a lesson lit. The brain then reads the sense `space` as the fields `sheet` and `fields`.

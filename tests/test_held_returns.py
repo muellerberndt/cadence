@@ -126,3 +126,24 @@ def test_returns_are_refused_without_their_compartment_or_a_cortex_below():
         held(modules=(6,))
     with pytest.raises(ValueError):
         held(returns=-1.0)
+
+
+@pytest.mark.parametrize("joints", ["zero", "kept"])
+@pytest.mark.parametrize("regions", [["module_0", "module_1", "motor"], ["module_0", "module_1"]])
+def test_a_graft_from_a_donor_without_returns_keeps_the_held_returns(joints, regions, tmp_path):
+    # a held return learns nothing: zeroed by the graft it would stay dead
+    rng = np.random.default_rng(0)
+    x = rng.random((6, 10))
+    labels = np.stack([rng.integers(0, 3, 6), rng.integers(0, 2, 6)], axis=1)
+    donor = Brain.compose(10, 5, **DEEP)
+    donor.lesson(x, labels)
+    host = held(seed=4)
+    grafted = host.graft(donor, regions, joints=joints)
+    assert np.array_equal(grafted.returns, host.returns)
+    returns = grafted.returns
+    assert np.array_equal(grafted.brain.efficacy[returns], host.brain.efficacy[returns])
+    assert np.abs(grafted.brain.efficacy[returns]).min() > 0
+    assert not grafted.learner.plastic_synapses[returns].any()
+    loaded = Brain.load(grafted.save(tmp_path / "grafted"))
+    assert np.array_equal(loaded.brain.efficacy, grafted.brain.efficacy)
+

@@ -8,10 +8,12 @@
   one-way projection from the motor region to every module below the association, on the apical
   compartment, centred per slot and held out of every lesson; a custom anatomy names its own with
   `Projection("motor", name, reciprocal=False)`. Saved and loaded with the brain; a slot added
-  by `grow(slots=)` gets its own centred returns. A brain composed without them is unchanged.
+  by `grow(slots=)` gets its own centred returns, and a graft keeps the returns where the donor
+  brings none. A brain composed without them is unchanged.
 - `Map(read="sheet", overlap=)`: the map read as a sense (#393). A brain that holds the map reads
-  every unit's picture of the plane at a gain the map is born with (one thing at a cell's middle at
-  length 1), and with `overlap` a second time through overlapping fields. `read="settled"`
+  every unit's picture of the plane at a gain the map is born with (one thing whose code lights one
+  unit, at a cell's middle and the founder `level`, at length 1), and with `overlap` a second time
+  through overlapping fields. `read="settled"`
   (`where` and `what`) stays the default; maps saved before read as they did.
 
 ### Files
