@@ -357,13 +357,15 @@ later option adds a feature's name and no format name.
 A brain with a [held message](memory.md#held-message) (`message`), [learned
 fields](senses.md#learned-receptive-fields) (`learned_fields`, `ports`), an actor's hold
 ([`actor_hold`](reward.md#a-reward-many-moments-after-the-decision)) or the policy's entropy in the
-actor's step ([`actor_entropy`](reward.md#exploration-over-long-reward-lives-opt-in)) saves under
+actor's step ([`actor_entropy`](reward.md#exploration-over-long-reward-lives-opt-in)) or
+consolidation ([`actor_consolidation`](reward.md#consolidation-opt-in)) saves under
 the name its maturity, fade and records give it, with the part's own members: the message under
-`memories/message`, the fields under `learned_fields`, the hold and the entropy in the actor's
-config, and with the entropy a pending act's surprise (`pending/surprise`, `pending/entropy`).
+`memories/message`, the fields under `learned_fields`, the hold, the entropy and the
+consolidation in the actor's config, and with the entropy a pending act's surprise (`pending/surprise`, `pending/entropy`).
 0.96.1 and earlier refuse each such file by the part they do not read: `invalid saved memories` for
 a message, `invalid saved composition provenance` for learned fields and `invalid saved actor
-config` for a hold or an entropy. A brain that names none of them saves a file 0.96.1 loads.
+config` for a hold or an entropy, and 0.105.0 and earlier refuse a consolidation the same way. A
+brain that names none of them saves a file 0.96.1 loads.
 
 A brain with senses by name ([`senses=`](senses.md#senses-by-name), a map in `trained=`) saves
 them as `senses` in the metadata, under the name its other parts give the file: `named`, each
@@ -457,7 +459,7 @@ heard history and its gains per block, the carried gains and arousal (`arousal=T
 teaching point, with one or several regions, observers and motor slots. It refuses, naming the part:
 `memory_choice`, a store with a separator, a learned or fixed code, an apical compartment, rehearsal, qualified
 teaching, the efference copy, a held message (`message`), long-term records (`longterm`), tied projections
-(`tied`), `actor_entropy`, `surprise`, a recall memory with several heads, a window, the command, the read of
+(`tied`), `actor_entropy`, `actor_consolidation`, `surprise`, a recall memory with several heads, a window, the command, the read of
 when, tokens, the cortex at unit norm or a slot's strength, image inputs, and MPS, which has no float64 for the settles' checks.
 
 On a torch device a moment any life refuses is refused for every life. On the CPU the lives take a
@@ -1182,10 +1184,11 @@ critic on the `critic` neurons, eligibility traces and a dopamine signal. Fields
 and the decision contract are in [learning from reward](reward.md#settings). `dopamine_cap`
 and `eligibility_steps` are constants of a composed brain (1.0 and 12; `actor_dopamine_cap` and
 `actor_eligibility_steps` are refused by name); an `ActorCriticConfig`
-given as `reward=` is the expert route and keeps them as given. `hold` and `entropy` are a composed
-brain's opt-ins `actor_hold` ([a reward many moments after the
-decision](reward.md#a-reward-many-moments-after-the-decision)) and `actor_entropy`
-([exploration](reward.md#exploration-over-long-reward-lives-opt-in)).
+given as `reward=` is the expert route and keeps them as given. `hold`, `entropy` and
+`consolidation` are a composed brain's opt-ins `actor_hold` ([a reward many moments after the
+decision](reward.md#a-reward-many-moments-after-the-decision)), `actor_entropy`
+([exploration](reward.md#exploration-over-long-reward-lives-opt-in)) and `actor_consolidation`
+([consolidation](reward.md#consolidation-opt-in)).
 
 | Member | Behaviour |
 | --- | --- |

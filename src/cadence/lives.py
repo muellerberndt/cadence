@@ -1833,6 +1833,8 @@ def _supported(brain: Any, backend: str = "cpu") -> None:
         raise refuse("no salience")
     if agent.config.entropy:
         raise refuse("no actor entropy (actor_entropy=0)")
+    if agent.config.consolidation:
+        raise refuse("no actor consolidation (actor_consolidation=0)")
     if getattr(brain, "surprise", None) is not None:
         raise refuse("no surprise (a lone brain reads it: Brain.compose(surprise=True))")
     if getattr(brain, "_senses", None) is not None or getattr(brain, "space", None) is not None:

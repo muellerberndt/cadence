@@ -88,6 +88,7 @@ the composed founders are `gamma=0.9, lam=0.8, eta=1.0, eta_bias=0.05, eta_criti
 | `eligibility_steps` | `None` | Steps of each reward-nudged phase; `None` uses the learner's `nudged_steps` |
 | `hold` | `None` | The actor's eligibility decay per moment apart from the critic's; `None` uses `gamma * lam` ([a reward many moments after the decision](#a-reward-many-moments-after-the-decision)) |
 | `entropy` | `0.0` | The policy's entropy in the step ([exploration](#exploration-over-long-reward-lives-opt-in)); `0`: none |
+| `consolidation` | `0.0` | What lessons taught, kept from reward steps synapse by synapse ([consolidation](#consolidation-opt-in)); `0`: none |
 
 `beta`, the base `temperature` and `tolerance` come from the learner's `LearnerConfig`
 (composed: `temperature`; `beta` is 0.1, a constant); the teaching point (`teaching`) sets the steps
@@ -178,6 +179,53 @@ measure the step, and the gate's arithmetic on each write of the store. The vari
 the brain in checkpoint format `cadence-brain/2`, which 0.93.1 and earlier refuse
 ([checkpoint format](api.md#checkpoint-format); `cadence-brain/3` where the store also fades).
 Off, the brain is the founder's to the bit and saves `cadence-brain/1`.
+
+## Consolidation (opt-in)
+
+Consolidation ([#391](https://github.com/muellerberndt/cadence/issues/391)) is for a brain taught
+by lessons that then lives on rewards, where the reward steps should not undo what the lessons
+taught. `Brain.compose(..., actor_consolidation=1.0)` (or `retune`) divides each synapse's and
+each bias's reward step by how much the lessons moved it:
+
+```text
+step_i <- step_i / (1 + consolidation * F_i / F_ref)
+```
+
+`F_i` is the synapse's running second moment of its lesson steps, the one the normalized and deep
+teaching points already keep to normalize those steps (bias-corrected), and `F_ref` its median over
+the plastic synapses where it is above zero (for a bias, over the neurons whose biases step). A
+synapse the lessons moved much takes a small part of a reward's step; one they left alone takes
+it whole, so what reward teaches lands where the lessons wrote least. Synapses heavily changed
+by learning becoming less plastic is the role metaplasticity and synaptic consolidation play in
+animals; the rule here reads only what each synapse's own lessons left. The parts are kept until
+a lesson changes the second moment; lessons, the critic, the memories and the carried gains keep
+their steps.
+
+Measured in the [forager chamber's life](../benchmarks/forager/README.md#life): a taught brain
+that lives on through `live`, rewarded for each plant it eats. On the development founders the
+plants it eats per 100 moments over a life of 1,500 moments, against its frozen twin playing its
+greedy answers (5.64): `live` as composed 1.80, with `actor_consolidation=1.0` 3.55; with
+consolidation the reward steps cost about what a life without any reward step costs (3.50).
+
+| Setting | Founder | Changed by | What it does |
+| --- | --- | --- | --- |
+| `actor_consolidation` | `0.0` (off) | `retune` | how strongly the lessons' synapses are kept from reward steps |
+
+Limits:
+
+- It reads the lessons' second moment: with lessons at the founder teaching point
+  (`teaching="founder"`, which keeps none) it keeps nothing and says so once with a
+  `RuntimeWarning`. A brain composed with neither `episodic` nor `recall` takes that point.
+- It keeps the skill from the reward steps only. In the same chamber the aroused play and the
+  associative store's records cost more of it; [learning during a continuing
+  life](life.md#learning-during-a-continuing-life) gives the settings that keep the whole skill.
+- It adds nothing to what a brain learns anew in life: in the chamber a plant kind that turns
+  harmful is avoided no better with it than without it ([#391](https://github.com/muellerberndt/cadence/issues/391)).
+- It steps on the host: a brain on a torch device and `Lives` refuse it; MLX takes the host
+  path. A brain saved with it is refused by 0.105.0 and earlier.
+
+It costs one pass over the synapses when a lesson has changed the second moment, and one
+multiplication a reward step.
 
 ## Exploration over long reward lives (opt-in)
 

@@ -114,6 +114,12 @@ class ActorCriticConfig:
     # act's own contrast joins its outcome's step at this weight times how much the act
     # surprised the policy, -log p(action) - H; 0: none
     entropy: float = 0.0
+    # opt-in (cadence#391): consolidation of what lessons taught. Each synapse's and bias's
+    # reward step is divided by 1 + consolidation * F / F_ref, with F the mean square of its own
+    # lesson steps (the learner's running second moment) and F_ref the median of F over the
+    # plastic synapses (over the stepping neurons for a bias): a synapse the lessons moved much
+    # steps little on a reward, one they left alone steps fully; 0: none
+    consolidation: float = 0.0
 
     def __post_init__(self) -> None:
         # Use the same scalar arithmetic before and after JSON checkpointing.
@@ -145,7 +151,7 @@ class ActorCriticConfig:
             or not 0 <= self.hold <= 1
         ):
             raise ValueError("hold must lie in [0, 1], or be None")
-        for name in ("eta", "eta_bias", "eta_critic", "dopamine_cap", "entropy"):
+        for name in ("eta", "eta_bias", "eta_critic", "dopamine_cap", "entropy", "consolidation"):
             value = getattr(self, name)
             if not np.isfinite(value) or value < 0:
                 raise ValueError(f"{name} must be finite and nonnegative")
@@ -168,6 +174,8 @@ class ActorCriticConfig:
             del values["hold"]
         if not self.entropy:  # a configuration without the entropy saves without the field
             del values["entropy"]
+        if not self.consolidation:  # nor one without consolidation
+            del values["consolidation"]
         return values
 
     @property
@@ -702,6 +710,45 @@ class ActorCritic:
             )
         return report
 
+    def _consolidated(self) -> tuple[np.ndarray, np.ndarray]:
+        """Each synapse's and bias's share of a reward step under ``consolidation``:
+        ``1 / (1 + consolidation * F / F_ref)``, with ``F`` the bias-corrected running second
+        moment of its lesson steps and ``F_ref`` its median over the plastic synapses (the
+        stepping neurons for a bias) where it is above zero. Kept until a lesson or the setting
+        changes them; one with no lesson yet keeps every step whole."""
+        learner, c = self.learner, self.config.consolidation
+        key = (learner.contrast_updates, c, learner.config.normalize)
+        held = self.__dict__.get("_consolidation")
+        if held is not None and held[0] == key:
+            return held[1], held[2]
+        rho, count = learner.config.normalize, learner.contrast_updates
+        if not rho and count and not self.__dict__.get("_consolidation_warned"):
+            self.__dict__["_consolidation_warned"] = True
+            warnings.warn(
+                "actor_consolidation keeps nothing here: the lessons keep no running second "
+                "moment (learning normalize 0, teaching='founder'); teach with "
+                "teaching='normalized' or 'deep'",
+                RuntimeWarning,
+                stacklevel=4,
+            )
+        plastic = np.asarray(learner.plastic_synapses, dtype=bool)
+        neurons = np.asarray(learner.plastic_neurons, dtype=bool)
+        shares = []
+        pairs = ((learner.second_moment, plastic), (learner.second_moment_bias, neurons))
+        for moment, mask in pairs:
+            moment = np.asarray(moment, dtype=float)
+            if not rho or not count:  # no running second moment to read: no lesson taught
+                shares.append(np.ones_like(moment))
+                continue
+            moment = moment / (1.0 - rho**count)
+            taught = moment[mask & (moment > 0)]
+            if not len(taught):
+                shares.append(np.ones_like(moment))
+                continue
+            shares.append(1.0 / (1.0 + c * moment / float(np.median(taught))))
+        self.__dict__["_consolidation"] = (key, shares[0], shares[1])
+        return shares[0], shares[1]
+
     def _rates(self) -> tuple[float, float]:
         """The actor's synapse and bias steps: the config's, times the maturity's factor."""
         cfg = self.config
@@ -740,6 +787,7 @@ class ActorCritic:
             device_kernel = self.learner._device_kernel(first, second)
             tables = None if (
                 self.salience is not None or self.maturity is not None or cfg.entropy
+                or cfg.consolidation
             ) else (
                 self.learner._mlx_update_tables(first, second)
             )
@@ -854,6 +902,10 @@ class ActorCritic:
         eta, eta_bias = self._rates()
         step_scale = eta * step_scale
         step_bias = eta_bias * step_bias
+        if cfg.consolidation:
+            kept_scale, kept_bias = self._consolidated()
+            step_scale = step_scale * kept_scale
+            step_bias = step_bias * kept_bias
         critic_weights, critic_bias = self._critic_candidate(delta)
         # the memory's parameters step on their trace by the same dopamine, checked before
         # anything is installed
@@ -1029,6 +1081,11 @@ class ActorCritic:
             raise ValueError(
                 "actor_entropy learns on the host: a brain on a torch device takes no entropy "
                 "step (backend='cpu' or 'mlx')"
+            )
+        if cfg.consolidation:
+            raise ValueError(
+                "actor_consolidation steps on the host: a brain on a torch device takes no "
+                "consolidated reward step (backend='cpu' or 'mlx')"
             )
         torch = kernel.torch
         span = 2.0 * self.learner.config.beta
