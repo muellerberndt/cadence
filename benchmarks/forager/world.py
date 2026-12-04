@@ -66,6 +66,7 @@ SENSES: dict[str, Any] = {
     "body": 3 + len(ACTIONS),
 }
 PLANT_HUE = 0.33  # green
+SECOND_HUE = 0.0  # red: a second kind of plant, in a world of two kinds (``Worlds(kinds=2)``)
 
 
 def wrap(angle: Any) -> Any:
@@ -85,7 +86,9 @@ def tuned(value: np.ndarray, centres: np.ndarray, width: float, *, circular: boo
 class Worlds:
     """``bodies`` worlds of one body each, drawn from ``seed``."""
 
-    def __init__(self, bodies: int, seed: int) -> None:
+    def __init__(self, bodies: int, seed: int, kinds: int = 1) -> None:
+        """``kinds``: plants of one kind (green), or of two (green and red, each plant's kind
+        drawn from a stream of its own, so a world of one kind is drawn as it always was)."""
         self.rng = np.random.default_rng(seed)
         self.sounds = np.random.default_rng(seed + 1)  # the other animals' sounds and calls
         self.n = bodies
@@ -97,6 +100,11 @@ class Worlds:
         self.energy = np.full(bodies, 0.5)
         self.did = np.full(bodies, REST)
         self.eaten = np.zeros(bodies, dtype=int)
+        self.kinds = kinds
+        self.kind = np.zeros((bodies, PLANTS), dtype=int)  # each plant's kind: 0 green, 1 red
+        if kinds > 1:
+            self.kind = np.random.default_rng(seed + 2).integers(0, kinds, (bodies, PLANTS))
+        self.ate_kind = np.full(bodies, -1)  # the kind each body ate at its last step (-1 none)
 
     def _free(self, shape: tuple[int, int], margin: float, away: float = 0.0,
               bodies: np.ndarray | None = None) -> np.ndarray:
@@ -190,6 +198,11 @@ class Worlds:
         what = np.zeros((self.n, KINDS + HUES))
         what[:, PLANT] = 1.0
         what[:, KINDS:] = _hue_cells(self.n)
+        if self.kinds > 1:  # the nearest plant's own hue
+            distance, _ = self._relative(self.plants)
+            distance = np.where(self._hidden(self.plants), np.inf, distance)
+            red = self.kind[np.arange(self.n), distance.argmin(axis=1)] == 1
+            what[red, KINDS:] = _hue_cells(int(red.sum()), SECOND_HUE)
         bearing, distance = self._where(seen, d, b)
         rock_seen, rock_d, rock_b = self._nearest(self.rocks, ROCK)
         thing = np.zeros((self.n, KINDS + HUES))
@@ -230,6 +243,7 @@ class Worlds:
         """Every body takes its action; returns the plants each ate (0 or 1)."""
         actions = np.asarray(actions, dtype=int).reshape(self.n)
         ate = np.zeros(self.n, dtype=int)
+        self.ate_kind = np.full(self.n, -1)
         heading = self.pose[:, 2]
         heading[actions == LEFT] += TURNING
         heading[actions == RIGHT] -= TURNING
@@ -243,6 +257,7 @@ class Worlds:
             reach = np.flatnonzero((distance[i] < REACH) & (np.abs(bearing[i]) < CONE))
             if len(reach):
                 k = reach[distance[i, reach].argmin()]
+                self.ate_kind[i] = self.kind[i, k]  # the plant grows again elsewhere, of its kind
                 self.plants[i, k] = self._free((1, 1), 0.6, ROCK + BODY + REACH,
                                                bodies=np.array([i]))[0, 0]
                 ate[i] = 1
@@ -252,10 +267,10 @@ class Worlds:
         return ate
 
 
-def _hue_cells(n: int) -> np.ndarray:
+def _hue_cells(n: int, hue: float = PLANT_HUE) -> np.ndarray:
     """A plant's hue as four tuned cells around the colour circle, one row a body."""
     centres = np.arange(HUES) / HUES
-    d = np.abs(PLANT_HUE - centres) % 1.0
+    d = np.abs(hue - centres) % 1.0
     return np.tile(np.exp(-0.5 * (np.minimum(d, 1.0 - d) / 0.14) ** 2), (n, 1))
 
 

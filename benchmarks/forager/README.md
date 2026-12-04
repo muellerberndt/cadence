@@ -136,3 +136,136 @@ bearing learns the turns and moves the border between a turn and a walk off the 
 its own path that border costs it no plants. Agreement over the actions, each weighed alike,
 reads .774 and .764 for `both` against .733 and .674 for `code` on those two founders.
 
+
+## Life
+
+`life.py` asks whether a brain taught by the chamber's lessons keeps its skill while it lives on
+through `Brain.live`, rewarded for each plant it eats ([#391](https://github.com/muellerberndt/cadence/issues/391)).
+Each founder's `code` brain, with an apical compartment and arousal genes (`LIVING`), takes the
+chamber's 1,200 moments of lessons; then eight copies of it live 1,500 moments each in worlds no
+lesson used, one body a copy, the same worlds and sampling seeds in every arm. Its docstring
+gives each step.
+
+```sh
+PYTHONPATH=src python benchmarks/forager/life.py --founders 0 1 2 3 --jobs 8 --split 2 --out life.json
+PYTHONPATH=src python benchmarks/forager/life.py --founders 0 1 2 3 --jobs 8 --split 2 --diagnose --out parts.json
+PYTHONPATH=src python benchmarks/forager/life.py --founders 0 1 2 3 --jobs 4 --harmful --moments 3000 --out harmful.json
+```
+
+| Arm | The body |
+| --- | --- |
+| `teacher`, `random` | the references: the teacher's action, a uniform choice |
+| `frozen greedy` | the taught brain's greedy answer (`act(greedy=True)`), never learning |
+| `live` | `live` as composed |
+| `live, consolidation` | `live` with `actor_consolidation=1.0` ([consolidation](../../docs/reward.md#consolidation-opt-in)) |
+| `live, kept` | `live` with `KEPT`: `actor_consolidation=1.0, temperature=0.05, arousal_heat=0.0, memory_amplitude=0.0` |
+
+`--harmful` lives in worlds of two kinds of plants, green and red (`Worlds(kinds=2)`, the lessons
+given in such worlds too); from the middle of the life a red plant's bite is a reward of -1.
+
+### Declared protocol: life
+
+Declared before the first life of its founders. Founders **1039100 to 1039107** (eight, fresh).
+Development used founders 0 to 3. Eight bodies a founder, 1,500 moments a life, on the CPU
+backend; the plants eaten a body per 100 moments over the whole life.
+
+| Gate | Reading | Bar |
+| --- | --- | --- |
+| L1, kept | `live, kept` against the same founder's `frozen greedy` | at least 0.9 of it on 6 of 8 |
+| L2, consolidation | `live, consolidation` above the same founder's `live` | on 7 of 8 |
+
+Reported without a bar: `teacher`, `random`, the first and last 500 moments, the share of
+aroused moments, and `--harmful` on the same founders (3,000 moments; `frozen greedy`, `live`,
+`live, consolidation`, `live, kept`): each kind's bites before and after the red plants turn
+harmful.
+
+**Expectations, from development (founders 0 to 3,
+[receipt](results/life-development.json)).** Plants a body per 100 moments, the founders' mean
+and range:
+
+| Arm | Eaten | Range over founders | Aroused moments |
+| --- | --- | --- | --- |
+| `teacher` | 7.06 | 5.46 to 8.59 | |
+| `frozen greedy` | 5.64 | 4.11 to 6.78 | |
+| `live` | 1.80 | 1.45 to 2.00 | 67% |
+| `live, consolidation` | 3.55 | 3.12 to 4.12 | 46% |
+| `live, kept` | 6.28 | 5.45 to 6.99 | 35% |
+| `random` | 0.11 | | |
+
+L1 on 4 of 4 (founder 3 at 0.91 of its twin, the others above it), L2 on 4 of 4.
+
+**What takes the skill, from development (`--diagnose`, [receipt](results/life-diagnosis.json)).**
+Calm, `live` plays its greedy answer and nothing changes: a brain that is never aroused eats what
+its frozen twin eats, to the last plant (5.64). Three things each take a part while it is aroused:
+
+- **the reward steps**: with them as composed the skill falls from 3.50 (no reward step) to
+  1.80; with `actor_consolidation=1.0` it holds (3.55), and the steps at a tenth give 3.31. Each
+  synapse's reward step is divided by how strongly the lessons taught it
+  ([consolidation](../../docs/reward.md#consolidation-opt-in));
+- **the aroused play**: with no reward step, sampling at a temperature of 0.01 and no extra heat
+  eats 4.26 against 3.50;
+- **the associative store**: its records of what an aroused brain did and was paid favour the
+  bite, and its slow write (`consolidation` 0.05 in `SynapticMemory`) goes on with
+  `memory_rate=0` (3.70). With its records out of the act (`memory_amplitude=0`) and quiet play,
+  a brain with no reward step eats 6.06, more than its frozen twin, which reads the store's records
+  from the lessons.
+
+`KEPT` without consolidation gives 0.69: at its colder temperature the reward steps take the
+skill faster still. With consolidation and quiet play but the store's records in the act, 4.25.
+
+**Learning anew, from development (`--harmful`, 3,000 moments,
+[receipt](results/life-harmful-development.json)).** No arm learns to leave the red plants
+alone. After they turn harmful the living brains bite less of both kinds: `live, kept` bit green
+2.96 and red 3.48 a body per 100 moments before and 2.46 and 2.84 after (the red share of the
+bites pooled over the founders .54 before and after), `live, consolidation` .53 and .52, the frozen
+twin .55 and .55; `live` as composed, the brain whose reward steps move the readout most, .57 and
+.51. A plant's hue is four of 104
+inputs; the reward's credit reaches it little apart from the bite.
+
+### The declared run: L1 and L2 hold
+
+Founders 1039100 to 1039107 at `f8af0e40`, as declared above (the source of 0.106.0 before its
+release, its version string still 0.105.0; [receipt](results/life-declared.json)). Plants a body
+per 100 moments over the whole life:
+
+| founder | `frozen greedy` | `live, kept` | kept over frozen | `live` | `live, consolidation` | `teacher` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1039100 | 5.84 | 5.97 | 1.023 | 3.19 | 3.96 | 7.50 |
+| 1039101 | 5.33 | 5.71 | 1.070 | 1.83 | 3.00 | 8.10 |
+| 1039102 | 7.05 | 6.68 | 0.948 | 2.37 | 3.71 | 7.68 |
+| 1039103 | 6.54 | 6.33 | 0.968 | 0.97 | 3.68 | 7.08 |
+| 1039104 | 2.36 | 5.71 | 2.421 | 2.50 | 2.65 | 7.43 |
+| 1039105 | 6.20 | 6.65 | 1.073 | 1.88 | 4.15 | 7.91 |
+| 1039106 | 6.27 | 6.09 | 0.972 | 2.02 | 4.03 | 7.47 |
+| 1039107 | 5.81 | 5.16 | 0.888 | 2.54 | 3.62 | 6.54 |
+| mean | 5.67 | 6.04 | | 2.16 | 3.60 | 7.47 |
+
+| Gate | Founders that hold it | |
+| --- | --- | --- |
+| L1, kept | 7 of 8 (0.888 to 2.421 of the frozen twin; 1039107 at 0.888) | holds |
+| L2, consolidation | 8 of 8 (`live, consolidation` 2.65 to 4.15 against `live` 0.97 to 3.19) | holds |
+
+L1 reads the whole of `KEPT` against a twin that keeps the composed temperature and reads the
+store's records: with those two settings changed alone and no reward step a brain eats 6.06 on
+the development founders, above its twin's 5.64, so L1 holds what the settings keep together, and
+L2 reads consolidation alone.
+
+Without a bar: a random body eats 0.10; `live, kept` is aroused at 32% to 42% of its moments,
+`live` at 66% on average; over the first and the last 500 moments `live, kept` eats 6.07 and
+6.04, its frozen twin 6.02 and 5.39. On founder 1039104 the frozen twin eats 2.36 and the
+living brain 5.71.
+
+With `--harmful` on the same founders and source (3,000 moments,
+[receipt](results/life-harmful-declared.json)), bites a body per 100 moments of each kind before
+and after the red plants turn harmful, and the red share of the bites (the founders' mean):
+
+| Arm | green before | red before | green after | red after | red share before | after | founders whose share fell by more than .05 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frozen greedy` | 2.71 | 2.64 | 2.29 | 2.11 | .498 | .484 | 0 of 8 |
+| `live` | 1.10 | 1.08 | 0.86 | 0.63 | .498 | .440 | 5 of 8 |
+| `live, consolidation` | 1.75 | 1.59 | 1.39 | 1.22 | .483 | .477 | 1 of 8 |
+| `live, kept` | 2.90 | 2.72 | 2.69 | 2.42 | .488 | .481 | 0 of 8 |
+
+`live` as composed comes to leave the harmful plants a little while it loses most of its skill;
+the consolidated brains keep the skill and leave them no more than the frozen twin does.
+

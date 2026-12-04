@@ -88,6 +88,7 @@ the composed founders are `gamma=0.9, lam=0.8, eta=1.0, eta_bias=0.05, eta_criti
 | `eligibility_steps` | `None` | Steps of each reward-nudged phase; `None` uses the learner's `nudged_steps` |
 | `hold` | `None` | The actor's eligibility decay per moment apart from the critic's; `None` uses `gamma * lam` ([a reward many moments after the decision](#a-reward-many-moments-after-the-decision)) |
 | `entropy` | `0.0` | The policy's entropy in the step ([exploration](#exploration-over-long-reward-lives-opt-in)); `0`: none |
+| `consolidation` | `0.0` | What lessons taught, kept from reward steps synapse by synapse ([consolidation](#consolidation-opt-in)); `0`: none |
 
 `beta`, the base `temperature` and `tolerance` come from the learner's `LearnerConfig`
 (composed: `temperature`; `beta` is 0.1, a constant); the teaching point (`teaching`) sets the steps
@@ -178,6 +179,61 @@ measure the step, and the gate's arithmetic on each write of the store. The vari
 the brain in checkpoint format `cadence-brain/2`, which 0.93.1 and earlier refuse
 ([checkpoint format](api.md#checkpoint-format); `cadence-brain/3` where the store also fades).
 Off, the brain is the founder's to the bit and saves `cadence-brain/1`.
+
+## Consolidation (opt-in)
+
+Consolidation ([#391](https://github.com/muellerberndt/cadence/issues/391),
+[#397](https://github.com/muellerberndt/cadence/issues/397)) is for a brain taught by lessons that
+then lives on rewards, where the reward steps should not undo what the lessons taught.
+`Brain.compose(..., actor_consolidation=1.0)` (or `retune`) divides each synapse's and each
+bias's reward step by how strongly the lessons taught it:
+
+```text
+step_i <- step_i / (1 + consolidation * F_i / F_ref)
+```
+
+`F_i` is the synapse's running mean square of its lesson contrasts, the second moment the
+normalized and deep teaching points already keep to normalize its lesson steps (bias-corrected),
+and `F_ref` its median over the plastic synapses where it is above zero (for a bias, over the
+plastic neurons). A synapse the lessons taught strongly takes a small part of a reward's step; one
+they left alone takes it whole, so what reward teaches lands where the lessons wrote least. `F`
+orders the synapses much as the lessons' summed movement of them does (a rank correlation of
+0.84 in a small brain after twelve lessons), but it reads the lessons' signal, not the movement.
+Synapses that learned much becoming less plastic is the role metaplasticity and synaptic
+consolidation play in animals; the rule reads only each synapse's own lesson history. The parts
+are kept until a lesson changes the second moment; lessons, the critic, the memories and the
+carried gains keep their steps. `actor_consolidation` is not `consolidation`, the associative
+store's slow write rate ([associative store](memory.md#associative-store-the-hippocampus)).
+
+Measured in the [forager chamber's life](../benchmarks/forager/README.md#life): a taught brain
+that lives on through `live`, rewarded for each plant it eats. On the chamber's declared
+founders the plants it eats per 100 moments over a life of 1,500 moments, against its frozen twin
+playing its greedy answers (5.67): `live` as composed 2.16, with `actor_consolidation=1.0` 3.60,
+more on 8 of 8 founders. On the development founders, consolidation leaves the reward steps
+costing about what a life without any reward step costs (3.55 against 3.50).
+
+| Setting | Founder | Changed by | What it does |
+| --- | --- | --- | --- |
+| `actor_consolidation` | `0.0` (off) | `retune` | how strongly the lessons' synapses are kept from reward steps |
+
+Limits:
+
+- It reads the lessons' second moment: with lessons at the founder teaching point
+  (`teaching="founder"`, which keeps none) it keeps nothing and says so once with a
+  `RuntimeWarning`. A brain composed with neither `episodic` nor `recall` takes that point.
+- It keeps the skill from the reward steps only. In the same chamber the aroused play and the
+  associative store's records cost more of it; [learning during a continuing
+  life](life.md#learning-during-a-continuing-life) gives the settings that keep the whole skill.
+- It keeps the skill at the cost of what a brain learns anew in life. In the chamber, when one
+  kind of plant turns harmful, `live` as composed comes to bite it a little less (its share of
+  the bites falls from .50 to .44, on 5 of 8 founders by more than .05) while it loses most of its
+  skill; with consolidation the share holds (.48 to .48), as the frozen twin's does
+  ([#391](https://github.com/muellerberndt/cadence/issues/391)).
+- It steps on the host: a brain on a torch device and `Lives` refuse it; MLX takes the host
+  path. A brain saved with it is refused by 0.105.0 and earlier.
+
+It costs one pass over the synapses when a lesson has changed the second moment, and one
+multiplication a reward step.
 
 ## Exploration over long reward lives (opt-in)
 
