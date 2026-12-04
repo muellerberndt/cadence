@@ -1,0 +1,770 @@
+[
+ {
+  "founder": 1039100,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.781875
+  },
+  "lesson_updates": 1190,
+  "taught_synapses": 3047.7736409651934,
+  "arms": {
+   "frozen greedy": {
+    "whole": 4.829,
+    "first": 5.975,
+    "last": 3.725,
+    "eaten_by_body": [
+     26,
+     165,
+     108,
+     173,
+     131,
+     126,
+     212,
+     218
+    ],
+    "green before": 3.267,
+    "red before": 2.417,
+    "green after": 2.458,
+    "red after": 1.517
+   },
+   "live": {
+    "whole": 2.129,
+    "first": 2.425,
+    "last": 1.5,
+    "eaten_by_body": [
+     68,
+     60,
+     54,
+     34,
+     68,
+     66,
+     81,
+     80
+    ],
+    "green before": 1.483,
+    "red before": 1.1,
+    "green after": 0.975,
+    "red after": 0.7,
+    "aroused": 0.7417,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 3.333,
+    "first": 4.1,
+    "last": 3.45,
+    "eaten_by_body": [
+     94,
+     104,
+     106,
+     93,
+     83,
+     103,
+     115,
+     102
+    ],
+    "green before": 2.125,
+    "red before": 1.417,
+    "green after": 1.758,
+    "red after": 1.367,
+    "aroused": 0.6677,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 6.25,
+    "first": 6.325,
+    "last": 5.65,
+    "eaten_by_body": [
+     183,
+     185,
+     177,
+     165,
+     186,
+     202,
+     209,
+     193
+    ],
+    "green before": 3.858,
+    "red before": 2.775,
+    "green after": 3.35,
+    "red after": 2.517,
+    "aroused": 0.5791,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039101,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.71875
+  },
+  "lesson_updates": 1194,
+  "taught_synapses": 3107.524302441332,
+  "arms": {
+   "frozen greedy": {
+    "whole": 4.95,
+    "first": 7.0,
+    "last": 3.9,
+    "eaten_by_body": [
+     159,
+     189,
+     67,
+     212,
+     217,
+     26,
+     111,
+     207
+    ],
+    "green before": 2.583,
+    "red before": 2.8,
+    "green after": 2.217,
+    "red after": 2.3
+   },
+   "live": {
+    "whole": 2.237,
+    "first": 2.325,
+    "last": 1.275,
+    "eaten_by_body": [
+     50,
+     72,
+     52,
+     36,
+     84,
+     98,
+     42,
+     103
+    ],
+    "green before": 1.133,
+    "red before": 1.725,
+    "green after": 0.892,
+    "red after": 0.725,
+    "aroused": 0.7422,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 3.567,
+    "first": 4.45,
+    "last": 2.775,
+    "eaten_by_body": [
+     102,
+     90,
+     105,
+     100,
+     96,
+     109,
+     124,
+     130
+    ],
+    "green before": 1.9,
+    "red before": 2.225,
+    "green after": 1.542,
+    "red after": 1.467,
+    "aroused": 0.6706,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 5.083,
+    "first": 6.425,
+    "last": 3.85,
+    "eaten_by_body": [
+     126,
+     123,
+     150,
+     167,
+     183,
+     109,
+     157,
+     205
+    ],
+    "green before": 2.533,
+    "red before": 2.842,
+    "green after": 2.233,
+    "red after": 2.558,
+    "aroused": 0.7113,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039102,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.713125
+  },
+  "lesson_updates": 1194,
+  "taught_synapses": 2984.4036145721984,
+  "arms": {
+   "frozen greedy": {
+    "whole": 4.233,
+    "first": 5.725,
+    "last": 3.525,
+    "eaten_by_body": [
+     136,
+     134,
+     155,
+     105,
+     174,
+     154,
+     117,
+     41
+    ],
+    "green before": 2.208,
+    "red before": 2.692,
+    "green after": 1.742,
+    "red after": 1.825
+   },
+   "live": {
+    "whole": 1.992,
+    "first": 2.35,
+    "last": 1.5,
+    "eaten_by_body": [
+     58,
+     111,
+     78,
+     36,
+     61,
+     47,
+     15,
+     72
+    ],
+    "green before": 1.242,
+    "red before": 1.267,
+    "green after": 0.867,
+    "red after": 0.608,
+    "aroused": 0.7457,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 2.858,
+    "first": 3.325,
+    "last": 2.375,
+    "eaten_by_body": [
+     83,
+     104,
+     82,
+     91,
+     89,
+     68,
+     90,
+     79
+    ],
+    "green before": 1.35,
+    "red before": 1.658,
+    "green after": 1.242,
+    "red after": 1.467,
+    "aroused": 0.7045,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 4.975,
+    "first": 5.65,
+    "last": 4.025,
+    "eaten_by_body": [
+     163,
+     158,
+     145,
+     144,
+     135,
+     116,
+     145,
+     188
+    ],
+    "green before": 2.458,
+    "red before": 2.758,
+    "green after": 2.317,
+    "red after": 2.417,
+    "aroused": 0.6504,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039103,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.70625
+  },
+  "lesson_updates": 1198,
+  "taught_synapses": 2946.4050113318813,
+  "arms": {
+   "frozen greedy": {
+    "whole": 5.513,
+    "first": 5.975,
+    "last": 5.35,
+    "eaten_by_body": [
+     151,
+     176,
+     144,
+     188,
+     156,
+     180,
+     161,
+     167
+    ],
+    "green before": 2.533,
+    "red before": 3.342,
+    "green after": 2.275,
+    "red after": 2.875
+   },
+   "live": {
+    "whole": 0.546,
+    "first": 0.775,
+    "last": 0.125,
+    "eaten_by_body": [
+     31,
+     11,
+     11,
+     14,
+     29,
+     8,
+     19,
+     8
+    ],
+    "green before": 0.292,
+    "red before": 0.408,
+    "green after": 0.15,
+    "red after": 0.242,
+    "aroused": 0.9093,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 1.696,
+    "first": 2.175,
+    "last": 0.75,
+    "eaten_by_body": [
+     66,
+     70,
+     37,
+     57,
+     39,
+     49,
+     66,
+     23
+    ],
+    "green before": 0.967,
+    "red before": 1.325,
+    "green after": 0.508,
+    "red after": 0.592,
+    "aroused": 0.7935,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 4.483,
+    "first": 5.175,
+    "last": 3.125,
+    "eaten_by_body": [
+     112,
+     151,
+     133,
+     145,
+     146,
+     134,
+     139,
+     116
+    ],
+    "green before": 2.35,
+    "red before": 3.033,
+    "green after": 1.592,
+    "red after": 1.992,
+    "aroused": 0.6529,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039104,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.783125
+  },
+  "lesson_updates": 1190,
+  "taught_synapses": 3036.3107837512907,
+  "arms": {
+   "frozen greedy": {
+    "whole": 3.571,
+    "first": 5.05,
+    "last": 2.475,
+    "eaten_by_body": [
+     168,
+     121,
+     28,
+     65,
+     125,
+     113,
+     92,
+     145
+    ],
+    "green before": 2.158,
+    "red before": 2.117,
+    "green after": 1.425,
+    "red after": 1.442
+   },
+   "live": {
+    "whole": 2.096,
+    "first": 2.425,
+    "last": 1.5,
+    "eaten_by_body": [
+     56,
+     62,
+     86,
+     59,
+     39,
+     54,
+     65,
+     82
+    ],
+    "green before": 1.183,
+    "red before": 1.3,
+    "green after": 0.933,
+    "red after": 0.775,
+    "aroused": 0.7423,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 2.754,
+    "first": 3.125,
+    "last": 2.35,
+    "eaten_by_body": [
+     79,
+     89,
+     82,
+     73,
+     87,
+     94,
+     67,
+     90
+    ],
+    "green before": 1.642,
+    "red before": 1.458,
+    "green after": 1.325,
+    "red after": 1.083,
+    "aroused": 0.6827,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 6.079,
+    "first": 6.3,
+    "last": 5.625,
+    "eaten_by_body": [
+     186,
+     173,
+     183,
+     167,
+     167,
+     213,
+     169,
+     201
+    ],
+    "green before": 3.242,
+    "red before": 2.8,
+    "green after": 3.45,
+    "red after": 2.667,
+    "aroused": 0.5986,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039105,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.79
+  },
+  "lesson_updates": 1190,
+  "taught_synapses": 3039.3746530628696,
+  "arms": {
+   "frozen greedy": {
+    "whole": 6.45,
+    "first": 6.75,
+    "last": 6.525,
+    "eaten_by_body": [
+     226,
+     180,
+     209,
+     192,
+     160,
+     197,
+     210,
+     174
+    ],
+    "green before": 4.05,
+    "red before": 2.55,
+    "green after": 3.775,
+    "red after": 2.525
+   },
+   "live": {
+    "whole": 1.658,
+    "first": 1.6,
+    "last": 1.2,
+    "eaten_by_body": [
+     77,
+     43,
+     47,
+     55,
+     21,
+     30,
+     77,
+     48
+    ],
+    "green before": 1.05,
+    "red before": 0.717,
+    "green after": 1.058,
+    "red after": 0.492,
+    "aroused": 0.8015,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 3.679,
+    "first": 4.225,
+    "last": 3.025,
+    "eaten_by_body": [
+     138,
+     101,
+     90,
+     143,
+     98,
+     99,
+     125,
+     89
+    ],
+    "green before": 2.575,
+    "red before": 1.458,
+    "green after": 2.025,
+    "red after": 1.3,
+    "aroused": 0.6707,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 5.875,
+    "first": 5.9,
+    "last": 6.75,
+    "eaten_by_body": [
+     189,
+     170,
+     156,
+     201,
+     167,
+     209,
+     160,
+     158
+    ],
+    "green before": 3.467,
+    "red before": 2.35,
+    "green after": 3.35,
+    "red after": 2.583,
+    "aroused": 0.6201,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039106,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.76625
+  },
+  "lesson_updates": 1189,
+  "taught_synapses": 3125.1220673332946,
+  "arms": {
+   "frozen greedy": {
+    "whole": 5.546,
+    "first": 5.775,
+    "last": 5.35,
+    "eaten_by_body": [
+     173,
+     175,
+     150,
+     165,
+     147,
+     197,
+     162,
+     162
+    ],
+    "green before": 2.792,
+    "red before": 2.867,
+    "green after": 2.8,
+    "red after": 2.633
+   },
+   "live": {
+    "whole": 1.892,
+    "first": 2.475,
+    "last": 1.375,
+    "eaten_by_body": [
+     50,
+     84,
+     68,
+     48,
+     33,
+     51,
+     57,
+     63
+    ],
+    "green before": 1.267,
+    "red before": 0.958,
+    "green after": 0.908,
+    "red after": 0.65,
+    "aroused": 0.7571,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 3.233,
+    "first": 3.925,
+    "last": 3.05,
+    "eaten_by_body": [
+     94,
+     124,
+     85,
+     103,
+     85,
+     108,
+     73,
+     104
+    ],
+    "green before": 2.008,
+    "red before": 1.558,
+    "green after": 1.683,
+    "red after": 1.217,
+    "aroused": 0.6509,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 5.517,
+    "first": 5.475,
+    "last": 6.05,
+    "eaten_by_body": [
+     140,
+     181,
+     178,
+     160,
+     135,
+     190,
+     170,
+     170
+    ],
+    "green before": 3.058,
+    "red before": 2.575,
+    "green after": 2.975,
+    "red after": 2.425,
+    "aroused": 0.5981,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ },
+ {
+  "founder": 1039107,
+  "cadence": "0.105.0",
+  "moments": 3000,
+  "harmful": true,
+  "taught": {
+   "agreement": 0.776875
+  },
+  "lesson_updates": 1185,
+  "taught_synapses": 2976.9421275866152,
+  "arms": {
+   "frozen greedy": {
+    "whole": 3.854,
+    "first": 4.375,
+    "last": 3.6,
+    "eaten_by_body": [
+     155,
+     36,
+     101,
+     151,
+     90,
+     175,
+     151,
+     66
+    ],
+    "green before": 2.067,
+    "red before": 2.325,
+    "green after": 1.592,
+    "red after": 1.725
+   },
+   "live": {
+    "whole": 2.146,
+    "first": 2.025,
+    "last": 1.95,
+    "eaten_by_body": [
+     89,
+     67,
+     53,
+     64,
+     53,
+     56,
+     67,
+     66
+    ],
+    "green before": 1.15,
+    "red before": 1.183,
+    "green after": 1.108,
+    "red after": 0.85,
+    "aroused": 0.7651,
+    "refused": 0
+   },
+   "live, consolidation": {
+    "whole": 2.721,
+    "first": 3.825,
+    "last": 1.85,
+    "eaten_by_body": [
+     103,
+     77,
+     97,
+     80,
+     57,
+     99,
+     74,
+     66
+    ],
+    "green before": 1.467,
+    "red before": 1.625,
+    "green after": 1.058,
+    "red after": 1.292,
+    "aroused": 0.726,
+    "refused": 0
+   },
+   "live, kept": {
+    "whole": 4.679,
+    "first": 4.45,
+    "last": 4.775,
+    "eaten_by_body": [
+     147,
+     92,
+     128,
+     135,
+     117,
+     179,
+     160,
+     165
+    ],
+    "green before": 2.25,
+    "red before": 2.658,
+    "green after": 2.217,
+    "red after": 2.233,
+    "aroused": 0.6813,
+    "refused": 0
+   }
+  },
+  "bodies": 8
+ }
+]

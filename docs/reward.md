@@ -202,10 +202,11 @@ a lesson changes the second moment; lessons, the critic, the memories and the ca
 their steps.
 
 Measured in the [forager chamber's life](../benchmarks/forager/README.md#life): a taught brain
-that lives on through `live`, rewarded for each plant it eats. On the development founders the
-plants it eats per 100 moments over a life of 1,500 moments, against its frozen twin playing its
-greedy answers (5.64): `live` as composed 1.80, with `actor_consolidation=1.0` 3.55; with
-consolidation the reward steps cost about what a life without any reward step costs (3.50).
+that lives on through `live`, rewarded for each plant it eats. On the chamber's declared
+founders the plants it eats per 100 moments over a life of 1,500 moments, against its frozen twin
+playing its greedy answers (5.67): `live` as composed 2.16, with `actor_consolidation=1.0` 3.60,
+more on 8 of 8 founders. On the development founders, consolidation leaves the reward steps
+costing about what a life without any reward step costs (3.55 against 3.50).
 
 | Setting | Founder | Changed by | What it does |
 | --- | --- | --- | --- |
@@ -219,8 +220,11 @@ Limits:
 - It keeps the skill from the reward steps only. In the same chamber the aroused play and the
   associative store's records cost more of it; [learning during a continuing
   life](life.md#learning-during-a-continuing-life) gives the settings that keep the whole skill.
-- It adds nothing to what a brain learns anew in life: in the chamber a plant kind that turns
-  harmful is avoided no better with it than without it ([#391](https://github.com/muellerberndt/cadence/issues/391)).
+- It keeps the skill at the cost of what a brain learns anew in life. In the chamber, when one
+  kind of plant turns harmful, `live` as composed comes to bite it a little less (its share of
+  the bites falls from .50 to .44, on 5 of 8 founders by more than .05) while it loses most of its
+  skill; with consolidation the share holds (.48 to .48), as the frozen twin's does
+  ([#391](https://github.com/muellerberndt/cadence/issues/391)).
 - It steps on the host: a brain on a torch device and `Lives` refuse it; MLX takes the host
   path. A brain saved with it is refused by 0.105.0 and earlier.
 
