@@ -6,12 +6,14 @@
 ``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``)
 after its life, with each brain's continuation after a load in this version. ``load`` reads
 them under the previous release: each brain of the panel loads and continues with the same
-actions and weights to the bit. CI also reads the 0.104.4, 0.104.3 and 0.104.2 panels with the current
-wheel. 0.104.1 to 0.104.4 read the two features introduced in 0.104.1. 0.104.0 refuses a
+actions and weights to the bit. CI also reads the 0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with
+the current wheel. 0.104.1 to 0.104.4 read the two features introduced in 0.104.1. 0.104.0 refuses a
 brain that teaches surprise by slot by feature name, its learner by checkpoint format, and a
 brain with a sensory projection beside a learned code by its connectome. Every 0.104 release
 refuses a brain with held returns (``returns``) and a brain that reads its map as a sense
-(``map_read``), both introduced in 0.105.0, by feature name. CI uses the NumPy loop
+(``map_read``), both introduced in 0.105.0, by feature name. 0.105.0 and earlier refuse a brain
+whose actor consolidates what lessons taught (``actor_consolidation``, introduced in 0.106.0) by its
+actor config, as 0.96.1 refused a hold and an entropy. CI uses the NumPy loop
 (``CADENCE_FUSED=0``).
 """
 
@@ -68,6 +70,10 @@ def save(directory: Path) -> None:
         sense = cd.Brain.compose(senses={"touch": 3}, actions=2, trained=[sheet], recall=False,
                                  backend="cpu", seed=0)
         sense.save(directory / "map_read.npz")
+    if panel.version(cd.__version__) >= (0, 106, 0):
+        kept = cd.Brain.compose(6, 3, modules=(8,), teaching="deep", actor_consolidation=1.0,
+                                recall=False, backend="cpu", seed=2)
+        kept.save(directory / "consolidation.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -103,6 +109,18 @@ def load(directory: Path) -> None:
             assert cd.Brain.load(directory / "map_read.npz").space.read == "sheet"
         else:
             failures.extend(newer_refusals(directory))
+    if (directory / "consolidation.npz").exists():
+        if panel.version(cd.__version__) >= (0, 106, 0):
+            kept = cd.Brain.load(directory / "consolidation.npz")
+            assert kept.basal_ganglia.config.consolidation == 1.0
+        else:
+            try:
+                cd.Brain.load(directory / "consolidation.npz")
+            except ValueError as error:
+                if "invalid saved actor config" not in str(error):
+                    failures.append(f"consolidation: not refused by its actor config: {error}")
+            else:
+                failures.append("consolidation: previous release silently loaded the setting")
     if failures:
         raise SystemExit("\n".join(failures))
     print(

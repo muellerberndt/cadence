@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.106.0 - 2026-12-04
+
+### Added
+
+- `actor_consolidation` (opt-in): what lessons taught, kept from reward steps (#391). Each
+  synapse's and bias's reward step is divided by `1 + consolidation * F / F_ref`, with `F` the
+  running second moment of its own lesson steps (which the normalized and deep teaching points
+  keep) and `F_ref` its median over the plastic synapses: a synapse the lessons moved much takes a
+  small part of a reward's step, one they left alone takes it whole. Set in `Brain.compose` or
+  `retune`; 0 (the founder) is the brain of 0.105.0 to the bit. A brain on a torch device and
+  `Lives` refuse it; lessons at the founder teaching point keep no second moment, and the
+  setting says so once.
+- The forager chamber's life (`benchmarks/forager/life.py`): a brain taught by the chamber's
+  lessons living on through `Brain.live`, rewarded for each plant it eats, against its frozen
+  twin, with a declared protocol, the parts that take the skill (`--diagnose`) and a world whose
+  red plants turn harmful at mid-life (`--harmful`, `Worlds(kinds=2)`). On the declared founders
+  `live` as composed eats 2.16 plants a body per 100 moments against its twin's 5.67, with
+  `actor_consolidation=1.0` 3.60 (more on 8 of 8), and with consolidation, a base temperature
+  of 0.05, no extra heat when aroused and the associative store's records out of the act
+  (`memory_amplitude=0`) 6.04, at least 0.9 of its twin on 7 of 8. The settings are a row of
+  [learning during a continuing life](docs/life.md#learning-during-a-continuing-life).
+
+### Files
+
+- A brain saved with `actor_consolidation` holds it in its actor's config; 0.105.0 and earlier
+  refuse such a file (`invalid saved actor config`). Every other brain saves as in 0.105.0, and
+  the files of earlier releases load and continue as before.
+
+### Not in this release
+
+- A living brain that learns something new while it keeps its skill. In the forager's life,
+  when one kind of plant turns harmful, `live` as composed comes to bite it a little less while it
+  loses most of its skill, and with consolidation the harmful kind's share of the bites holds as
+  the frozen twin's does. The associative store's records cost the taught skill. #391 stays open
+  for both.
+
 ## 0.105.0 - 2026-12-03
 
 ### Added
