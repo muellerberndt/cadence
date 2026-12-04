@@ -200,7 +200,7 @@ its frozen twin eats, to the last plant (5.64). Three things each take a part wh
 
 - **the reward steps**: with them as composed the skill falls from 3.50 (no reward step) to
   1.80; with `actor_consolidation=1.0` it holds (3.55), and the steps at a tenth give 3.31. Each
-  synapse's reward step is divided by how much the lessons moved it
+  synapse's reward step is divided by how strongly the lessons taught it
   ([consolidation](../../docs/reward.md#consolidation-opt-in));
 - **the aroused play**: with no reward step, sampling at a temperature of 0.01 and no extra heat
   eats 4.26 against 3.50;
@@ -216,9 +216,10 @@ skill faster still. With consolidation and quiet play but the store's records in
 **Learning anew, from development (`--harmful`, 3,000 moments,
 [receipt](results/life-harmful-development.json)).** No arm learns to leave the red plants
 alone. After they turn harmful the living brains bite less of both kinds: `live, kept` bit green
-2.96 and red 3.48 a body per 100 moments before and 2.46 and 2.84 after (the red share .54 before
-and after), `live, consolidation` .53 and .52, the frozen twin .55 and .55; `live` as composed,
-the brain whose reward steps move the readout most, .57 and .52. A plant's hue is four of 104
+2.96 and red 3.48 a body per 100 moments before and 2.46 and 2.84 after (the red share of the
+bites pooled over the founders .54 before and after), `live, consolidation` .53 and .52, the frozen
+twin .55 and .55; `live` as composed, the brain whose reward steps move the readout most, .57 and
+.51. A plant's hue is four of 104
 inputs; the reward's credit reaches it little apart from the bite.
 
 ### The declared run: L1 and L2 hold
@@ -243,6 +244,11 @@ per 100 moments over the whole life:
 | --- | --- | --- |
 | L1, kept | 7 of 8 (0.888 to 2.421 of the frozen twin; 1039107 at 0.888) | holds |
 | L2, consolidation | 8 of 8 (`live, consolidation` 2.65 to 4.15 against `live` 0.97 to 3.19) | holds |
+
+L1 reads the whole of `KEPT` against a twin that keeps the composed temperature and reads the
+store's records: with those two settings changed alone and no reward step a brain eats 6.06 on
+the development founders, above its twin's 5.64, so L1 holds what the settings keep together, and
+L2 reads consolidation alone.
 
 Without a bar: a random body eats 0.10; `live, kept` is aroused at 32% to 42% of its moments,
 `live` at 66% on average; over the first and the last 500 moments `live, kept` eats 6.07 and

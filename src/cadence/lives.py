@@ -32,7 +32,8 @@ and its heard history among them, with or without the store (``episodic=False``)
 (``history_decays=()``), the recall memory, the carried gains, arousal, ``memory_fade``, maturity
 and ``actor_hold``, at any teaching point. ``Lives`` refuses a learned or fixed code, an apical
 compartment, rehearsal, qualified teaching, the efference copy, a held message, long-term
-records, ``actor_entropy``, ``surprise`` and a recall memory with several heads, a window, the
+records, ``actor_entropy``, ``actor_consolidation``, ``surprise`` and a recall memory with several
+heads, a window, the
 command, the read of when, tokens or a slot's strength, each by name. On a torch device a moment
 any life refuses is refused for every life. On the CPU what a call is given is checked for every
 life before any life moves, and a life that refuses what it was given stops the lives in row order

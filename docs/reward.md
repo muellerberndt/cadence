@@ -182,24 +182,28 @@ Off, the brain is the founder's to the bit and saves `cadence-brain/1`.
 
 ## Consolidation (opt-in)
 
-Consolidation ([#391](https://github.com/muellerberndt/cadence/issues/391)) is for a brain taught
-by lessons that then lives on rewards, where the reward steps should not undo what the lessons
-taught. `Brain.compose(..., actor_consolidation=1.0)` (or `retune`) divides each synapse's and
-each bias's reward step by how much the lessons moved it:
+Consolidation ([#391](https://github.com/muellerberndt/cadence/issues/391),
+[#397](https://github.com/muellerberndt/cadence/issues/397)) is for a brain taught by lessons that
+then lives on rewards, where the reward steps should not undo what the lessons taught.
+`Brain.compose(..., actor_consolidation=1.0)` (or `retune`) divides each synapse's and each
+bias's reward step by how strongly the lessons taught it:
 
 ```text
 step_i <- step_i / (1 + consolidation * F_i / F_ref)
 ```
 
-`F_i` is the synapse's running second moment of its lesson steps, the one the normalized and deep
-teaching points already keep to normalize those steps (bias-corrected), and `F_ref` its median over
-the plastic synapses where it is above zero (for a bias, over the neurons whose biases step). A
-synapse the lessons moved much takes a small part of a reward's step; one they left alone takes
-it whole, so what reward teaches lands where the lessons wrote least. Synapses heavily changed
-by learning becoming less plastic is the role metaplasticity and synaptic consolidation play in
-animals; the rule here reads only what each synapse's own lessons left. The parts are kept until
-a lesson changes the second moment; lessons, the critic, the memories and the carried gains keep
-their steps.
+`F_i` is the synapse's running mean square of its lesson contrasts, the second moment the
+normalized and deep teaching points already keep to normalize its lesson steps (bias-corrected),
+and `F_ref` its median over the plastic synapses where it is above zero (for a bias, over the
+plastic neurons). A synapse the lessons taught strongly takes a small part of a reward's step; one
+they left alone takes it whole, so what reward teaches lands where the lessons wrote least. `F`
+orders the synapses much as the lessons' summed movement of them does (a rank correlation of
+0.84 in a small brain after twelve lessons), but it reads the lessons' signal, not the movement.
+Synapses that learned much becoming less plastic is the role metaplasticity and synaptic
+consolidation play in animals; the rule reads only each synapse's own lesson history. The parts
+are kept until a lesson changes the second moment; lessons, the critic, the memories and the
+carried gains keep their steps. `actor_consolidation` is not `consolidation`, the associative
+store's slow write rate ([associative store](memory.md#associative-store-the-hippocampus)).
 
 Measured in the [forager chamber's life](../benchmarks/forager/README.md#life): a taught brain
 that lives on through `live`, rewarded for each plant it eats. On the chamber's declared

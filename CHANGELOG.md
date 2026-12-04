@@ -4,11 +4,12 @@
 
 ### Added
 
-- `actor_consolidation` (opt-in): what lessons taught, kept from reward steps (#391). Each
-  synapse's and bias's reward step is divided by `1 + consolidation * F / F_ref`, with `F` the
-  running second moment of its own lesson steps (which the normalized and deep teaching points
-  keep) and `F_ref` its median over the plastic synapses: a synapse the lessons moved much takes a
-  small part of a reward's step, one they left alone takes it whole. Set in `Brain.compose` or
+- `actor_consolidation` (opt-in): what lessons taught, kept from reward steps (#397, part of
+  #391). Each synapse's and bias's reward step is divided by `1 + consolidation * F / F_ref`, with
+  `F` the running mean square of its own lesson contrasts (the second moment the normalized and
+  deep teaching points keep to normalize its lesson steps) and `F_ref` its median over the
+  plastic synapses: a synapse the lessons taught strongly takes a small part of a reward's step,
+  one they left alone takes it whole. Set in `Brain.compose` or
   `retune`; 0 (the founder) is the brain of 0.105.0 to the bit. A brain on a torch device and
   `Lives` refuse it; lessons at the founder teaching point keep no second moment, and the
   setting says so once.

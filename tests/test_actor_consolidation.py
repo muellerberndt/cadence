@@ -116,6 +116,17 @@ def test_lessons_without_a_running_moment_warn_and_keep_every_step() -> None:
     assert np.array_equal(first[0], captured(plain, 1)[0][0])
 
 
+def test_a_saved_consolidating_brain_continues_as_it_lived(tmp_path) -> None:
+    brain = taught(1.0)
+    life(brain, 6)  # its shares in use, an outcome pending
+    path = brain.save(tmp_path / "kept")
+    again = Brain.load(path)
+    assert again.basal_ganglia.config.consolidation == 1.0
+    assert life(brain, 12, seed=5) == life(again, 12, seed=5)
+    assert np.array_equal(brain.brain.efficacy, again.brain.efficacy)
+    assert np.array_equal(brain.brain.bias, again.brain.bias)
+
+
 def test_many_lives_refuse_consolidation() -> None:
     from cadence import Lives
 

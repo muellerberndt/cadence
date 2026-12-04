@@ -115,10 +115,11 @@ class ActorCriticConfig:
     # surprised the policy, -log p(action) - H; 0: none
     entropy: float = 0.0
     # opt-in (cadence#391): consolidation of what lessons taught. Each synapse's and bias's
-    # reward step is divided by 1 + consolidation * F / F_ref, with F the mean square of its own
-    # lesson steps (the learner's running second moment) and F_ref the median of F over the
-    # plastic synapses (over the stepping neurons for a bias): a synapse the lessons moved much
-    # steps little on a reward, one they left alone steps fully; 0: none
+    # reward step is divided by 1 + consolidation * F / F_ref, with F the running mean square of
+    # its own lesson contrasts (the learner's second moment, the normalizer of its lesson steps)
+    # and F_ref the median of F over the plastic synapses (the plastic neurons for a bias): a
+    # synapse the lessons taught strongly steps little on a reward, one they left alone steps
+    # fully; 0: none
     consolidation: float = 0.0
 
     def __post_init__(self) -> None:
@@ -712,10 +713,10 @@ class ActorCritic:
 
     def _consolidated(self) -> tuple[np.ndarray, np.ndarray]:
         """Each synapse's and bias's share of a reward step under ``consolidation``:
-        ``1 / (1 + consolidation * F / F_ref)``, with ``F`` the bias-corrected running second
-        moment of its lesson steps and ``F_ref`` its median over the plastic synapses (the
-        stepping neurons for a bias) where it is above zero. Kept until a lesson or the setting
-        changes them; one with no lesson yet keeps every step whole."""
+        ``1 / (1 + consolidation * F / F_ref)``, with ``F`` the bias-corrected running mean square
+        of its lesson contrasts (the learner's second moment) and ``F_ref`` its median over the
+        plastic synapses (the plastic neurons for a bias) where it is above zero. Kept until a
+        lesson or the setting changes them; one with no lesson yet keeps every step whole."""
         learner, c = self.learner, self.config.consolidation
         key = (learner.contrast_updates, c, learner.config.normalize)
         held = self.__dict__.get("_consolidation")
