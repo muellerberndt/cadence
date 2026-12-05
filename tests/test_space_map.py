@@ -212,6 +212,39 @@ def test_a_brain_holds_a_map_saves_it_and_reads_where_and_what(tmp_path):
     assert cd.Brain.load(first).space is None
 
 
+def test_a_map_continues_from_a_brains_save_as_the_map_that_went_on(tmp_path):
+    """The values' fields keep their declared order through a brain's save, whose record sorts
+    its keys, and the next moment judges a place at the field's edge by what the camera saw there
+    the moment before, as the map that went on does."""
+    import json
+
+    import cadence as cd
+    from cadence.receipts import canonical_json
+
+    held = Map(PLANE, values={"size": 4, "hue": 8})
+    small_red = {"size": np.eye(4)[1], "hue": np.eye(8)[0]}
+
+    def edge(points):                                             # the field's edge crosses it
+        return points[:, 0] < 0.25
+
+    held.moment(seen=[(APPLE, [0.25, 0.6], small_red)], lit=edge)
+    record, arrays = held.parts()
+    for back in (Map.from_parts(json.loads(canonical_json(record)), arrays),
+                 Map.load(held.save(tmp_path / "held.npz"))):
+        assert list(back.settings["values"]) == ["size", "hue"]
+        assert back.thing_at([0.25, 0.6])["values"]["size"].argmax() == 1
+        back.moment(lit=edge)                                     # nothing reported
+        assert [(t["kind"], t["state"]) for t in back.things()] == [(APPLE, "near")]
+    host = cd.Brain.compose(inputs=held.count + held.units, actions=2, seed=0, backend="cpu")
+    host.space = held
+    again = cd.Brain.load(host.save(tmp_path / "host.npz"))
+    held.moment(lit=edge)
+    again.space.moment(lit=edge)
+    assert again.space.things()[0]["state"] == held.things()[0]["state"] == "near"
+    assert np.array_equal(again.space.potential, held.potential)
+    assert again.space.thing_at([0.25, 0.6])["values"]["size"].argmax() == 1
+
+
 def test_a_thing_just_outside_the_field_stays_when_its_cell_middle_comes_into_view():
     held = Map(PLANE)
     apple = np.array([0.05, 0.6])                                 # its cell's middle is x 0.031
