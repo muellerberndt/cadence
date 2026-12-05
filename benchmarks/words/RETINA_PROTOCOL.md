@@ -114,3 +114,12 @@ wrong category the naming of a thing seen as two.
 One AWS c7i.8xlarge box (Name=cadence-0100-words-retina), one process a life, one BLAS thread a
 process, results synced to s3://cadence-0100-words-retina-20261113 (`retina_gates.py run`, then
 `retina_page/run.py` with nothing else running).
+
+**Amended 2026-12-05, before any declared life: the machine alone.** The run is on an Apple M4
+(10 cores, arm64, macOS) in place of the AWS box: one process a life, one BLAS thread a process,
+three processes at once (`PYTHONPATH=src python benchmarks/words/retina_gates.py run
+benchmarks/words/results/retina 33000000 12 3`), on the library of this branch, with results
+committed to the branch. R6 runs on that machine with nothing else running. The founders, the
+arms, their settings and the bars are unchanged. Readings on arm64 can differ from x86-64 in their
+last bits; development founder 980 on this machine read R1 .9996 found and .0076 no thing, R2
+1.000 in view and out, R3 1.000 and W1 to W5 1.000 in both arms, as declared.
