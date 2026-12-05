@@ -19,11 +19,13 @@ act, and at its turn it answers with a sound. A brain is reached through its sen
 moment: the caregiver acts (a visitor may take over), the things it moves move, the caregiver's
 utterance is said as a take (noise drawn from the life's seed and the moment), the body makes the
 observation, the player lives the moment, and what the child said goes back to the caregiver as
-the trainer hears it. A twin's life replays the room of the life it is yoked to.
+the trainer hears it, and the body moves (``after``). A twin's life replays the room of the life
+it is yoked to.
 
 **The log.** One record a moment: the room's true state where it changed, the caregiver's act,
-and the child's side: the thing its eyes reported, its focus, the word it said as the trainer
-hears it, its action, and digests of every array sent to it and of the sound it said. A seed
+the child's side (the thing its eyes reported, its focus, the word it said as the trainer hears
+it, its action, and digests of every array sent to it and of the sound it said) and the body's
+(where its limbs are after the moment). A seed
 gives the same log to the bit (``Log.digest``). Sentences are graded against it.
 """
 
@@ -67,6 +69,14 @@ class Body(Protocol):
 
     def observe(self, room: Room, act: Act, sound: np.ndarray | None
                 ) -> tuple[dict[str, Any], int | None]: ...
+
+    def sound(self, says: tuple[str, ...], voice: int, rng: np.random.Generator
+              ) -> np.ndarray: ...
+
+    def heard(self, code: np.ndarray) -> str | None: ...
+
+    def after(self, room: Room, action: list[int], focus: list[float] | None
+              ) -> dict[str, Any]: ...
 
 
 def _digest(arrays: dict[str, Any]) -> str:
@@ -157,14 +167,22 @@ class FixedHead:
         forms = np.stack([self.lexicon.written_forms[w] for w in self.lexicon.words])
         return self.lexicon.words[int(np.argmax(forms @ code))]
 
+    def after(self, room: Room, action: list[int], focus: list[float] | None
+              ) -> dict[str, Any]:
+        """A head that does not turn: nothing moves."""
+        return {}
 
-def compose(founder: int, body: FixedHead, *, code: int = 512, bound: int = 512,
+
+def compose(founder: int, body: Body, *, code: int = 512, bound: int = 512,
             **options: Any) -> cd.Brain:
-    """A brain declared through the door: the body's senses, a voice in its hearing, records of
-    bound moments, arousal."""
-    return cd.Brain.compose(senses=body.senses, actions=2, code=code, bound=bound,
-                            voice=body.hearing, arousal=True, seed=founder, backend="cpu",
-                            **options)
+    """A brain declared through the door: the body's senses and motor slots (two actions for a
+    body that does not move), a voice in its hearing, records of bound moments, arousal. A
+    step's protocol declares its own brain; this is the symbols chamber's."""
+    slots = getattr(body, "slots", None)
+    motor: dict[str, Any] = (
+        {"actions": int(sum(slots)), "slots": tuple(slots)} if slots else {"actions": 2})
+    return cd.Brain.compose(senses=body.senses, code=code, bound=bound, voice=body.hearing,
+                            arousal=True, seed=founder, backend="cpu", **motor, **options)
 
 
 class BrainPlayer:
@@ -174,13 +192,15 @@ class BrainPlayer:
         self.brain = brain
 
     def moment(self, observation: dict[str, Any], reward: float | None, turn: bool
-               ) -> tuple[np.ndarray | None, int]:
+               ) -> tuple[np.ndarray | None, list[int]]:
+        """Lives the moment with the reward for the last act; at its turn says its answer and
+        lives the moment again hearing itself. The action: one level a motor slot."""
         action = self.brain.live(observation, reward=None if reward is None else [reward])
         said = None
         if turn:
             said = self.brain.say(observation)
             self.brain.live({**observation, "voice": said})
-        return said, int(np.asarray(action).reshape(-1)[0])
+        return said, [int(v) for v in np.asarray(action).reshape(-1)]
 
     def focus(self) -> list[float] | None:
         focus = self.brain.focus
@@ -215,15 +235,16 @@ class Log:
         return [[t["id"] for t in s] for s in self.states()]
 
 
-def run(player: Any, body: FixedHead, room: Room, carer: Iterator[Act], moments: int, *,
+def run(player: Any, body: Body, room: Room, carer: Iterator[Act], moments: int, *,
         seed: int, visitor: Visitor | None = None,
-        rooms: list[list[dict[str, Any]]] | None = None) -> Log:
-    """A life of ``moments`` moments through the door (fewer if the caregiver's schedule ends).
-    ``rooms`` replays a logged room, moment by moment (a twin's life)."""
+        rooms: list[list[dict[str, Any]]] | None = None, start: int = 0) -> Log:
+    """A life of ``moments`` moments through the door (fewer if the caregiver's schedule ends),
+    numbered from ``start`` (a life continued from a save). ``rooms`` replays a logged room,
+    moment by moment, indexed by the moment's number (a twin's life)."""
     log, heard, last = Log(), Heard(), None
-    for t in range(moments):
+    for t in range(start, start + moments):
         try:
-            act = carer.send(heard) if t else next(carer)
+            act = carer.send(heard) if t > start else next(carer)
         except StopIteration:
             break
         if visitor is not None:
@@ -237,10 +258,12 @@ def run(player: Any, body: FixedHead, room: Room, carer: Iterator[Act], moments:
         observation, seen = body.observe(room, act, sound)
         said, action = player.moment(observation, act.reward, act.turn)
         heard = Heard(body.heard(said) if said is not None else None)
+        focus = player.focus()
         record: dict[str, Any] = {"t": t, "carer": act.record(), "child": {
-            "seen": seen, "focus": player.focus(), "said": heard.said, "action": action,
+            "seen": seen, "focus": focus, "said": heard.said, "action": action,
             "sent": _digest(observation),
-            "said_code": None if said is None else _digest({"voice": said})}}
+            "said_code": None if said is None else _digest({"voice": said})},
+            "body": body.after(room, action, focus)}
         state = room.state()
         if state != last:
             record["room"] = state

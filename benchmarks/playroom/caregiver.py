@@ -223,6 +223,14 @@ def yoked(acts: list[dict[str, Any]], room_ids: list[list[int]], channel: str,
         yield act
 
 
+def replay(acts: list[dict[str, Any]]) -> Iterator[Act]:
+    """A life's caregiver acts, as logged, again: a life continued from a save, or the life a
+    twin is read beside."""
+    for a in acts:
+        yield Act(**{**a, "says": tuple(a["says"]),
+                     "moves": tuple((m[0], tuple(m[1])) for m in a["moves"])})
+
+
 def _target(a: dict[str, Any]) -> int | None:
     """The thing an act shows: the one the hand points at or holds, else the one looked at."""
     if a["at"] is not None:

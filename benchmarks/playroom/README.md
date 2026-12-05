@@ -18,6 +18,7 @@ python -m pytest -q benchmarks/playroom
 | `lexicon.py` | the words: each founder's sound forms, the voices, the written control, the trainer's ear |
 | `caregiver.py` | the caregiver: its acts and behaviours, the free-play schedule, the yoked twins, the visitor |
 | `door.py` | the door: the body, a brain as a player, the life, the log |
+| `head.py` | the head of [#414](https://github.com/muellerberndt/cadence/issues/414): two eyes, an ear, a voice and a neck that turns |
 | `arms.py` | the lookup table and the delta-rule readout, living through the same door |
 | `playroom.py` | a life of free play for a brain and both arms, and the brain's yoked twins |
 
@@ -106,6 +107,46 @@ act, and the child's side: the thing its eyes reported, its focus, the word it s
 hears it, its action, and SHA-256 digests of every array sent to it and of the sound it said.
 Sentences are graded against it. `Log.digest` is one hash of the whole life.
 
+## The head
+
+The first body of [#414](https://github.com/muellerberndt/cadence/issues/414), on the same door
+(`head.Head`). Its declaration is saved with it and a checkpoint of another declaration is
+refused.
+
+| Part | Declared |
+| --- | --- |
+| The neck | two motor slots of fixed levels: a yaw of 13 levels from -75 to 75 degrees, 12.5 apart, and a pitch of -20, 0 and 20 degrees; at most 360 and 240 degrees a second, 0.1 s a moment |
+| The eyes | two, `axis` degrees either side of the face and `half` degrees around it across, `high` up and down. A person's by default (both forward, 60 degrees across); `PARROT` puts them 75 degrees out with 87.5 a side, 25 degrees ahead seen by both and 35 behind by neither |
+| What they report | the thing nearest the face's forward among those both eyes see, else one eye sees: hue, shape, size, material, direction and elevation from the face, distance, and whether both eyes see it; the caregiver's face and hand while the caregiver is in view; every thing an eye sees goes to the brain's map of things at its place on the floor plan, the eyes' fields as what the map's camera sees |
+| The ear | the room's utterance as one code, and its direction from the face |
+| The voice | the brain's `say`, heard back under `voice` |
+| The neck sense | the head's yaw and pitch |
+
+The map reports name a thing by its index in the room, as a tracker would, and carry no kind.
+The turn is declared and named in every result. `"born"`: the levels nearest the bearing of the
+brain's focus turn the head, the born turn of step 2
+([#401](https://github.com/muellerberndt/cadence/issues/401)), a controller outside the brain as
+the Doom player's eye is. `"slots"`: the brain's action names the levels. `"still"`: the neck
+holds.
+
+The tests hold the contract of a body's adapter
+([#285](https://github.com/muellerberndt/cadence/issues/285)) on it:
+
+- **A refused act changes nothing.** A level out of range, a float, a boolean, a string, `None`
+  or the wrong count raises before the head moves, and its checkpoint is as it was.
+- **An outcome is credited once.** The rewards a brain is given are the caregiver's, one for one.
+- **A save resumes body and brain to the bit.** A brain with a map of things and the head live
+  twelve moments of free play, are saved (the head's checkpoint through JSON, the brain by
+  `save`), loaded and continued twelve more; every moment's record of the caregiver, the child and the
+  body equals the life that went on.
+  This needed a fix to the library's map (below).
+- **The focus turns the head.** A thing that moves 45 degrees from where the head looks draws the
+  focus, and the head is within one level of it within three moments.
+- **The limits hold.** The yaw stays within 75 degrees and moves at most 36 degrees a moment.
+
+The head's own work, six things in the room, is 0.26 ms a moment (0.31 ms with the parrot's
+eyes) on a shared Apple M4: inside its 0.1 s control period. Its moment in a browser tab is open.
+
 ## The arms
 
 Each test of a step is run on the table and the readout first, and a test either passes is kept
@@ -135,7 +176,7 @@ caregiver, and are read by the trainer's ear as a brain's sound is.
 schedule answers what it hears, so each player lives its own exchanges and the shares are not a
 comparison at matched exposure. "Told" is the share of the moments a kind's name is said while
 the caregiver shows a thing where that thing is of that kind. A brain's life of 300 moments took
-6.2 to 7.6 seconds on a shared Apple M4.
+5.8 to 7.6 seconds on a shared Apple M4.
 
 - **Each yoked twin carries its statistics exactly:** the same looks, points, holds, utterances
   per word, rewards and paid total as the life it is yoked to, on every founder.
@@ -159,5 +200,5 @@ The acceptance of #399 that is open:
 - **Licensed synthetic voices** and the English lexicon for the demos: the voices here are
   synthetic speakers over each founder's forms. A recording or a visitor's microphone reaches the
   same ear through `Ear.hear`.
-- **A head that turns:** `FixedHead` does not turn and its eyes report one thing; the head of
-  #414 turns with the focus and tells the map of things what it sees.
+- **The head's further parts:** eyes that learn from images (#415), a voice through the motor
+  slots (step 1, #400) and the head in a browser tab.

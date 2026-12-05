@@ -4,34 +4,34 @@
   "moments": 300,
   "words": 54,
   "brain": {
-   "digest": "d115d9ea3cf28ca4ea5f1ca25a8a0f589f1e51de70fd68715771b2036bb6e6bd",
+   "digest": "6b1d900fdb6da5d93f168529347fd5e710f0b8fed574c09c3ba45af7db253c88",
    "turns": 30,
    "right": 0.2667,
    "told": {
     "named": 82,
     "agree": 1.0
    },
-   "seconds": 7.62
+   "seconds": 7.58
   },
   "table": {
-   "digest": "4636ad43aadaf7a6e39ce7919539f2dd1fe55f9ae6f0326c6e82dd8a3a3791ad",
+   "digest": "59551f90377cea8759fbe88442e7014b16f93deae7c7e1e7e17d6ccb58b8a2a9",
    "turns": 30,
    "right": 0.7333,
    "told": {
     "named": 68,
     "agree": 1.0
    },
-   "seconds": 0.16
+   "seconds": 0.19
   },
   "readout": {
-   "digest": "1204efe085d49784d53a4ad3c27eb6d581f771703e4a3f31000477218b4e381a",
+   "digest": "8c725dabf7e8e96a6afcb947910ac08517c0c443777be08941399ac84c7beeb3",
    "turns": 30,
    "right": 0.5333,
    "told": {
     "named": 74,
     "agree": 1.0
    },
-   "seconds": 0.27
+   "seconds": 0.34
   },
   "statistics": {
    "moments": 300,
@@ -51,7 +51,7 @@
    "paid": 8.0
   },
   "yoked looks": {
-   "digest": "5bab63bc658cec9388fea0013e2f8a7c776eb0f4f3cec864336b25900e1a30d0",
+   "digest": "2de56050f4c0aa4d7744fe2cb72411689f0ff0287940258c8c0b977740f7c185",
    "same statistics": true,
    "turns": 30,
    "right": 0.2333,
@@ -61,7 +61,7 @@
    }
   },
   "yoked words": {
-   "digest": "598aebba2d40c89b37b68575d2ee440000e2239501cdb01d5d5e7918c774ddc1",
+   "digest": "549f74206cd233831b1ec054a0fa4dcc696b25eb546a99b45670d78b26047875",
    "same statistics": true,
    "turns": 29,
    "right": 0.0,
@@ -71,7 +71,7 @@
    }
   },
   "yoked rewards": {
-   "digest": "3f82cbf7951b2bb06e1bc4e792e16e82ddfceb4e0c13c60d0457bad6dc4b5a48",
+   "digest": "4f7f349a2aa65c86e47c90979d8b6f8b8f6c07fa8d6536992bf43dd2419c4e44",
    "same statistics": true,
    "turns": 30,
    "right": 0.2667,
@@ -86,34 +86,34 @@
   "moments": 300,
   "words": 54,
   "brain": {
-   "digest": "cc0a368b85d16430a5f852bb12e3b08e2756f24ebb571b32af123ba02ba897c5",
+   "digest": "15854171b4e08492134dadd6b8d53568781212be0406049c8520b5cc31d9f1ca",
    "turns": 30,
    "right": 0.5,
    "told": {
     "named": 75,
     "agree": 1.0
    },
-   "seconds": 7.15
+   "seconds": 6.63
   },
   "table": {
-   "digest": "2c5462c834d27f9274309a386425ed76be49507796b7e82c302a1b4b4ae4bda2",
+   "digest": "6069fca0453438e1f1beaf1f3132b3aeed1fba5bfc33d00b0f20a7c69bf9ff0a",
    "turns": 30,
    "right": 0.7,
    "told": {
     "named": 69,
     "agree": 1.0
    },
-   "seconds": 0.15
+   "seconds": 0.12
   },
   "readout": {
-   "digest": "2901db3be5b1cb8d237ab633da6cf8d5c6335ce6f217297fff64a76ae2e30d20",
+   "digest": "dfe1c4c82ae8081f69d3ae56246fc727ce5e63f7ae41c70656ffa1f022d49de8",
    "turns": 30,
    "right": 0.4,
    "told": {
     "named": 78,
     "agree": 1.0
    },
-   "seconds": 0.29
+   "seconds": 0.21
   },
   "statistics": {
    "moments": 300,
@@ -134,7 +134,7 @@
    "paid": 15.0
   },
   "yoked looks": {
-   "digest": "84ee35ead6e7a77fffcec5524552a1e59c03c73d8fc7f71528681d9f61e1a662",
+   "digest": "2a36276fd46749ecff3422b11e3b5db24177e3085282e416e24d74d547dbed46",
    "same statistics": true,
    "turns": 30,
    "right": 0.2333,
@@ -144,7 +144,7 @@
    }
   },
   "yoked words": {
-   "digest": "ec430f8dd177c1760817417bff6cc10b89eb8b9c0d6ae7b048a1362909bbe9dd",
+   "digest": "b5de436e249b4a54e4bde5b31a934674456c5b8cd5b97de5145a73740653ce52",
    "same statistics": true,
    "turns": 30,
    "right": 0.1,
@@ -154,7 +154,7 @@
    }
   },
   "yoked rewards": {
-   "digest": "a9861d11d4cdcc5655f212bd1a2bfe3a9e3e7175706b769d5bb880bff53152b8",
+   "digest": "23053bc4afd2d1724b4707e81b9fbd9fddaf2581309c0eb2164f3502afd2deb7",
    "same statistics": true,
    "turns": 30,
    "right": 0.5,
@@ -169,34 +169,34 @@
   "moments": 300,
   "words": 54,
   "brain": {
-   "digest": "cb97b4c3053a0e63cee6fbb7b7ce0edbf95b21a7a63307051fe58fee29315ea8",
+   "digest": "44aadbf25a06e94357ba7cb46b76781f39cda35183a4e1fe53b10a9da429756f",
    "turns": 30,
    "right": 0.2,
    "told": {
     "named": 84,
     "agree": 1.0
    },
-   "seconds": 6.15
+   "seconds": 5.84
   },
   "table": {
-   "digest": "dca6ca5e40bebf09a8a4373a52879fbd805a453fc99bfa68727ea27e4d07c0a2",
+   "digest": "5025051204966e5d355388dc0ba5157d021ba437449401e99e1916a16f0fe6fe",
    "turns": 30,
    "right": 0.5,
    "told": {
     "named": 75,
     "agree": 1.0
    },
-   "seconds": 0.15
+   "seconds": 0.14
   },
   "readout": {
-   "digest": "6330b9c30c24fb15ca507dde4a6d186977eab2f110612c356b11603bb4a218b4",
+   "digest": "bbd361c4f17ed2981f5cd44d715c80766bca645a646d24802f655122da7b193e",
    "turns": 30,
    "right": 0.2333,
    "told": {
     "named": 83,
     "agree": 1.0
    },
-   "seconds": 0.29
+   "seconds": 0.27
   },
   "statistics": {
    "moments": 300,
@@ -217,7 +217,7 @@
    "paid": 6.0
   },
   "yoked looks": {
-   "digest": "f4b9a8b8bf3a717f2157946d2eef21af8aafa9e192dc03eb7f42caea0102c580",
+   "digest": "eac19257de4a590d63ecdc583f4325576d5f461f0d55752b8ca9235946c74027",
    "same statistics": true,
    "turns": 30,
    "right": 0.3,
@@ -227,7 +227,7 @@
    }
   },
   "yoked words": {
-   "digest": "7c1ae73c0e47bfd0f230637659546f992860d3ef3e167e7c145227446144a6aa",
+   "digest": "2685c94d2db566b3d2f56734e44d5960df952861e55cb9862170b79f35180ca1",
    "same statistics": true,
    "turns": 29,
    "right": 0.3448,
@@ -237,7 +237,7 @@
    }
   },
   "yoked rewards": {
-   "digest": "63a53c5b9576f2c31d30e5a415db49347d2b2093b754ab45544eb835077ac7ed",
+   "digest": "6d0d8bcf9601c65d99f2476abf759c5f4a6d9c52bd7e63c14757c3e46bc07d5d",
    "same statistics": true,
    "turns": 30,
    "right": 0.2,

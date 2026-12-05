@@ -54,7 +54,7 @@ class TablePlayer:
         self.last: tuple[tuple, str] | None = None
 
     def moment(self, observation: dict[str, Any], reward: float | None, turn: bool
-               ) -> tuple[np.ndarray | None, int]:
+               ) -> tuple[np.ndarray | None, list[int]]:
         if reward is not None and reward > 0 and self.last is not None:
             self.paid[self.last[0]] = self.last[1]
         self.last = None
@@ -65,7 +65,7 @@ class TablePlayer:
             if word is not None and thing is not None:
                 row = self.counts.setdefault(thing, {})
                 row[word] = row.get(word, 0) + 1
-            return None, 0
+            return None, []
         key = (thing, word)
         counted = self.counts.get(thing)
         if key in self.paid:
@@ -75,9 +75,9 @@ class TablePlayer:
         elif self.words:
             answer = self.words[int(self.rng.integers(len(self.words)))]
         else:
-            return None, 0
+            return None, []
         self.last = (key, answer)
-        return self.body.sound((answer,), CAREGIVER, self.rng), 0
+        return self.body.sound((answer,), CAREGIVER, self.rng), []
 
     def focus(self) -> None:
         return None
@@ -96,7 +96,7 @@ class ReadoutPlayer:
         return np.asarray(self.brain.observation_code(observation), dtype=np.float64)[0]
 
     def moment(self, observation: dict[str, Any], reward: float | None, turn: bool
-               ) -> tuple[np.ndarray | None, int]:
+               ) -> tuple[np.ndarray | None, list[int]]:
         if reward is not None and self.last is not None:
             x, choice = self.last
             self.w[:, choice] += self.rate * x * (reward - float(x @ self.w[:, choice]))
@@ -108,13 +108,13 @@ class ReadoutPlayer:
                 target = np.zeros(len(self.words))
                 target[self.words.index(word)] = 1.0
                 self.w += self.rate * np.outer(x, target - x @ self.w)
-            return None, 0
+            return None, []
         x = self._code(observation)
         logits = x @ self.w
         p = np.exp((logits - logits.max()) / self.temperature)
         choice = int(self.rng.choice(len(self.words), p=p / p.sum()))
         self.last = (x, choice)
-        return self.body.sound((self.words[choice],), CAREGIVER, self.rng), 0
+        return self.body.sound((self.words[choice],), CAREGIVER, self.rng), []
 
     def focus(self) -> None:
         return None
