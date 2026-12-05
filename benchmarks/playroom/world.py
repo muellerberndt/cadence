@@ -1,4 +1,4 @@
-"""The playroom's room: a table and a floor with things, and what a body's eyes report of them.
+"""The playroom's room: a table and a floor with things, and the room's geometry.
 
 **Things.** A thing has a kind, a colour, a shape (three readings: round, long, flat), a size, a
 material and whether it can be eaten. ``KINDS`` gives each kind its shape, the colours it comes
@@ -12,13 +12,9 @@ adds things and takes none away (``Room.add``; there is no way to remove a thing
 experiment of the earlier nursery the forgetting came from worlds that vanished (#39). Things
 move (``Room.move``): the caregiver holds one up, puts it down, hands it over.
 
-**What the eyes report.** Before the eye of #415 learns from pixels, a body's eyes report each
-thing in view as readings (``eyes_sense``: hue, shape, size, material as hardness and sheen, and
-its place from the head as a direction, an elevation and a distance), each a population of tuned
-cells (``cadence.senses.Things``). The caregiver is seen through ``carer_sense``: where its face
-turns and tilts in its own frame, whether it looks at the child, where its hand is and whether
-the hand rests, points or holds. Where the caregiver's look lands is not reported: a brain learns
-it from what happens where the caregiver looks.
+**Angles** are degrees throughout: ``azimuth`` gives a point's bearing (to the child's right
+positive) and elevation from the head, ``face_turn`` where the caregiver's face points in its own
+frame. A sense scales them to its tuned cells where it reads them (``head.py``).
 
 Everything here is the world. Nothing in it is part of a brain.
 """
@@ -30,8 +26,6 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
-
-from cadence.senses import Things
 
 COLOURS = {"red": 0.0, "yellow": 0.17, "green": 0.33, "blue": 0.62, "white": 0.85}
 MATERIALS = {  # hardness, sheen
@@ -80,8 +74,8 @@ SHAPES = ("round", "long", "flat")
 
 HEAD = np.array([0.0, 0.0, 0.7])  # the child's eyes: x across, y ahead, z up
 CARER = np.array([0.0, 1.3, 0.85])  # the caregiver's eyes, across the table, facing the child
-LOOK = (0.0, -0.25)  # where a head that does not turn looks: ahead, down at the table
-HELD_UP = np.array([0.0, 0.45, 0.7 + 0.45 * math.tan(LOOK[1] * math.pi / 2)])  # on that line
+AT_TABLE = -20.0  # degrees: the head at rest looks ahead and this far down, at the table
+HELD_UP = HEAD + 0.45 * np.array([0.0, 1.0, math.tan(math.radians(AT_TABLE))])  # on that line
 TABLE = ((-0.6, 0.6), (0.35, 0.9), 0.45)  # x span, y span, the top's height
 FLOOR = ((-1.0, 1.0), (0.25, 1.1), 0.0)
 REACH = 1.6  # the farthest distance the eyes report, the edge of the distance cells
@@ -120,53 +114,21 @@ class Thing:
                 "place": list(self.place)}
 
 
-def bearing(point: Any, head: Any = HEAD) -> tuple[float, float, float]:
-    """A point's direction across (-1 far left to 1 far right), elevation (-1 down to 1 up) and
-    distance (0 to 1 over ``REACH``) from a head looking along +y."""
-    d = np.asarray(point, dtype=np.float64) - np.asarray(head, dtype=np.float64)
+def azimuth(point: Any) -> tuple[float, float, float]:
+    """A point's bearing from the head in degrees (to the child's right positive), its elevation
+    in degrees and its distance."""
+    d = np.asarray(point, dtype=np.float64) - HEAD
     ground = math.hypot(d[0], d[1])
-    direction = math.atan2(d[0], d[1]) / math.pi
-    elevation = math.atan2(d[2], ground) / (math.pi / 2)
-    distance = min(1.0, math.sqrt(ground ** 2 + d[2] ** 2) / REACH)
-    return direction, elevation, distance
-
-
-def in_view(point: Any, look: tuple[float, float] = (0.0, 0.0), field: float = 0.45) -> bool:
-    """Whether a point lies in the eyes' field around the look's direction and elevation."""
-    direction, elevation, _ = bearing(point)
-    return abs(direction - look[0]) <= field and abs(elevation - look[1]) <= field
-
-
-def eyes_sense() -> Things:
-    """The eyes' report of a thing: hue, shape, size, material and place from the head."""
-    return Things({"hue": (0.0, 1.0), "shape": [(0.0, 1.0)] * 3, "size": (0.0, 1.0),
-                   "material": [(0.0, 1.0)] * 2, "direction": (-1.0, 1.0),
-                   "elevation": (-1.0, 1.0), "distance": (0.0, 1.0)}, per=8)
-
-
-def carer_sense() -> Things:
-    """The eyes' report of the caregiver: its face's turn and tilt in its own frame, eye contact,
-    and its hand's place from the head and pose (rest, point, hold)."""
-    return Things({"turn": (-1.0, 1.0), "tilt": (-1.0, 1.0), "contact": (0.0, 1.0),
-                   "hand": [(-1.0, 1.0)] * 2, "pose": [(0.0, 1.0)] * 3}, per=8)
-
-
-def readings(thing: Thing) -> dict[str, list]:
-    """The eyes' readings of a thing, one row."""
-    kind = KINDS[thing.kind]
-    direction, elevation, distance = bearing(thing.place)
-    return {"hue": [COLOURS[thing.colour]], "shape": [list(kind.shape)],
-            "size": [thing.scale], "material": [list(MATERIALS[thing.material])],
-            "direction": [direction], "elevation": [elevation], "distance": [distance]}
+    return (math.degrees(math.atan2(d[0], d[1])), math.degrees(math.atan2(d[2], ground)),
+            math.sqrt(ground ** 2 + d[2] ** 2))
 
 
 def face_turn(target: Any) -> tuple[float, float]:
-    """The caregiver's face turned to a point, in its own frame: across (its left to its right,
-    -1 to 1) and up or down. It faces the child, so its right is the child's left."""
+    """The caregiver's face turned to a point, in degrees in its own frame: across (to its own
+    right positive; it faces the child, so its right is the child's left) and up."""
     d = np.asarray(target, dtype=np.float64) - CARER
-    across = math.atan2(-d[0], -d[1]) / math.pi
-    tilt = math.atan2(d[2], math.hypot(d[0], d[1])) / (math.pi / 2)
-    return across, tilt
+    return (math.degrees(math.atan2(-d[0], -d[1])),
+            math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))))
 
 
 class Room:

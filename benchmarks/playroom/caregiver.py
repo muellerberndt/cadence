@@ -1,27 +1,28 @@
-"""The playroom's caregiver: a face with a gaze, a hand and a voice, with behaviours of declared
+"""The playroom's caregiver: a face with a gaze, a hand and words, with behaviours of declared
 parameters, a schedule a step writes, a seed, and its yoked twins (the design of #32).
 
 **Acts.** At each moment the caregiver's ``Act`` says where its face looks (a thing, the child or
-nothing), what its hand does (rests, points at a thing, holds a thing up), what it says (one
-utterance: a word, or a phrase in one breath, in a voice), whether it is the child's turn to
-answer, the reward it gives for the child's last act, and the things it moves. ``by`` names who
-acted: the caregiver, a yoked twin, or a visitor. Words said apart are acts of their own.
+nothing), what its hand does (rests, points at a thing, holds a thing up), the word it says (one
+word a moment, as text; a question or a sentence is a word a moment), whether it is the child's
+turn to answer, the reward it gives for the child's last act, and the things it moves. ``by``
+names who acted: the caregiver, a yoked twin, or a visitor.
 
 **Behaviours.** Each returns the moments it takes as acts, with the parameters it is given:
 
 - ``look_at(thing, moments)``, ``point_at(thing, moments)``, ``hold_up(thing, moments)``
 - ``name(thing, facet, look, hold)``: looks at the thing (or holds it up) and says the word of
   one of its facets
-- ``ask(words, thing)``: says a question about the thing and gives the child the turn
+- ``ask(words, thing)``: says a question about the thing, a word a moment, and gives the child
+  the turn at its last word
 - ``answer(word, thing)``: says the answer to its own question
-- ``mirror(word)``: says back the word it heard the child say, in its own voice
+- ``mirror(word)``: says back the word the child said
 - ``reward(value)``: pays the child's last act
 - ``do(verb, thing, to)``: moves a thing (``give`` brings it to the child, ``put`` sets it down)
-- ``tell(words)``: says a sentence
+- ``tell(words)``: says a sentence, a word a moment
 
 **Schedules.** A step's schedule is a generator that yields the caregiver's acts one moment at a
 time and is sent what the child said at that moment (``Heard``): the caregiver answers, mirrors
-and pays what it hears. ``free_play`` is the schedule of the room's own tests: it holds up,
+and pays what the child says. ``free_play`` is the schedule of the room's own tests: it holds up,
 points at and names things, asks what a thing is and pays a right answer.
 
 **Yoked twins.** A twin replays a life's acts moment by moment with one channel cut from what it
@@ -30,7 +31,7 @@ tells (``yoked``):
 - ``looks``: the same looks, points and holds at the same moments for as long, each at a thing
   drawn at random from the room, so where the caregiver looks tells nothing of what it says or
   of what happens next (the things it moves move as in the life);
-- ``words``: the same utterances, each moved to a moment drawn at random from the life, so a word
+- ``words``: the same words, each moved to a moment drawn at random from the life, so a word
   comes with whatever is then in view;
 - ``rewards``: the same rewards at the same moments, whatever the child said.
 
@@ -46,11 +47,9 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 import numpy as np
-from lexicon import CAREGIVER, HELD_OUT, VOICES
 from world import Room, Thing
 
 CHANNELS = ("looks", "words", "rewards")
-LESSON_VOICES = tuple(v for v in range(len(VOICES)) if v not in HELD_OUT)
 
 
 @dataclass(frozen=True)
@@ -59,8 +58,7 @@ class Act:
     gaze: int | str | None = None  # a thing's id, "child", or None
     hand: str = "rest"  # rest, point or hold
     at: int | None = None  # the thing the hand points at or holds
-    says: tuple[str, ...] = ()
-    voice: int = CAREGIVER
+    says: str | None = None  # the word said this moment
     turn: bool = False  # the child's turn to answer
     reward: float | None = None  # for the child's last act
     moves: tuple[tuple[int, tuple[float, float, float]], ...] = ()  # (thing, new place)
@@ -68,14 +66,13 @@ class Act:
 
     def record(self) -> dict[str, Any]:
         out = asdict(self)
-        out["says"] = list(self.says)
         out["moves"] = [[t, list(p)] for t, p in self.moves]
         return out
 
 
 @dataclass(frozen=True)
 class Heard:
-    """What the caregiver heard at a moment: the word the child said, as the trainer hears it."""
+    """What the caregiver read at a moment: the word the child said, as the trainer reads it."""
 
     said: str | None = None
 
@@ -85,12 +82,7 @@ class Behaviours:
     """The caregiver's behaviours with their declared parameters."""
 
     look: int = 2  # moments a look, a point or a hold-up lasts
-    voice: int = CAREGIVER
-    voices: tuple[int, ...] = (CAREGIVER,)  # voices the caregiver speaks in, drawn per utterance
     rng: np.random.Generator = field(default_factory=lambda: np.random.default_rng(0))
-
-    def _voice(self) -> int:
-        return int(self.rng.choice(self.voices)) if len(self.voices) > 1 else self.voices[0]
 
     def look_at(self, thing: Thing, moments: int | None = None) -> list[Act]:
         return [Act("look_at", gaze=thing.id)] * (moments or self.look)
@@ -109,18 +101,17 @@ class Behaviours:
         hand = "hold" if hold else "point" if point else "rest"
         base = Act("name", gaze="child" if hold else thing.id, hand=hand,
                    at=None if hand == "rest" else thing.id)
-        return [replace(base, says=(word,), voice=self._voice())]
+        return [replace(base, says=word)]
 
     def ask(self, words: tuple[str, ...], thing: Thing, *, hold: bool = False) -> list[Act]:
         base = Act("ask", gaze="child", hand="hold" if hold else "point", at=thing.id)
-        return [replace(base, says=tuple(words), voice=self._voice(), turn=True)]
+        return [replace(base, says=w, turn=k == len(words) - 1) for k, w in enumerate(words)]
 
     def answer(self, word: str, thing: Thing) -> list[Act]:
-        return [Act("answer", gaze=thing.id, hand="point", at=thing.id, says=(word,),
-                    voice=self._voice())]
+        return [Act("answer", gaze=thing.id, hand="point", at=thing.id, says=word)]
 
     def mirror(self, word: str) -> list[Act]:
-        return [Act("mirror", gaze="child", says=(word,), voice=self.voice)]
+        return [Act("mirror", gaze="child", says=word)]
 
     def reward(self, value: float = 1.0) -> list[Act]:
         return [Act("reward", gaze="child", reward=float(value))]
@@ -138,7 +129,7 @@ class Behaviours:
                     moves=((thing.id, tuple(float(v) for v in place)),))]
 
     def tell(self, words: tuple[str, ...]) -> list[Act]:
-        return [Act("tell", gaze="child", says=tuple(words), voice=self._voice())]
+        return [Act("tell", gaze="child", says=w) for w in words]
 
 
 Schedule = Generator[Act, Heard, None]
@@ -201,15 +192,14 @@ def yoked(acts: list[dict[str, Any]], room_ids: list[list[int]], channel: str,
         spoken = [t for t, a in enumerate(records) if a["says"]]
         moved = sorted(rng.choice(len(records), size=len(spoken), replace=False).tolist())
         order = rng.permutation(len(spoken))
-        words = [{k: records[t][k] for k in ("says", "voice", "turn")} for t in spoken]
+        words = [{k: records[t][k] for k in ("says", "turn")} for t in spoken]
         for t in spoken:
-            records[t] = {**records[t], "says": [], "turn": False}
+            records[t] = {**records[t], "says": None, "turn": False}
         for k, t in enumerate(moved):
             records[t] = {**records[t], **words[int(order[k])]}
     last: tuple[int | None, int | None] = (None, None)  # (the master's target, the twin's draw)
     for t, a in enumerate(records):
-        act = Act(**{**a, "says": tuple(a["says"]),
-                     "moves": tuple((m[0], tuple(m[1])) for m in a["moves"]),
+        act = Act(**{**a, "moves": tuple((m[0], tuple(m[1])) for m in a["moves"]),
                      "by": f"yoked {channel}"})
         if channel == "looks":
             target = _target(a)
@@ -227,8 +217,7 @@ def replay(acts: list[dict[str, Any]]) -> Iterator[Act]:
     """A life's caregiver acts, as logged, again: a life continued from a save, or the life a
     twin is read beside."""
     for a in acts:
-        yield Act(**{**a, "says": tuple(a["says"]),
-                     "moves": tuple((m[0], tuple(m[1])) for m in a["moves"])})
+        yield Act(**{**a, "moves": tuple((m[0], tuple(m[1])) for m in a["moves"])})
 
 
 def _target(a: dict[str, Any]) -> int | None:
@@ -249,9 +238,9 @@ def statistics(acts: list[dict[str, Any]]) -> dict[str, Any]:
     hands = {pose: sum(1 for a in acts if a["hand"] == pose) for pose in ("point", "hold")}
     words: dict[str, int] = {}
     for a in acts:
-        for w in a["says"]:
-            words[w] = words.get(w, 0) + 1
+        if a["says"] is not None:
+            words[a["says"]] = words.get(a["says"], 0) + 1
     paid = [a["reward"] for a in acts if a["reward"] is not None]
     return {"moments": len(acts), "looks": looks, **hands, "words": dict(sorted(words.items())),
-            "utterances": sum(1 for a in acts if a["says"]), "rewards": len(paid),
+            "turns": sum(1 for a in acts if a["turn"]), "rewards": len(paid),
             "paid": round(float(sum(paid)), 9)}

@@ -15,14 +15,12 @@ import caregiver as cg  # noqa: E402
 import door  # noqa: E402
 import playroom as pr  # noqa: E402
 from arms import ReadoutPlayer, TablePlayer  # noqa: E402
-from lexicon import CAREGIVER, HELD_OUT, VOICES, WORDS, Lexicon  # noqa: E402
-from world import HELD_UP, KINDS, Room, bearing  # noqa: E402
+from head import Head  # noqa: E402
+from lexicon import ON, OVERLAP, WIDTH, WORDS, Lexicon  # noqa: E402
+from world import AT_TABLE, HELD_UP, KINDS, Room, azimuth  # noqa: E402
 
-from cadence.senses import Ear  # noqa: E402
-
-EAR = Ear()
-LEXICON = Lexicon(0, EAR)
-BODY = door.FixedHead(EAR, LEXICON)
+LEXICON = Lexicon(0)
+BODY = Head(LEXICON)  # held still
 
 
 def small_brain(founder: int = 0):
@@ -32,27 +30,27 @@ def small_brain(founder: int = 0):
 def free_play(player, moments: int, seed: int = 3) -> door.Log:
     room = Room()
     schedule = cg.free_play(room, np.random.default_rng((seed, 1)), moments)
-    return door.run(player, BODY, room, schedule, moments, seed=seed)
+    return door.run(player, BODY, room, schedule, moments)
 
 
-def test_the_trainer_hears_every_voice_and_the_held_out_ones():
-    rng = np.random.default_rng(0)
-    for voice in range(len(VOICES)):
-        right = [LEXICON.heard(LEXICON.take(w, voice, rng)) == w for w in LEXICON.words]
-        assert np.mean(right) >= 0.97, (voice, np.mean(right))
-    assert set(HELD_OUT) < set(range(len(VOICES))) and CAREGIVER not in HELD_OUT
-    assert LEXICON.heard(np.zeros((1, EAR.width))) is None
+def test_each_word_lights_its_own_cells_and_is_read_back():
+    for word in LEXICON.words:
+        code = LEXICON.code(word)
+        assert code.shape == (1, WIDTH) and np.count_nonzero(code) == ON
+        assert np.isclose(np.linalg.norm(code), 1.0) and LEXICON.read(code) == word
+    table = np.stack([LEXICON.codes[w] > 0 for w in WORDS]).astype(int)
+    shared = table @ table.T - np.diag([ON] * len(WORDS))
+    assert shared.max() <= OVERLAP  # no two words share more than OVERLAP cells
+    assert LEXICON.read(np.zeros((1, WIDTH))) is None
 
 
-def test_a_word_keeps_its_form_when_words_are_added_and_founders_differ():
-    few = Lexicon(0, EAR, {"ball": "kind", "red": "colour"})
-    assert few.forms["ball"] == LEXICON.forms["ball"] and few.forms["red"] == LEXICON.forms["red"]
+def test_a_word_keeps_its_cells_when_words_are_added_and_founders_differ():
+    few = Lexicon(0, {"ball": "kind", "red": "colour"})
     few.add({"cup": "kind"})
-    assert few.forms["cup"] == LEXICON.forms["cup"] and few.words == ["ball", "red", "cup"]
-    assert len(set(LEXICON.forms.values())) == len(WORDS)  # no two words share a form
-    other = Lexicon(1, EAR)
-    assert sum(other.forms[w] == LEXICON.forms[w] for w in WORDS) < len(WORDS) // 4
-    assert np.allclose(np.linalg.norm(LEXICON.written("ball")), 1.0)
+    assert few.words == ["ball", "red", "cup"]
+    assert all(np.array_equal(few.codes[w], LEXICON.codes[w]) for w in ("ball", "red", "cup"))
+    other = Lexicon(1)
+    assert sum(np.array_equal(other.codes[w], LEXICON.codes[w]) for w in WORDS) == 0
 
 
 def test_the_room_adds_and_moves_and_never_removes():
@@ -79,7 +77,7 @@ def test_a_thing_held_up_is_what_the_eyes_report():
         observation, seen = BODY.observe(room, act, None)
         assert seen == thing.id
         assert set(observation) <= set(BODY.senses)  # only the declared senses reach the brain
-    assert bearing(HELD_UP)[1] == pytest.approx(-0.25)
+    assert azimuth(HELD_UP)[1] == pytest.approx(AT_TABLE) and BODY.pitch == AT_TABLE
 
 
 def test_a_seed_reproduces_a_lifes_log_to_the_bit():
@@ -95,12 +93,12 @@ def test_a_seed_reproduces_a_lifes_log_to_the_bit():
 def test_each_yoked_twin_carries_the_statistics_and_cuts_its_tie():
     master = free_play(TablePlayer(BODY, np.random.default_rng(0)), 160)
     statistics = cg.statistics(master.acts())
-    assert statistics["looks"] > 0 and statistics["rewards"] > 0 and statistics["utterances"] > 0
+    assert statistics["looks"] > 0 and statistics["rewards"] > 0 and statistics["turns"] > 0
     assert pr.told(master)["agree"] == 1.0
     for channel in cg.CHANNELS:
         acts = cg.yoked(master.acts(), master.room_ids(), channel, np.random.default_rng(5))
         twin = door.run(TablePlayer(BODY, np.random.default_rng(0)), BODY, Room(), acts, 160,
-                        seed=3, rooms=master.states())
+                        rooms=master.states())
         assert cg.statistics(twin.acts()) == statistics, channel
         assert twin.states() == master.states()  # the room is the life's
         if channel == "rewards":  # paid at the life's moments, whatever the twin said
@@ -114,12 +112,12 @@ def test_each_yoked_twin_carries_the_statistics_and_cuts_its_tie():
 def test_a_visitor_takes_over_a_behaviour_and_is_logged():
     room = Room()
     schedule = cg.free_play(room, np.random.default_rng((3, 1)), 12)
-    visitor = cg.Visitor({2: cg.Act("tell", gaze="child", says=("look", "a", "ball")),
+    visitor = cg.Visitor({2: cg.Act("tell", gaze="child", says="ball"),
                           5: lambda act: replace(act, reward=1.0)})
-    log = door.run(TablePlayer(BODY, np.random.default_rng(0)), BODY, room, schedule, 12, seed=3,
+    log = door.run(TablePlayer(BODY, np.random.default_rng(0)), BODY, room, schedule, 12,
                    visitor=visitor)
     acts = log.acts()
-    assert acts[2]["by"] == "visitor" and acts[2]["says"] == ["look", "a", "ball"]
+    assert acts[2]["by"] == "visitor" and acts[2]["says"] == "ball"
     assert acts[5]["by"] == "visitor" and acts[5]["reward"] == 1.0
     assert {a["by"] for i, a in enumerate(acts) if i not in (2, 5)} == {"caregiver"}
 
@@ -130,10 +128,12 @@ def test_the_arms_live_through_the_door_and_are_read():
     for log in (table, readout):
         read = pr.answers(log)
         assert read["turns"] >= 15 and read["right"] is not None
-    assert pr.answers(table)["right"] >= 0.5  # a table of paid answers is the bar a test is not
+    assert pr.answers(table)["right"] > 0  # the table keeps what it was paid for
 
 
-def test_the_written_control_hears_words_as_written_forms():
-    body = door.FixedHead(EAR, LEXICON, written=True)
-    assert body.hearing == "written" and body.senses["written"] == 64
-    assert body.heard(body.sound(("ball",), 0, np.random.default_rng(0))) == "ball"
+def test_a_question_is_a_word_a_moment_with_the_turn_at_its_last():
+    room, rng = Room(), np.random.default_rng(2)
+    thing = room.add(rng)
+    acts = cg.Behaviours(rng=rng).ask(("what", "is", "this"), thing)
+    assert [a.says for a in acts] == ["what", "is", "this"]
+    assert [a.turn for a in acts] == [False, False, True]

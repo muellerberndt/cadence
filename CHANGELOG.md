@@ -16,13 +16,15 @@
 ### Added
 
 - The playroom (`benchmarks/playroom`, #399), the instrument of the roadmap: a room of things
-  that steps add to and never take from; each founder's lexicon of sound forms said by eight
-  voices, two held out, with a written control; the caregiver of #32 with declared behaviours, a
-  free-play schedule, a visitor and three yoked twins that carry its statistics exactly; the door
-  a brain lives through, with a log a seed reproduces to the bit; the lookup table and the
-  delta-rule readout on the same door; and the head of #414 (a neck of two slots of fixed levels,
-  two declared eyes, an ear with the sound's direction, the focus turning the head) with the
-  contract tests of a body's adapter.
+  that steps add to and never take from; words as text, one word a moment, each founder's lexicon
+  a token of cells drawn for it; the caregiver of #32 with declared behaviours, a free-play
+  schedule, a visitor and three yoked twins that carry its statistics exactly; the door a brain
+  lives through, with a log a seed reproduces to the bit; the lookup table and the delta-rule
+  readout on the same door; and its one body, the head of #414 (a neck of two slots of fixed
+  levels, held still, turned by the focus or by the brain's slots; two declared eyes; words in and
+  out as text) with the contract tests of a body's adapter. The browser harness
+  (`kernels/wasm/browser/run.py`) bundles another folder's scripts with `--with DIR`, and a
+  moment of the playroom in a browser tab is timed (`benchmarks/playroom/browser.py`).
 
 ## 0.106.0 - 2026-12-04
 

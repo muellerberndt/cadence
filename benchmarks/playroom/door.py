@@ -2,31 +2,29 @@
 
 **The body.** A brain is declared as the assembly guide declares one (``docs/assembly.md``):
 senses by name, a voice, records of bound moments, and a map of things when it has one. A body
-names the senses it carries (``senses``) and the sense its voice speaks in (``hearing``), and makes
-each moment's observation from the room, the caregiver's act and the sound in the room
-(``observe``). The bodies of #414 plug in here. ``FixedHead`` is the symbols chamber's body: a
-head that does not turn, looking ahead and down at the table. Its eyes report the thing nearest
-their line of sight; a thing held up for the child is on that line. They also report the
-caregiver's face and hand. Its ear hears the room's utterance as one code. ``written=True``
-gives it the written form of each word in place of the sound: the written control.
+names the senses it carries (``senses``), the sense its voice speaks in (``hearing``) and its
+motor slots (``slots``); it makes each moment's observation from the room, the caregiver's act and
+the word said in the room (``observe``), gives a word in its hearing (``text``), reads the word
+the child said as the trainer does (``read``), and moves after the moment (``after``). The head of
+#414 (``head.Head``) is the body; the later bodies of #414 plug in the same way.
 
 **The player.** What lives through the door: a brain (``BrainPlayer``) or a control arm
 (``arms.py``). At each moment it is given the observation and the caregiver's reward for its last
-act, and at its turn it answers with a sound. A brain is reached through its senses, its voice
+act, and at its turn it answers with a word. A brain is reached through its senses, its voice
 (``say``) and ``live`` alone; the log reads its focus.
 
 **The life.** ``run`` lives a player through a caregiver's acts for a number of moments. Each
-moment: the caregiver acts (a visitor may take over), the things it moves move, the caregiver's
-utterance is said as a take (noise drawn from the life's seed and the moment), the body makes the
-observation, the player lives the moment, and what the child said goes back to the caregiver as
-the trainer hears it, and the body moves (``after``). A twin's life replays the room of the life
-it is yoked to.
+moment: the caregiver acts (a visitor may take over), the things it moves move, the body makes
+the observation with the caregiver's word, the player lives the moment, what the child said goes
+back to the caregiver as the trainer reads it, and the body moves (``after``). A twin's life
+replays the room of the life it is yoked to. Nothing in a life draws at random but the
+caregiver's schedule and the brain, so their seeds give the same log to the bit
+(``Log.digest``).
 
 **The log.** One record a moment: the room's true state where it changed, the caregiver's act,
-the child's side (the thing its eyes reported, its focus, the word it said as the trainer hears
-it, its action, and digests of every array sent to it and of the sound it said) and the body's
-(where its limbs are after the moment). A seed
-gives the same log to the bit (``Log.digest``). Sentences are graded against it.
+the child's side (the thing its eyes reported, its focus, the word it said as the trainer reads
+it, its action, and digests of every array sent to it and of what it said) and the body's (where
+its limbs are after the moment). Sentences are graded against it.
 """
 
 from __future__ import annotations
@@ -40,40 +38,22 @@ from typing import Any, Protocol
 
 import numpy as np
 from caregiver import Act, Heard, Visitor
-from lexicon import WRITTEN, Lexicon
-from world import (
-    CARER,
-    HEAD,
-    HELD_UP,
-    LOOK,
-    Room,
-    Thing,
-    bearing,
-    carer_sense,
-    eyes_sense,
-    face_turn,
-    in_view,
-    readings,
-)
+from world import Room
 
 import cadence as cd
-from cadence.senses import Ear
-
-REST = np.array([0.3, 1.05, 0.45])  # the caregiver's hand at rest, on its side of the table
-POSES = ("rest", "point", "hold")
 
 
 class Body(Protocol):
     senses: dict[str, Any]
     hearing: str
+    slots: tuple[int, ...]
 
-    def observe(self, room: Room, act: Act, sound: np.ndarray | None
+    def observe(self, room: Room, act: Act, word: np.ndarray | None
                 ) -> tuple[dict[str, Any], int | None]: ...
 
-    def sound(self, says: tuple[str, ...], voice: int, rng: np.random.Generator
-              ) -> np.ndarray: ...
+    def text(self, word: str) -> np.ndarray: ...
 
-    def heard(self, code: np.ndarray) -> str | None: ...
+    def read(self, code: np.ndarray) -> str | None: ...
 
     def after(self, room: Room, action: list[int], focus: list[float] | None
               ) -> dict[str, Any]: ...
@@ -91,98 +71,15 @@ def _digest(arrays: dict[str, Any]) -> str:
     return h.hexdigest()
 
 
-class FixedHead:
-    """A head that does not turn: eyes on the table, the caregiver in view, an ear, a voice."""
-
-    def __init__(self, ear: Ear, lexicon: Lexicon, *, written: bool = False) -> None:
-        self.eyes, self.carer, self.ear, self.lexicon = eyes_sense(), carer_sense(), ear, lexicon
-        self.written = written
-        self.hearing = "written" if written else "ear"
-        self.senses = {"eyes": self.eyes.widths, "carer": self.carer.widths,
-                       self.hearing: WRITTEN if written else ear.width}
-
-    def seen_place(self, thing: Thing, act: Act) -> np.ndarray:
-        held = act.hand == "hold" and act.at == thing.id
-        return HELD_UP if held else np.asarray(thing.place)
-
-    def report(self, room: Room, act: Act) -> Thing | None:
-        """The thing nearest the line of sight among those in view; a thing held up is on it."""
-        best, nearest = None, np.inf
-        for thing in room.things:
-            place = self.seen_place(thing, act)
-            if not in_view(place, LOOK):
-                continue
-            direction, elevation, distance = bearing(place)
-            off = (direction - LOOK[0]) ** 2 + (elevation - LOOK[1]) ** 2 + 1e-3 * distance
-            if off < nearest:
-                best, nearest = thing, off
-        return best
-
-    def observe(self, room: Room, act: Act, sound: np.ndarray | None
-                ) -> tuple[dict[str, Any], int | None]:
-        thing = self.report(room, act)
-        observation: dict[str, Any] = {}
-        if thing is not None:
-            seen = readings(thing)
-            place = self.seen_place(thing, act)
-            seen["direction"], seen["elevation"], seen["distance"] = (
-                [v] for v in bearing(place))
-            observation["eyes"] = self.eyes.rows(seen)
-        if act.gaze == "child":
-            target = HEAD
-        elif isinstance(act.gaze, int):
-            target = self.seen_place(room.things[act.gaze], act)
-        else:
-            target = CARER + np.array([0.0, -1.0, 0.0])
-        turn, tilt = face_turn(target)
-        if act.hand == "rest" or act.at is None:
-            hand = REST
-        elif act.hand == "hold":
-            hand = HELD_UP
-        else:
-            hand = CARER + 0.55 * (np.asarray(room.things[act.at].place) - CARER)
-        direction, elevation, _ = bearing(hand)
-        pose = [1.0 if act.hand == p else 0.0 for p in POSES]
-        observation["carer"] = self.carer.rows({
-            "turn": [turn], "tilt": [tilt], "contact": [1.0 if act.gaze == "child" else 0.0],
-            "hand": [[direction, elevation]], "pose": [pose]})
-        if sound is not None:
-            observation[self.hearing] = sound
-        return observation, None if thing is None else thing.id
-
-    def sound(self, says: tuple[str, ...], voice: int, rng: np.random.Generator) -> np.ndarray:
-        """The utterance as this body's hearing receives it."""
-        if self.written:
-            code = np.sum([self.lexicon.written(w) for w in says], axis=0)
-            return code / np.linalg.norm(code)
-        return self.lexicon.take(list(says), voice, rng)
-
-    def heard(self, code: np.ndarray) -> str | None:
-        """What the trainer hears in a sound the child said."""
-        if not self.written:
-            return self.lexicon.heard(code)
-        code = np.asarray(code, dtype=np.float64).reshape(-1)
-        if not np.any(code):
-            return None
-        forms = np.stack([self.lexicon.written_forms[w] for w in self.lexicon.words])
-        return self.lexicon.words[int(np.argmax(forms @ code))]
-
-    def after(self, room: Room, action: list[int], focus: list[float] | None
-              ) -> dict[str, Any]:
-        """A head that does not turn: nothing moves."""
-        return {}
-
-
 def compose(founder: int, body: Body, *, code: int = 512, bound: int = 512,
             **options: Any) -> cd.Brain:
-    """A brain declared through the door: the body's senses and motor slots (two actions for a
-    body that does not move), a voice in its hearing, records of bound moments, arousal. A
-    step's protocol declares its own brain; this is the symbols chamber's."""
-    slots = getattr(body, "slots", None)
-    motor: dict[str, Any] = (
-        {"actions": int(sum(slots)), "slots": tuple(slots)} if slots else {"actions": 2})
-    return cd.Brain.compose(senses=body.senses, code=code, bound=bound, voice=body.hearing,
-                            arousal=True, seed=founder, backend="cpu", **motor, **options)
+    """A brain declared through the door: the body's senses and motor slots, a voice in its
+    hearing, records of bound moments, arousal. A step's protocol declares its own brain; this is
+    the symbols chamber's."""
+    return cd.Brain.compose(senses=body.senses, actions=int(sum(body.slots)),
+                            slots=tuple(body.slots), code=code, bound=bound,
+                            voice=body.hearing, arousal=True, seed=founder, backend="cpu",
+                            **options)
 
 
 class BrainPlayer:
@@ -236,7 +133,7 @@ class Log:
 
 
 def run(player: Any, body: Body, room: Room, carer: Iterator[Act], moments: int, *,
-        seed: int, visitor: Visitor | None = None,
+        visitor: Visitor | None = None,
         rooms: list[list[dict[str, Any]]] | None = None, start: int = 0) -> Log:
     """A life of ``moments`` moments through the door (fewer if the caregiver's schedule ends),
     numbered from ``start`` (a life continued from a save). ``rooms`` replays a logged room,
@@ -253,16 +150,15 @@ def run(player: Any, body: Body, room: Room, carer: Iterator[Act], moments: int,
             room.things = Room.restore(rooms[t]).things
         for thing_id, place in act.moves:
             room.move(thing_id, place)
-        sound = (body.sound(act.says, act.voice, np.random.default_rng((seed, 19, t)))
-                 if act.says else None)
-        observation, seen = body.observe(room, act, sound)
+        word = body.text(act.says) if act.says is not None else None
+        observation, seen = body.observe(room, act, word)
         said, action = player.moment(observation, act.reward, act.turn)
-        heard = Heard(body.heard(said) if said is not None else None)
+        heard = Heard(body.read(said) if said is not None else None)
         focus = player.focus()
         record: dict[str, Any] = {"t": t, "carer": act.record(), "child": {
             "seen": seen, "focus": focus, "said": heard.said, "action": action,
             "sent": _digest(observation),
-            "said_code": None if said is None else _digest({"voice": said})},
+            "said_code": None if said is None else _digest({"text": said})},
             "body": body.after(room, action, focus)}
         state = room.state()
         if state != last:

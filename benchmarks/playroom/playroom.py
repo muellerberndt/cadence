@@ -2,7 +2,7 @@
 yoked twins of it.
 
 For each founder: a brain lives ``--moments`` moments of the caregiver's free play
-(``caregiver.free_play``) through the fixed head (``door.FixedHead``); the lookup table and the
+(``caregiver.free_play``) through the head held still (``head.Head``); the lookup table and the
 delta-rule readout live the same play; then a fresh brain of the founder lives each yoked twin of
 the brain's life. Reported for each: the log's digest, the answers right at the child's turns
 (the kind of the thing asked about), how often a kind's name was said while the caregiver showed
@@ -31,10 +31,9 @@ if str(HERE) not in sys.path:
 import caregiver as cg  # noqa: E402
 import door  # noqa: E402
 from arms import ReadoutPlayer, TablePlayer  # noqa: E402
+from head import Head  # noqa: E402
 from lexicon import Lexicon  # noqa: E402
 from world import KINDS, Room  # noqa: E402
-
-from cadence.senses import Ear  # noqa: E402
 
 CODE, BOUND = 512, 512
 
@@ -56,19 +55,18 @@ def told(log: door.Log) -> dict[str, Any]:
     hits = []
     for m, state in zip(log.moments, log.states(), strict=True):
         act = m["carer"]
-        if len(act["says"]) != 1 or act["says"][0] not in KINDS:
+        if act["says"] not in KINDS:
             continue
         shown = act["at"] if act["at"] is not None else (
             act["gaze"] if isinstance(act["gaze"], int) else None)
         if shown is not None:
-            hits.append(state[shown]["kind"] == act["says"][0])
+            hits.append(state[shown]["kind"] == act["says"])
     return {"named": len(hits), "agree": round(float(np.mean(hits)), 4) if hits else None}
 
 
 def life(founder: int, moments: int, logs: Path | None = None) -> dict[str, Any]:
-    ear = Ear()
-    lexicon = Lexicon(founder, ear)
-    body = door.FixedHead(ear, lexicon)
+    lexicon = Lexicon(founder)
+    body = Head(lexicon)
     seed = founder
     out: dict[str, Any] = {"founder": founder, "moments": moments, "words": len(lexicon.words)}
     lives: dict[str, door.Log] = {}
@@ -83,7 +81,7 @@ def life(founder: int, moments: int, logs: Path | None = None) -> dict[str, Any]
             player = ReadoutPlayer(door.compose(founder, body, code=CODE, bound=BOUND), body,
                                    np.random.default_rng((seed, 31)))
         began = time.time()
-        lives[name] = door.run(player, body, room, schedule, moments, seed=seed)
+        lives[name] = door.run(player, body, room, schedule, moments)
         out[name] = {"digest": lives[name].digest(), **answers(lives[name]),
                      "told": told(lives[name]), "seconds": round(time.time() - began, 2)}
     master = lives["brain"]
@@ -93,7 +91,7 @@ def life(founder: int, moments: int, logs: Path | None = None) -> dict[str, Any]
         acts = cg.yoked(master.acts(), master.room_ids(), channel,
                         np.random.default_rng((seed, 23)))
         player = door.BrainPlayer(door.compose(founder, body, code=CODE, bound=BOUND))
-        twin = door.run(player, body, Room(), acts, moments, seed=seed, rooms=master.states())
+        twin = door.run(player, body, Room(), acts, moments, rooms=master.states())
         lives[f"yoked {channel}"] = twin
         out[f"yoked {channel}"] = {"digest": twin.digest(),
                                    "same statistics": cg.statistics(twin.acts()) == statistics,

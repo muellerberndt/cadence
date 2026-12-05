@@ -3,20 +3,18 @@ door as a brain, on the same caregiver (rule 4 of #109: a test either passes is 
 and sets no bar).
 
 **The table** (``TablePlayer``) keys a thing by the cells its eyes' hue, shape, size and material
-light (its place left out). When one word is heard with a thing in view it counts the word with
-the thing. At its turn it says the answer paid before for the thing and the utterance heard,
-else the word counted most with the thing, else a word drawn among those it has heard; a reward
-keeps the answer it paid. It hears an utterance as the trainer's ear does (the nearest word): a
-perfect ear, a declared advantage.
+light (its place left out). When a word comes with a thing in view it counts the word with the
+thing. At its turn it says the answer paid before for the thing and the word that came with the
+turn, else the word counted most with the thing, else a word drawn among those it has had; a
+reward keeps the answer it paid.
 
 **The readout** (``ReadoutPlayer``) reads a brain's code (``Brain.observation_code``; the brain
-gives its code and does not live). When one word is heard with a thing in view, the code of the
-moment without the sound is taught that word by the delta rule; at its turn it reads the code of
+gives its code and does not live). When a word comes with a thing in view, the code of the
+moment without the word is taught that word by the delta rule; at its turn it reads the code of
 the whole moment and chooses a word by softmax at ``temperature``; a reward teaches the chosen
 word's weight by the delta rule.
 
-Both say a word as a take in the caregiver's voice and are read by the trainer's ear as a brain's
-sound is.
+Both say a word in the text sense and are read by the trainer as a brain's word is.
 """
 
 from __future__ import annotations
@@ -24,17 +22,14 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from door import FixedHead
-from lexicon import CAREGIVER
+from head import IDENTITY, Head
 
 import cadence as cd
 
-IDENTITY = ("hue", "shape", "size", "material")
 
-
-def _heard(body: FixedHead, observation: dict[str, Any]) -> str | None:
-    sound = observation.get(body.hearing)
-    return None if sound is None else body.heard(sound)
+def _read(body: Head, observation: dict[str, Any]) -> str | None:
+    word = observation.get(body.hearing)
+    return None if word is None else body.read(word)
 
 
 def _thing(observation: dict[str, Any]) -> tuple | None:
@@ -46,7 +41,7 @@ def _thing(observation: dict[str, Any]) -> tuple | None:
 
 
 class TablePlayer:
-    def __init__(self, body: FixedHead, rng: np.random.Generator) -> None:
+    def __init__(self, body: Head, rng: np.random.Generator) -> None:
         self.body, self.rng = body, rng
         self.counts: dict[tuple, dict[str, int]] = {}
         self.paid: dict[tuple, str] = {}
@@ -58,7 +53,7 @@ class TablePlayer:
         if reward is not None and reward > 0 and self.last is not None:
             self.paid[self.last[0]] = self.last[1]
         self.last = None
-        word, thing = _heard(self.body, observation), _thing(observation)
+        word, thing = _read(self.body, observation), _thing(observation)
         if word is not None and word not in self.words:
             self.words.append(word)
         if not turn:
@@ -77,14 +72,14 @@ class TablePlayer:
         else:
             return None, []
         self.last = (key, answer)
-        return self.body.sound((answer,), CAREGIVER, self.rng), []
+        return self.body.text(answer), []
 
     def focus(self) -> None:
         return None
 
 
 class ReadoutPlayer:
-    def __init__(self, brain: cd.Brain, body: FixedHead, rng: np.random.Generator, *,
+    def __init__(self, brain: cd.Brain, body: Head, rng: np.random.Generator, *,
                  rate: float = 0.5, temperature: float = 0.15) -> None:
         self.brain, self.body, self.rng = brain, body, rng
         self.rate, self.temperature = rate, temperature
@@ -101,7 +96,7 @@ class ReadoutPlayer:
             x, choice = self.last
             self.w[:, choice] += self.rate * x * (reward - float(x @ self.w[:, choice]))
         self.last = None
-        word = _heard(self.body, observation)
+        word = _read(self.body, observation)
         if not turn:
             if word is not None and "eyes" in observation:
                 x = self._code({k: v for k, v in observation.items() if k != self.body.hearing})
@@ -114,7 +109,7 @@ class ReadoutPlayer:
         p = np.exp((logits - logits.max()) / self.temperature)
         choice = int(self.rng.choice(len(self.words), p=p / p.sum()))
         self.last = (x, choice)
-        return self.body.sound((self.words[choice],), CAREGIVER, self.rng), []
+        return self.body.text(self.words[choice]), []
 
     def focus(self) -> None:
         return None
