@@ -26,6 +26,8 @@ import sys
 import warnings
 from pathlib import Path
 
+import numpy as np
+
 import cadence as cd
 
 PANEL = Path(__file__).resolve().parents[1] / "fixtures" / "released" / "panel.py"
@@ -74,6 +76,16 @@ def save(directory: Path) -> None:
         kept = cd.Brain.compose(6, 3, modules=(8,), teaching="deep", actor_consolidation=1.0,
                                 recall=False, backend="cpu", seed=2)
         kept.save(directory / "consolidation.npz")
+    if panel.version(cd.__version__) >= (0, 106, 1):
+        from cadence.space.map import Map
+
+        held = Map((-1.0, 1.0, -0.2, 1.4), values={"size": 4, "hue": 8})
+        held.moment(seen=[(0, [0.25, 0.6], {"size": np.eye(4)[1], "hue": np.eye(8)[0]})],
+                    lit=lambda points: points[:, 0] < 0.25)
+        host = cd.Brain.compose(inputs=held.count + held.units, actions=2, recall=False,
+                                backend="cpu", seed=0)
+        host.space = held
+        host.save(directory / "map_order.npz")  # with the map's values_order, sensed and views
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -121,6 +133,10 @@ def load(directory: Path) -> None:
                     failures.append(f"consolidation: not refused by its actor config: {error}")
             else:
                 failures.append("consolidation: previous release silently loaded the setting")
+    if (directory / "map_order.npz").exists():  # earlier releases read it without the new arrays
+        order = list(cd.Brain.load(directory / "map_order.npz").space.settings["values"])
+        if panel.version(cd.__version__) >= (0, 106, 1) and order != ["size", "hue"]:
+            failures.append(f"map_order: the values' fields came back as {order}")
     if failures:
         raise SystemExit("\n".join(failures))
     print(

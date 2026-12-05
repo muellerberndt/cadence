@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.106.1 - 2026-12-05
 
 ### Fixed
 
@@ -25,6 +25,14 @@
   out as text) with the contract tests of a body's adapter. The browser harness
   (`kernels/wasm/browser/run.py`) bundles another folder's scripts with `--with DIR`, and a
   moment of the playroom in a browser tab is timed (`benchmarks/playroom/browser.py`).
+
+### Files
+
+- A map whose `values=` fields are declared out of sorted order, or that saw a report in its last
+  moment, saves the arrays above beside its record; 0.106.0 and earlier load such a file as
+  before, without them (the previous-release job saves one and loads it). Every other
+  brain saves as in 0.106.0, which saves the released panel as 0.105.0 does, and the files of
+  earlier releases load and continue as before.
 
 ## 0.106.0 - 2026-12-04
 
