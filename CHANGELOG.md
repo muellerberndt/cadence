@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A map of things continues from a save as the map that went on. A brain writes its record with
+  sorted keys, so the fields of a map's `values=` came back in sorted order, not the declared
+  one, and a thing's carried values were read from the wrong cells (a map declared with
+  `values={"size": 4, "hue": 8}` read a thing's size from its hue's cells). A save also left out
+  the senses of the last moment's reports and what the camera saw around each, so the first
+  moment after a load judged a place at the field's edge as held where the map that went on saw
+  it near. `Map.parts` now keeps three arrays for them (`values_order`, `sensed`, `views_place`
+  with `views_seen`); earlier releases read such a file as before, without them.
+
+### Added
+
+- The playroom (`benchmarks/playroom`, #399), the instrument of the roadmap: a room of things
+  that steps add to and never take from; each founder's lexicon of sound forms said by eight
+  voices, two held out, with a written control; the caregiver of #32 with declared behaviours, a
+  free-play schedule, a visitor and three yoked twins that carry its statistics exactly; the door
+  a brain lives through, with a log a seed reproduces to the bit; the lookup table and the
+  delta-rule readout on the same door; and the head of #414 (a neck of two slots of fixed levels,
+  two declared eyes, an ear with the sound's direction, the focus turning the head) with the
+  contract tests of a body's adapter.
+
 ## 0.106.0 - 2026-12-04
 
 ### Added
