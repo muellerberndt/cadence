@@ -1,0 +1,250 @@
+[
+ {
+  "founder": 0,
+  "moments": 300,
+  "words": 54,
+  "brain": {
+   "digest": "d115d9ea3cf28ca4ea5f1ca25a8a0f589f1e51de70fd68715771b2036bb6e6bd",
+   "turns": 30,
+   "right": 0.2667,
+   "told": {
+    "named": 82,
+    "agree": 1.0
+   },
+   "seconds": 7.62
+  },
+  "table": {
+   "digest": "4636ad43aadaf7a6e39ce7919539f2dd1fe55f9ae6f0326c6e82dd8a3a3791ad",
+   "turns": 30,
+   "right": 0.7333,
+   "told": {
+    "named": 68,
+    "agree": 1.0
+   },
+   "seconds": 0.16
+  },
+  "readout": {
+   "digest": "1204efe085d49784d53a4ad3c27eb6d581f771703e4a3f31000477218b4e381a",
+   "turns": 30,
+   "right": 0.5333,
+   "told": {
+    "named": 74,
+    "agree": 1.0
+   },
+   "seconds": 0.27
+  },
+  "statistics": {
+   "moments": 300,
+   "looks": 157,
+   "point": 172,
+   "hold": 120,
+   "words": {
+    "apple": 48,
+    "duck": 17,
+    "is": 30,
+    "key": 17,
+    "this": 30,
+    "what": 30
+   },
+   "utterances": 112,
+   "rewards": 8,
+   "paid": 8.0
+  },
+  "yoked looks": {
+   "digest": "5bab63bc658cec9388fea0013e2f8a7c776eb0f4f3cec864336b25900e1a30d0",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.2333,
+   "told": {
+    "named": 82,
+    "agree": 0.2805
+   }
+  },
+  "yoked words": {
+   "digest": "598aebba2d40c89b37b68575d2ee440000e2239501cdb01d5d5e7918c774ddc1",
+   "same statistics": true,
+   "turns": 29,
+   "right": 0.0,
+   "told": {
+    "named": 79,
+    "agree": 0.5063
+   }
+  },
+  "yoked rewards": {
+   "digest": "3f82cbf7951b2bb06e1bc4e792e16e82ddfceb4e0c13c60d0457bad6dc4b5a48",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.2667,
+   "told": {
+    "named": 82,
+    "agree": 1.0
+   }
+  }
+ },
+ {
+  "founder": 1,
+  "moments": 300,
+  "words": 54,
+  "brain": {
+   "digest": "cc0a368b85d16430a5f852bb12e3b08e2756f24ebb571b32af123ba02ba897c5",
+   "turns": 30,
+   "right": 0.5,
+   "told": {
+    "named": 75,
+    "agree": 1.0
+   },
+   "seconds": 7.15
+  },
+  "table": {
+   "digest": "2c5462c834d27f9274309a386425ed76be49507796b7e82c302a1b4b4ae4bda2",
+   "turns": 30,
+   "right": 0.7,
+   "told": {
+    "named": 69,
+    "agree": 1.0
+   },
+   "seconds": 0.15
+  },
+  "readout": {
+   "digest": "2901db3be5b1cb8d237ab633da6cf8d5c6335ce6f217297fff64a76ae2e30d20",
+   "turns": 30,
+   "right": 0.4,
+   "told": {
+    "named": 78,
+    "agree": 1.0
+   },
+   "seconds": 0.29
+  },
+  "statistics": {
+   "moments": 300,
+   "looks": 138,
+   "point": 156,
+   "hold": 129,
+   "words": {
+    "block": 20,
+    "duck": 10,
+    "is": 30,
+    "key": 26,
+    "sock": 19,
+    "this": 30,
+    "what": 30
+   },
+   "utterances": 105,
+   "rewards": 15,
+   "paid": 15.0
+  },
+  "yoked looks": {
+   "digest": "84ee35ead6e7a77fffcec5524552a1e59c03c73d8fc7f71528681d9f61e1a662",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.2333,
+   "told": {
+    "named": 75,
+    "agree": 0.4133
+   }
+  },
+  "yoked words": {
+   "digest": "ec430f8dd177c1760817417bff6cc10b89eb8b9c0d6ae7b048a1362909bbe9dd",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.1,
+   "told": {
+    "named": 70,
+    "agree": 0.2857
+   }
+  },
+  "yoked rewards": {
+   "digest": "a9861d11d4cdcc5655f212bd1a2bfe3a9e3e7175706b769d5bb880bff53152b8",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.5,
+   "told": {
+    "named": 75,
+    "agree": 1.0
+   }
+  }
+ },
+ {
+  "founder": 2,
+  "moments": 300,
+  "words": 54,
+  "brain": {
+   "digest": "cb97b4c3053a0e63cee6fbb7b7ce0edbf95b21a7a63307051fe58fee29315ea8",
+   "turns": 30,
+   "right": 0.2,
+   "told": {
+    "named": 84,
+    "agree": 1.0
+   },
+   "seconds": 6.15
+  },
+  "table": {
+   "digest": "dca6ca5e40bebf09a8a4373a52879fbd805a453fc99bfa68727ea27e4d07c0a2",
+   "turns": 30,
+   "right": 0.5,
+   "told": {
+    "named": 75,
+    "agree": 1.0
+   },
+   "seconds": 0.15
+  },
+  "readout": {
+   "digest": "6330b9c30c24fb15ca507dde4a6d186977eab2f110612c356b11603bb4a218b4",
+   "turns": 30,
+   "right": 0.2333,
+   "told": {
+    "named": 83,
+    "agree": 1.0
+   },
+   "seconds": 0.29
+  },
+  "statistics": {
+   "moments": 300,
+   "looks": 135,
+   "point": 150,
+   "hold": 144,
+   "words": {
+    "apple": 11,
+    "ball": 24,
+    "cookie": 27,
+    "is": 30,
+    "spoon": 22,
+    "this": 30,
+    "what": 30
+   },
+   "utterances": 114,
+   "rewards": 6,
+   "paid": 6.0
+  },
+  "yoked looks": {
+   "digest": "f4b9a8b8bf3a717f2157946d2eef21af8aafa9e192dc03eb7f42caea0102c580",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.3,
+   "told": {
+    "named": 84,
+    "agree": 0.131
+   }
+  },
+  "yoked words": {
+   "digest": "7c1ae73c0e47bfd0f230637659546f992860d3ef3e167e7c145227446144a6aa",
+   "same statistics": true,
+   "turns": 29,
+   "right": 0.3448,
+   "told": {
+    "named": 83,
+    "agree": 0.2289
+   }
+  },
+  "yoked rewards": {
+   "digest": "63a53c5b9576f2c31d30e5a415db49347d2b2093b754ab45544eb835077ac7ed",
+   "same statistics": true,
+   "turns": 30,
+   "right": 0.2,
+   "told": {
+    "named": 84,
+    "agree": 1.0
+   }
+  }
+ }
+]
