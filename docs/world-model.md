@@ -138,7 +138,7 @@ the arrangement on the brain's behalf.
 
 Declare component versus integrated scope in the
 [task's evidence contract](evaluate.md#test-coherent-behavior-over-time). The
-[roadmap](https://github.com/muellerberndt/cadence/issues/109) and its goal epics keep these
+[roadmap](https://github.com/muellerberndt/cadence/issues/109) and its steps keep these
 targets distinct from implementation claims.
 
 ## What the interface provides

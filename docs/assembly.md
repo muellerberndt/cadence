@@ -442,6 +442,6 @@ moments. A `live` moment here learns (the brain is young); a calm one costs abou
   no senses by name and no map; `surprise=True` runs on the CPU. The whole list is
   [what does not go together](modules.md#what-does-not-go-together).
 - **Sentences and records at any size are work in progress.** A sentence held in the state
-  ([#308](https://github.com/muellerberndt/cadence/issues/308)) and long-term records past a
-  machine's memory ([#310](https://github.com/muellerberndt/cadence/issues/310)) are in no
+  ([step 10 of the roadmap](https://github.com/muellerberndt/cadence/issues/409)) and long-term records past a
+  machine's memory ([#310](https://github.com/muellerberndt/cadence/issues/310), parked) are in no
   release ([the roadmap](https://github.com/muellerberndt/cadence/issues/109)).

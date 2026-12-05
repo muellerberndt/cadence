@@ -131,7 +131,7 @@ Every issue and plan must declare component, integrated-behavior or infrastructu
 scope, applicable equilibrium boundaries, a simpler control and preservation
 gates. Infrastructure can explain applicability without acquiring a whole-brain
 acceptance test. Follow the [scope and evidence review](CONTRIBUTING.md#scope-and-evidence-for-behavior-over-time)
-and name the goal epic or milestone issue the work serves
+and name the step, track or milestone issue the work serves
 ([how the project is planned](#how-the-project-is-planned)).
 
 ## Build and demonstrate the lifecycle
@@ -289,24 +289,27 @@ completed general cognition is not a release gate.
 
 The plan lives on GitHub; no local plan documents are kept.
 
-- **The roadmap, [#109](https://github.com/muellerberndt/cadence/issues/109):** the two goals, the release line, the order of
-  work and the parked research.
-- **Two goal epics:** [#118](https://github.com/muellerberndt/cadence/issues/118), a Doom player, and [#173](https://github.com/muellerberndt/cadence/issues/173),
-  saying sentences formed in the brain, as a person does. Each states its definition of
-  done, its stages and the capability contracts folded into it.
+- **The roadmap, [#109](https://github.com/muellerberndt/cadence/issues/109):** the destination, a humanoid that speaks about a
+  world it understands, the rules of the ladder, its steps and tracks, the release line
+  and the parked work.
+- **The steps:** each step of the ladder is an issue that states its experiment, its
+  gate, the contracts it took from closed issues and its demo. A step is read on fresh
+  founders and on brains that lived every earlier step, and it closes on the second
+  reading. Every step is taught and read in [the playroom](https://github.com/muellerberndt/cadence/issues/399).
+- **The tracks:** [the body](https://github.com/muellerberndt/cadence/issues/414), [the eye](https://github.com/muellerberndt/cadence/issues/415),
+  [one life](https://github.com/muellerberndt/cadence/issues/391), [runtime](https://github.com/muellerberndt/cadence/issues/98) and
+  [words among animals](https://github.com/muellerberndt/cadence/issues/416).
 - **A milestone per release**, holding the library issues that release delivers, each
   with its gate.
-- **Shared threads:** learned codes of meaning ([#211](https://github.com/muellerberndt/cadence/issues/211)), comparisons with
-  conventional learners ([#183](https://github.com/muellerberndt/cadence/issues/183)) and runtime ([#98](https://github.com/muellerberndt/cadence/issues/98)).
 
 An issue's life:
 
 - **Open** it from the [issue template](.github/ISSUE_TEMPLATE.md): scope, boundary and
-  evidence, and the goal epic or milestone issue it serves. A defect gives the version
-  and a minimal reproduction. Check the epics' contract tables first: a capability they
-  already hold is extended there, not opened again.
-- **Fold** an issue whose contract a goal epic consumes: copy the contract into the
-  epic's table, then close the issue with a comment that names the epic. Its text and
+  evidence, and the step, track or milestone issue it serves. A defect gives the version
+  and a minimal reproduction. Check the tables of the steps and tracks first: a
+  capability they already hold is extended there, not opened again.
+- **Fold** an issue whose contract a step or track consumes: copy the contract into
+  its table, then close the issue with a comment that names it. Its text and
   history stay.
 - **Park** research that no delivery needs yet: close it with the reason and list it
   under the roadmap's parked work. It reopens when a delivery makes it the next question.

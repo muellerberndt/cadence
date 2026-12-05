@@ -2,8 +2,8 @@ Describe the concrete problem, intended behavior and current evidence. For a def
 give the version, a minimal reproduction and the expected and observed behavior.
 
 - Scope: bounded component, integrated continuing behavior, or infrastructure.
-  Name the goal epic it serves, [the Doom player #118](https://github.com/muellerberndt/cadence/issues/118) or
-  [language #173](https://github.com/muellerberndt/cadence/issues/173), or the milestone issue it extends; behavior over
+  Name the step or track of the [roadmap](https://github.com/muellerberndt/cadence/issues/109) it serves, or the
+  milestone issue it extends; behavior over
   time follows the [principle](https://github.com/muellerberndt/cadence/blob/main/AGENTS.md#coherent-behavior-over-time).
 - Boundary: name the implemented model, live and held state, information supplied
   by adapters, and any proposed change within the same coupled global equilibrium.

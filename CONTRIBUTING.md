@@ -131,18 +131,18 @@ Check existing state, information and experience first. Any added mechanism must
 participate through local repair in the same coupled global equilibrium; adapters
 must not hide answers, phase or arrangement outside that brain.
 
-Use the [principle](AGENTS.md#coherent-behavior-over-time) and the goal epic that
-owns the behavior, [the Doom player #118](https://github.com/muellerberndt/cadence/issues/118) or
-[language #173](https://github.com/muellerberndt/cadence/issues/173), whose tables hold the folded capability
-contracts, rather than creating duplicate capability tracks. [Task design](docs/evaluate.md#test-coherent-behavior-over-time)
+Use the [principle](AGENTS.md#coherent-behavior-over-time) and the step or track of the
+[roadmap](https://github.com/muellerberndt/cadence/issues/109) that owns the behavior, whose table holds the folded
+capability contracts, rather than creating duplicate capability tracks. [Task design](docs/evaluate.md#test-coherent-behavior-over-time)
 describes the behavioral comparisons.
 
-Memory relevance belongs to [language #173](https://github.com/muellerberndt/cadence/issues/173), which holds
-the contracts of selective attention (#101), context and recall (#84), learned
-temporal context (#189), learning and retention (#85), episodic source memory (#112)
-and sequence acceptance (#121); temporal credit (#111) is in
-[the Doom player #118](https://github.com/muellerberndt/cadence/issues/118). Keep each contract's bounded gates;
-this criterion does not replace them or open a second roadmap.
+Memory relevance is read in the steps of the roadmap. The contracts of selective
+attention (#101), context and recall (#84), learned temporal context (#189), learning
+and retention (#85), episodic source memory (#112), sequence acceptance (#121) and
+temporal credit (#111) are recorded in the closed issues
+[#173](https://github.com/muellerberndt/cadence/issues/173) and [#118](https://github.com/muellerberndt/cadence/issues/118), and the steps' tables name what they
+carry. Keep each contract's bounded gates; this criterion does not replace them or
+open a second roadmap.
 
 Compare behavioral claims with uniform-random, frozen-copy and conventional
 online learners where applicable, at matched information and work. Count
