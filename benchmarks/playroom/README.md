@@ -21,6 +21,7 @@ python -m pytest -q benchmarks/playroom
 | `head.py` | the head of [#414](https://github.com/muellerberndt/cadence/issues/414): two eyes, an ear, a voice and a neck that turns |
 | `arms.py` | the lookup table and the delta-rule readout, living through the same door |
 | `playroom.py` | a life of free play for a brain and both arms, and the brain's yoked twins |
+| `browser.py` | a moment of the room with one brain, timed natively or in a browser tab |
 
 ## The room
 
@@ -145,7 +146,8 @@ The tests hold the contract of a body's adapter
 - **The limits hold.** The yaw stays within 75 degrees and moves at most 36 degrees a moment.
 
 The head's own work, six things in the room, is 0.26 ms a moment (0.31 ms with the parrot's
-eyes) on a shared Apple M4: inside its 0.1 s control period. Its moment in a browser tab is open.
+eyes) on a shared Apple M4: inside its 0.1 s control period. A moment of the head with a brain in a
+browser tab is timed below.
 
 ## The arms
 
@@ -185,6 +187,32 @@ the caregiver shows a thing where that thing is of that kind. A brain's life of 
 - **A seed reproduces a life's log to the bit:** the test lives a brain twice from one seed and
   compares every line of the log; a different seed gives a different log.
 
+## A moment in a browser tab
+
+`browser.py` times 40 moments of free play with one brain, natively or under Pyodide in headless
+Chromium through the library's browser harness:
+
+```sh
+python kernels/wasm/build.py
+python kernels/wasm/browser/run.py --with benchmarks/playroom playroom/browser.py 40 fixed wasm
+```
+
+Founder 0, Pyodide 314.0.7, Chromium 148, a shared Apple M4, milliseconds:
+
+| Body and brain | Engine | The brain's moment, median (90th percentile) | The whole moment, mean |
+| --- | --- | --- | --- |
+| The fixed head, `code=512, bound=512` | the browser kernel (wasm) | 18.1 (31.5) | 23.1 |
+| The fixed head | NumPy in the browser | 37.4 (50.2) | 44.1 |
+| The head with a map of things, `code=256, bound=128` | the browser kernel | 15.2 (40.8) | 32.6 |
+| The fixed head | native, Numba | 21.8 (36.8) | 27.6 |
+| The head with a map | native, Numba | 15.5 (32.2) | 27.1 |
+
+The whole moment holds the caregiver, the take's synthesis, the body and the brain; with the
+head it holds the map's moment too. Setting up the lexicon and the brain takes about half a
+second in the browser. The browser's log is the same on the kernel and on NumPy, and differs in
+its bits from the native log (which is the same on Numba and NumPy): a seed reproduces a life's
+log on one platform.
+
 ## What it does not do yet
 
 The acceptance of #399 that is open:
@@ -195,7 +223,6 @@ The acceptance of #399 that is open:
 - **The matched networks** (an LSTM and a transformer, online and offline, at matched exposure)
   are not trained on the playroom's exchanges yet. The dialogue and grammar chambers' controls
   are their starting point.
-- **A moment in a browser tab** under Pyodide, its milliseconds stated.
 - **The cohort of the integrated gate:** twelve brains that live step after step.
 - **Licensed synthetic voices** and the English lexicon for the demos: the voices here are
   synthetic speakers over each founder's forms. A recording or a visitor's microphone reaches the
