@@ -2,11 +2,14 @@
 
     python kernels/wasm/browser/run.py shadow.py [args...]
     python kernels/wasm/browser/run.py --workers 6 many.py wasm 8 10 3 {k}
+    python kernels/wasm/browser/run.py --with benchmarks/playroom playroom/browser.py 40 fixed wasm
 
 Bundles the library's source (``src/cadence``), the kernel (``kernels/wasm/cadence_kernel.wasm``,
 built by ``kernels/wasm/build.py``) and this folder's scripts, serves them on a local port, runs
 the script on the page (or in ``--workers`` Pyodide workers, each with its number for ``{k}``)
-and prints its output. Needs Playwright with Chromium (``pip install playwright``, ``playwright
+and prints its output. ``--with DIR`` bundles the scripts of another folder too, at
+``/w/<its name>/``: a script there is named by that path and imports its siblings once it puts
+the folder on its path. Needs Playwright with Chromium (``pip install playwright``, ``playwright
 install chromium``). Pyodide comes from its CDN at the pinned version, or from a local copy
 (``--pyodide DIR``, a folder holding ``pyodide.mjs``, its assets and the NumPy wheel). The exit
 status is the script's.
@@ -29,7 +32,7 @@ ROOT = HERE.parents[2]
 PYODIDE = "314.0.7"
 
 
-def bundle(kernel: Path) -> bytes:
+def bundle(kernel: Path, folders: tuple[Path, ...] = ()) -> bytes:
     def clean(info: tarfile.TarInfo) -> tarfile.TarInfo | None:
         return None if "__pycache__" in info.name or info.name.endswith(".pyc") else info
 
@@ -39,6 +42,9 @@ def bundle(kernel: Path) -> bytes:
         tar.add(kernel, arcname="cadence_kernel.wasm")
         for path in sorted(HERE.glob("*.py")):
             tar.add(path, arcname=f"browser/{path.name}")
+        for folder in folders:
+            for path in sorted(folder.glob("*.py")):
+                tar.add(path, arcname=f"{folder.name}/{path.name}")
     return buffer.getvalue()
 
 
@@ -91,14 +97,20 @@ def main() -> int:
     parser.add_argument("--kernel", type=Path,
                         default=ROOT / "kernels" / "wasm" / "cadence_kernel.wasm")
     parser.add_argument("--timeout", type=float, default=3600.0)
+    parser.add_argument("--with", dest="folders", type=Path, action="append", default=[],
+                        help="a folder whose scripts are bundled too, at /w/<its name>/")
     parser.add_argument("script")
     parser.add_argument("args", nargs=argparse.REMAINDER)
     options = parser.parse_args()
     if not options.kernel.exists():
         raise SystemExit(f"{options.kernel} is missing: run kernels/wasm/build.py first")
-    server = serve({"/bundle.tar": bundle(options.kernel)}, options.pyodide)
+    server = serve({"/bundle.tar": bundle(options.kernel, tuple(options.folders))},
+                   options.pyodide)
     base = "/pyodide/" if options.pyodide else f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE}/full/"
-    query = [("script", f"browser/{options.script}"), ("pyodide", base)]
+    bundled = {folder.name for folder in options.folders}
+    script = (options.script if options.script.split("/")[0] in bundled
+              else f"browser/{options.script}")
+    query = [("script", script), ("pyodide", base)]
     query += [("arg", a) for a in options.args]
     if options.workers:
         query.append(("workers", str(options.workers)))

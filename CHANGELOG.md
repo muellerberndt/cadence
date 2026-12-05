@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A map of things continues from a save as the map that went on. A brain writes its record with
+  sorted keys, so the fields of a map's `values=` came back in sorted order, not the declared
+  one, and a thing's carried values were read from the wrong cells (a map declared with
+  `values={"size": 4, "hue": 8}` read a thing's size from its hue's cells). A save also left out
+  the senses of the last moment's reports and what the camera saw around each, so the first
+  moment after a load judged a place at the field's edge as held where the map that went on saw
+  it near. `Map.parts` now keeps three arrays for them (`values_order`, `sensed`, `views_place`
+  with `views_seen`); earlier releases read such a file as before, without them.
+
+### Added
+
+- The playroom (`benchmarks/playroom`, #399), the instrument of the roadmap: a room of things
+  that steps add to and never take from; words as text, one word a moment, each founder's lexicon
+  a token of cells drawn for it; the caregiver of #32 with declared behaviours, a free-play
+  schedule, a visitor and three yoked twins that carry its statistics exactly; the door a brain
+  lives through, with a log a seed reproduces to the bit; the lookup table and the delta-rule
+  readout on the same door; and its one body, the head of #414 (a neck of two slots of fixed
+  levels, held still, turned by the focus or by the brain's slots; two declared eyes; words in and
+  out as text) with the contract tests of a body's adapter. The browser harness
+  (`kernels/wasm/browser/run.py`) bundles another folder's scripts with `--with DIR`, and a
+  moment of the playroom in a browser tab is timed (`benchmarks/playroom/browser.py`).
+
 ## 0.106.0 - 2026-12-04
 
 ### Added

@@ -44,6 +44,7 @@ import numpy as np
 
 PASS = 2.0  # the efficacy that passes activity one for one: the inverse of the slope at rest
 FORMAT = "cadence-space-map/1"
+SENSES = ("seen", "heard", "felt")  # the senses a report comes by
 
 
 def _in_order(products: np.ndarray) -> Any:
@@ -320,9 +321,25 @@ class Map:
 
     def parts(self) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
         """The map as a record (its settings) and arrays (its codes and carried state): what a
-        map file and a brain that holds a map keep."""
+        map file and a brain that holds a map keep. Three arrays keep what a record alone
+        loses: ``values_order``, the declared order of the values' fields as places among their
+        sorted names (a brain writes its record with sorted keys); ``sensed``, each report of
+        the last moment as its kind and the place of its sense in ``SENSES``; and
+        ``views_place`` and ``views_seen``, what the camera saw around each, which the next
+        moment judges a held place by. Each is written only when it holds something, so a map
+        with nothing to keep saves as before."""
         record: dict[str, Any] = {"format": FORMAT, **self.settings}
         arrays = {"codes": self.codes, **self.arrays()}
+        names = sorted(self.values or {})
+        if list(self.values or {}) != names:  # a declared order a sorted record would lose
+            arrays["values_order"] = np.array([names.index(n) for n in self.values],
+                                              dtype=np.int64)
+        if self._sensed:
+            arrays["sensed"] = np.array([[int(kind), SENSES.index(sense)]
+                                         for kind, sense in self._sensed], dtype=np.int64)
+        if self._views:
+            arrays["views_place"] = np.array([place for place, _ in self._views], dtype=np.float64)
+            arrays["views_seen"] = np.array([seen for _, seen in self._views], dtype=np.float64)
         if self.physics is not None:  # its settings as they are now, and what it learned
             record["physics"] = self.physics.settings()
             arrays.update({f"physics/{k}": v for k, v in self.physics.arrays().items()})
@@ -337,6 +354,10 @@ class Map:
         told = dict(record)
         if told.pop("format", None) != FORMAT:
             raise ValueError(f"a map's record states {FORMAT!r}")
+        if isinstance(told.get("values"), dict) and "values_order" in arrays:
+            fields = sorted(told["values"])  # the fields in their declared order
+            told["values"] = {fields[int(i)]: told["values"][fields[int(i)]]
+                              for i in np.asarray(arrays["values_order"]).reshape(-1)}
         told.update(settings)
         taught = told.get("physics")
         if isinstance(taught, dict) and "physics/stats" in arrays:
@@ -369,6 +390,16 @@ class Map:
             if learned.size != out.count or len(learned.last) != 1:
                 raise ValueError("the map's 'surprise_usual' does not fit its cells")
             out.surprise = learned
+        if "sensed" in arrays:
+            out._sensed = [(int(kind), SENSES[int(sense)]) for kind, sense in
+                           np.asarray(arrays["sensed"], dtype=np.int64).reshape(-1, 2)]
+        if "views_place" in arrays:
+            places = np.asarray(arrays["views_place"], dtype=np.float64).reshape(-1, 2)
+            seen = np.asarray(arrays["views_seen"], dtype=np.float64)
+            if len(seen) != len(places):
+                raise ValueError("the map's 'views_seen' does not fit its 'views_place'")
+            out._views = [(place.copy(), flags > 0.5) for place, flags in zip(places, seen,
+                                                                               strict=True)]
         out.reading = out._read()
         return out
 
