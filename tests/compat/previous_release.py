@@ -13,8 +13,10 @@ brain with a sensory projection beside a learned code by its connectome. Every 0
 refuses a brain with held returns (``returns``) and a brain that reads its map as a sense
 (``map_read``), both introduced in 0.105.0, by feature name. 0.105.0 and earlier refuse a brain
 whose actor consolidates what lessons taught (``actor_consolidation``, introduced in 0.106.0) by its
-actor config, as 0.96.1 refused a hold and an entropy. CI uses the NumPy loop
-(``CADENCE_FUSED=0``).
+actor config, as 0.96.1 refused a hold and an entropy. Every earlier release loads a brain whose
+map keeps its values' declared order and its last moment's reports and views (``map_order``,
+0.106.1), without them; this version checks the order comes back as declared. CI uses the NumPy
+loop (``CADENCE_FUSED=0``).
 """
 
 from __future__ import annotations

@@ -311,8 +311,10 @@ class Map:
             self.motion = np.zeros(self.potential.shape + (FIELDS,))
 
     def arrays(self) -> dict[str, np.ndarray]:
-        """The carried state: the potentials of ``map``, ``clock``, ``lost`` and ``doubt``; with
-        physics, ``motion``, each thing's motion record at its cells."""
+        """The carried state of the sheet: the potentials of ``map``, ``clock``, ``lost`` and
+        ``doubt``; with physics, ``motion``, each thing's motion record at its cells. ``parts``
+        adds what the last moment's reports leave for the next (``sensed``, ``views_place``,
+        ``views_seen``)."""
         out = {"potential": self.potential.copy(), "clock": self.clock.copy(),
                "lost": self.lost.copy(), "doubt": self.doubt.copy()}
         if self.physics is not None:
@@ -356,8 +358,11 @@ class Map:
             raise ValueError(f"a map's record states {FORMAT!r}")
         if isinstance(told.get("values"), dict) and "values_order" in arrays:
             fields = sorted(told["values"])  # the fields in their declared order
-            told["values"] = {fields[int(i)]: told["values"][fields[int(i)]]
-                              for i in np.asarray(arrays["values_order"]).reshape(-1)}
+            order = np.asarray(arrays["values_order"]).reshape(-1)
+            if (order.dtype.kind not in "iu"
+                    or sorted(order.tolist()) != list(range(len(fields)))):
+                raise ValueError("the map's 'values_order' is no order of its values' fields")
+            told["values"] = {fields[int(i)]: told["values"][fields[int(i)]] for i in order}
         told.update(settings)
         taught = told.get("physics")
         if isinstance(taught, dict) and "physics/stats" in arrays:
@@ -391,12 +396,19 @@ class Map:
                 raise ValueError("the map's 'surprise_usual' does not fit its cells")
             out.surprise = learned
         if "sensed" in arrays:
-            out._sensed = [(int(kind), SENSES[int(sense)]) for kind, sense in
-                           np.asarray(arrays["sensed"], dtype=np.int64).reshape(-1, 2)]
+            sensed = np.asarray(arrays["sensed"])
+            if (sensed.dtype.kind not in "iu" or sensed.ndim != 2 or sensed.shape[1] != 2
+                    or not np.isin(sensed[:, 1], range(len(SENSES))).all()):
+                raise ValueError("the map's 'sensed' is no list of kinds and senses")
+            out._sensed = [(int(kind), SENSES[int(sense)]) for kind, sense in sensed]
+        if ("views_place" in arrays) != ("views_seen" in arrays):
+            raise ValueError("the map's 'views_place' and 'views_seen' come together")
         if "views_place" in arrays:
-            places = np.asarray(arrays["views_place"], dtype=np.float64).reshape(-1, 2)
+            places = np.asarray(arrays["views_place"], dtype=np.float64)
             seen = np.asarray(arrays["views_seen"], dtype=np.float64)
-            if len(seen) != len(places):
+            looked = 81 if out.margin else 1  # the places the camera's judgment reads at once
+            if (places.ndim != 2 or places.shape[1] != 2 or not np.isfinite(places).all()
+                    or seen.shape != (len(places), looked)):
                 raise ValueError("the map's 'views_seen' does not fit its 'views_place'")
             out._views = [(place.copy(), flags > 0.5) for place, flags in zip(places, seen,
                                                                                strict=True)]
@@ -464,7 +476,7 @@ class Map:
         arrays = {key.replace("physics_", "physics/"): value for key, value in stored.items()}
         try:
             return cls.from_parts(record, arrays, **settings)
-        except (KeyError, TypeError, ValueError) as error:
+        except (IndexError, KeyError, TypeError, ValueError) as error:
             raise ValueError(f"{name} is no map file this version reads: {error}") from None
 
     @staticmethod
