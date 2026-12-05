@@ -52,11 +52,12 @@ jobs:
   previous-release:
     # Check the previous release, the boundary where 0.104.1 introduced new file features, the
     # refusal by feature name of the two 0.105.0 introduced (held returns, the map read as a sense),
-    # and the refusal of 0.106.0's actor consolidation by the actor config.
+    # the refusal of 0.106.0's actor consolidation by the actor config, and 0.106.0 reading this
+    # version's files.
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        release: ["0.105.0", "0.104.4", "0.104.3", "0.104.2", "0.104.1", "0.104.0"]
+        release: ["0.106.0", "0.105.0", "0.104.4", "0.104.3", "0.104.2", "0.104.1", "0.104.0"]
     env:
       PREVIOUS_RELEASE: ${{ matrix.release }}
       CADENCE_FUSED: "0"

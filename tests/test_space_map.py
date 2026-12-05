@@ -245,6 +245,25 @@ def test_a_map_continues_from_a_brains_save_as_the_map_that_went_on(tmp_path):
     assert again.space.thing_at([0.25, 0.6])["values"]["size"].argmax() == 1
 
 
+def test_a_map_refuses_by_name_what_its_last_moment_cannot_be():
+    held = Map(PLANE, values={"size": 4, "hue": 8})
+    held.moment(seen=[(APPLE, [0.25, 0.6], {"size": np.eye(4)[1], "hue": np.eye(8)[0]})],
+                lit=lambda points: points[:, 0] < 0.25)
+    record, arrays = held.parts()
+    assert arrays["views_seen"].shape == (1, 81) and arrays["sensed"].tolist() == [[APPLE, 0]]
+    bad = {"values_order": [[5, 0], [-1, 0], [1, 0, 1], [0.0, 1.0]],
+           "sensed": [[[0, 7]], [[0, -1]], [0, 0], [[0.5, 0.0]]],
+           "views_seen": [np.zeros((2, 5)), np.zeros(81), np.zeros((1, 1))],
+           "views_place": [np.full((1, 2), np.nan), np.zeros((1, 3))]}
+    for name, values in bad.items():
+        for value in values:
+            with pytest.raises(ValueError, match=name if name != "views_place" else "views_seen"):
+                Map.from_parts(record, {**arrays, name: np.asarray(value)})
+    for alone in ("views_place", "views_seen"):
+        with pytest.raises(ValueError, match="come together"):
+            Map.from_parts(record, {k: v for k, v in arrays.items() if k != alone})
+
+
 def test_a_thing_just_outside_the_field_stays_when_its_cell_middle_comes_into_view():
     held = Map(PLANE)
     apple = np.array([0.05, 0.6])                                 # its cell's middle is x 0.031

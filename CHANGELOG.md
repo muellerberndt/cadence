@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.106.1 - 2026-12-05
 
 ### Fixed
 
@@ -10,8 +10,10 @@
   `values={"size": 4, "hue": 8}` read a thing's size from its hue's cells). A save also left out
   the senses of the last moment's reports and what the camera saw around each, so the first
   moment after a load judged a place at the field's edge as held where the map that went on saw
-  it near. `Map.parts` now keeps three arrays for them (`values_order`, `sensed`, `views_place`
-  with `views_seen`); earlier releases read such a file as before, without them.
+  it near. `Map.parts` now keeps them as arrays (`values_order`, `sensed`, `views_place` with
+  `views_seen`), and a load refuses by name a file whose arrays of them do not fit. A brain file of
+  0.106.0 or earlier holds no record of the order: a map in it whose fields were declared out of
+  sorted order loads in sorted order, as it always did.
 
 ### Added
 
@@ -25,6 +27,14 @@
   out as text) with the contract tests of a body's adapter. The browser harness
   (`kernels/wasm/browser/run.py`) bundles another folder's scripts with `--with DIR`, and a
   moment of the playroom in a browser tab is timed (`benchmarks/playroom/browser.py`).
+
+### Files
+
+- A map whose `values=` fields are declared out of sorted order, or that saw a report in its last
+  moment, saves the arrays above beside its record; 0.106.0 and earlier load such a file as
+  before, without them (the previous-release job saves one and loads it). Every other
+  brain saves as in 0.106.0, which saves the released panel as 0.105.0 does, and the files of
+  earlier releases load and continue as before.
 
 ## 0.106.0 - 2026-12-04
 

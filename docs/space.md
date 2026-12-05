@@ -347,7 +347,10 @@ shadow at once: in its first five moments unseen the map reads 15.0 cm where las
 `arrays()` gives the state: the potentials of `map`, `clock`, `lost` and `doubt`.
 `save(path, card=)` writes the map's settings, its codes and that state as arrays and one JSON
 record, with a checksum of every
-array and a card. `Map.load(path)` reads them back, and refuses by name a file with a pickled
+array and a card. Beside them it keeps the declared order of the values' fields and what the
+last moment's reports leave for the next moment's judgment (their senses, and what the camera
+saw around each), so a map continues from a file, or from a brain's save, as the map that went
+on. `Map.load(path)` reads them back, and refuses by name a file with a pickled
 object, an array that differs from its checksum, or arrays that do not fit the map's cells.
 `reset()` empties the carried activity, and the map then reports no thing.
 
