@@ -36,7 +36,7 @@ every part below is added to it.
 | What the memory is used for often, held by the cortex itself | consolidation | `recall_consolidation=2.0, recall_match=0.75` beside the two above |
 | A signal for what a moment brought that the brain did not hold | [surprise](#attention) | `surprise=True`, `brain.surprise` |
 | One place attended, drawn by surprise | the focus | `brain.focus` |
-| A sound heard alone that brings its thing back | [records of bound moments](#symbols) | `bound=4096` with `senses=` and `code=` |
+| A sound heard alone that brings its thing back | [records of bound moments](#symbols) | `bound=4096` with `senses=` and `learned_code=` or `code=` |
 | A voice that says the sound standing for what it sees | a voice | `voice="ear"`, `brain.say(...)` |
 | A said sound that becomes the answer once paid | a reward | `brain.live(..., reward=[1.0])` |
 | A heard name that draws the focus to its thing | the named focus | `bound=`, `voice=`, `surprise=True` and a map with values |
@@ -221,8 +221,8 @@ assert pupil.learner.updates > 0
 
 ### Symbols
 
-`bound=records` (with `senses=` and `code=`) gives a brain records of what its senses held
-together. Every moment it lives with something in a sense is written; a moment told again
+`bound=records` (with `senses=` and a code, `learned_code=` or `code=`) gives a brain records of
+what its senses held together. Every moment it lives with something in a sense is written; a moment told again
 deepens its record. Before each settle, a sense left silent is filled with what the nearest
 records hold alike, and the brain settles on the moment so completed: "cup" heard alone brings
 the cup's form back into the eyes. `brain.complete(observations)` shows what comes back and

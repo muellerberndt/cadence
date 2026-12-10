@@ -313,3 +313,49 @@ def test_imagine_and_reads_write_nothing():
     brain.predict({"ear": sound("apple", rng)})
     after = brain.bound.arrays()
     assert all(np.array_equal(before[k], after[k]) for k in before)
+
+
+def test_a_refused_sound_is_refused_only_where_the_moment_holds_what_its_group_shares():
+    # a colour asked of a thing: a group of "red" paid on two red things; "red" said of a
+    # yellow thing of the same size, asked the same, and not paid; "yellow" paid on it
+    named = {"eyes": {"colour": (0, 4), "size": (4, 6)}, "asked": (6, 10), "ear": (10, 14),
+             "voice": (14, 18)}
+    red, also_red = np.array([1.0, 0, 0, 0]), np.array([0.98, 0.2, 0, 0])
+    yellow = np.array([0.5, 0.866, 0, 0])  # half like red: one field of the three apart
+    size, colour, shape = np.array([1.0, 0.2]), np.eye(4)[0], np.eye(4)[1]
+    said = {"red": np.eye(4)[0], "yellow": np.eye(4)[1]}
+
+    def row(hue, asked, word=None):
+        out = np.zeros(18)
+        out[0:4], out[4:6], out[6:10] = hue, size, asked
+        if word is not None:
+            out[14:18] = said[word]
+        return out[None]
+
+    records = BoundRecords(named, 24, 18, 64, voice="voice", heard="ear")
+
+    def key(moment, event=None):  # each telling an event of its own: a record each
+        out = np.zeros((1, 24))
+        out[0, :18] = moment[0]
+        if event is not None:
+            out[0, 18 + event] = 1.5
+        return out
+
+    def told(moment, reward, event):
+        records.hear(moment, key(moment, event))
+        records.pay([reward])
+
+    told(row(red, colour, "red"), 1.0, 0)
+    told(row(also_red, colour, "red"), 1.0, 1)
+    told(row(yellow, colour, "red"), 0.0, 2)
+    told(row(yellow, colour, "yellow"), 1.0, 3)
+    assert records.store.count == 4 and records.paid[:4].tolist() == [4.0, 4.0, 0.0, 4.0]
+    asked = row(red, colour)
+    sound = records.say(asked, key(asked))
+    assert records.said_from == ["said"] and float(sound[0] @ said["red"]) > 0.99
+    # "red" said of a red thing asked its shape and not paid: refused where the moment holds
+    # every field the group shares as that one did
+    told(row(red, shape, "red"), 0.0, 4)
+    asked = row(red, shape)
+    sound = records.say(asked, key(asked))
+    assert records.said_from != ["said"] or float(sound[0] @ said["red"]) < 0.5

@@ -1,17 +1,30 @@
 """Records of bound moments: what a brain's senses held together, kept by their strength and
 read back by a part (``Brain.compose(bound=records)``, cadence 0.101, #342).
 
-A brain with named senses and a fixed code (``senses=``, ``code=``) codes each moment where its
-senses meet. With ``bound`` it keeps records of its moments in one ``LongTermMemory``:
+A brain with named senses and a code (``senses=``, and ``learned_code=`` or ``code=``) codes
+each moment where its senses meet. With ``bound`` it keeps records of its moments in one
+``LongTermMemory``:
 
 - **A record** is written at every moment the brain lives (``act``, ``step``, ``live``,
   ``wait``) in which a sense holds something: its key is the brain's code of what the senses
-  gave, each sense at unit length and its fields alike within it; its value what each sense
-  gave. A moment told again (a key the store holds at cosine ``REVISE``, with a voice the same
-  sound said) moves its record toward the new take (``blend``) and deepens it; another sound is
-  another event and takes a record of its own; the brain's surprise (``surprise=True``) counts as
-  tellings; a record told past ``KEEP`` tellings is kept for good, one told once fades and is
-  forgotten in time (#336's strength law).
+  gave, its value what each sense gave. A moment told again (a key the store holds at cosine
+  ``REVISE``, with a voice the same sound said) moves its record toward the new take
+  (``blend``) and deepens it; another sound is another event and takes a record of its own; the
+  brain's surprise (``surprise=True``) counts as tellings; a record told past ``KEEP`` tellings is
+  kept for good, one told once fades and is forgotten in time (#336's strength law).
+- **The key.** With a learned code (``learned_code=units``) it is the code the region settles to
+  on what the senses gave, from rest and without a context: the records are found by the meaning
+  the brain has learned. The code keeps learning, and a record's value holds every field its key
+  is made of, so whenever the code's tables have moved the brain keys every record again from
+  what it holds (``LongTermMemory.rekey``), and a record a moment moved is keyed by what it now
+  holds: a record is found by the present code of what it holds. Two events of one meaning lie
+  together under such a code, so a moment told again is the same event only where the record
+  also holds each of its fields alike (cosine ``AGREE``) and none the moment leaves silent
+  (``by_content``). Where the observation is no wider than the code, the key also joins the
+  observation's own identity (``LearnedCode.IDENTITY``), as every memory's key does there. The
+  code reads the senses at the scale they are given in. With a fixed code (``code=units``) the
+  key is that code of the senses, each at unit length and its fields alike within it, and it
+  never moves.
 - **A reward** given to ``live`` or ``step`` pays the record of the moment the brain acted at:
   ``PAY`` tellings a unit of reward deepen it and are counted as its pay (``paid``). A reward of
   zero or less refuses a record of something said (``refused``).
@@ -27,19 +40,21 @@ senses meet. With ``bound`` it keeps records of its moments in one ``LongTermMem
 - **A voice** (``voice=sense``): ``Brain.say`` gives, in that sense's format, the paid sound
   whose moments share fields nearest the moment's (the paid records with one sound stand for the
   fields all of them hold alike, a field where they differ left out; a match of ``ANSWER`` or
-  more, above every other sound's; a refused record of that sound at a moment like this one
-  refuses it), else the heard sound the records bring back where the moment holds none, else a
-  sound drawn from the distinct sounds the records hold, each one chance, passing over sounds
-  refused at moments like this one (a babble). A moment like another holds more than half of the
-  other's fields alike. What it says joins the moment under the sense ``voice`` when the caller
-  passes it back, so the moment's record binds it and a reward that follows pays it.
+  more, above every other sound's; a refused record of that sound that holds each of those
+  fields as this moment does refuses it), else the heard sound the records bring back where the
+  moment holds none, else a sound drawn from the distinct sounds the records hold, each one
+  chance, passing over sounds refused at moments like this one (a babble). A moment like
+  another holds more than half of the other's fields alike. What it says joins the moment under
+  the sense ``voice`` when the caller passes it back, so the moment's record binds it and a
+  reward that follows pays it.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
   mean cosine in the focus's competition.
 
 Born: the rule and its constants. Learned: every record, its strength and so what a part brings
-back, what the brain says, and which thing a heard sound draws the focus to.
+back, what the brain says, and which thing a heard sound draws the focus to; with a learned code,
+the code every record is found by.
 
 Sources: one record binds what the senses held at once and a part retrieves the whole (pattern
 completion in the hippocampus: Marr 1971; Nakazawa et al. 2002); a song learned by a bird is
@@ -125,6 +140,13 @@ class BoundRecords:
         self.paid = np.zeros(self.capacity)
         self.draws = 0  # the babbles drawn, for the next draw's generator
         self.said_from: list[str | None] = []  # where each stream's latest said sound came from
+        # what the keys were made under, for a brain whose code learns (``Brain._bound_codes``);
+        # None: never keyed, or taken back from a checkpoint
+        self.keyed: Any = None
+        # a moment told again is the same event only where the record holds each of its fields
+        # alike (cosine ``AGREE``): set by a brain whose records key on a learned code, under
+        # which two events of one meaning lie together
+        self.by_content = False
 
     # -- what a description and a file hold
 
@@ -322,9 +344,11 @@ class BoundRecords:
         moments share: the fields every one of its records holds alike. Its match to the moment
         is the mean cosine, over those fields the moment holds, of the moment's field to the
         group's mean, a field where its records differ (a place) left out; a refused record
-        whose sound the group holds and which holds those fields as the moment does (``AGREE``)
-        refuses the group for it. The best group answers where its match is ``ANSWER`` or more
-        and above every other's; None where none does."""
+        whose sound the group holds and which holds each of those fields as the moment does
+        (cosine ``AGREE``) refuses the group for it: one said of a thing that differs in a
+        field the group shares (another colour) leaves the group to answer. The best group
+        answers where its match is ``ANSWER`` or more and above every other's; None where none
+        does."""
         assert self.voice is not None
         store = self.store
         v0, v1 = self.fields[self._voice_field()]
@@ -366,7 +390,7 @@ class BoundRecords:
                     continue
                 same = [float(_unit(values[k, self.fields[f][0]:self.fields[f][1]])
                               @ _unit(row[self.fields[f][0]:self.fields[f][1]])) for f in shared]
-                if np.mean(same) >= self.AGREE:
+                if min(same) >= self.AGREE:
                     match = -1.0  # said here and not paid
                     break
             if match > best_match:
@@ -437,7 +461,7 @@ class BoundRecords:
     # -- the write
 
     def hear(self, rows: np.ndarray, codes: np.ndarray, surprise: Any = None,
-             acted: bool = True) -> None:
+             acted: bool = True, code_of: Any = None) -> np.ndarray:
         """The moment's records: each row that holds something written under its code (a moment
         told again deepens its record), with the moment's surprise in tellings; then the
         records fade by one moment. A moment the brain ``acted`` at becomes the one a reward
@@ -450,7 +474,10 @@ class BoundRecords:
         a moment only sensed revises it only where it holds that moment exactly and else takes
         another slot, and in a store whose every record awaits a reward the moment is not
         written. The streams of one moment that act at one event share its record; the slots
-        the earlier streams took are not replaced by the later ones."""
+        the earlier streams took are not replaced by the later ones. With ``code_of`` (the
+        brain's code of rows, where it learns) a record the moment told again holds a blend of
+        its takes and is keyed by what it now holds. Returns the slot each row was written in,
+        -1 where none."""
         rows = np.asarray(rows, dtype=np.float64)
         written = np.full(len(rows), -1, dtype=np.int64)
         awaited = np.array([] if acted else [int(s) for s in self.written if s >= 0],
@@ -465,7 +492,7 @@ class BoundRecords:
                 value[first:last] = rows[i, first:last]
             told = None if surprise is None else float(max(surprise[i], 0.0))
             revisable = None
-            if voice is not None or len(awaited):
+            if voice is not None or len(awaited) or self.by_content:
                 revisable = self._same_event(value, voice, awaited)
             spare = awaited if not acted else written[:i][written[:i] >= 0]
             written[i], revised = store.write(
@@ -473,18 +500,25 @@ class BoundRecords:
                 spare=spare, revisable=revisable)
             if written[i] < 0:  # every record awaits a reward
                 continue
+            if revised and code_of is not None and store.blend:  # a blend: keyed by what it holds
+                slot = np.array([written[i]])
+                store.rekey(slot, np.asarray(code_of(np.asarray(store.values[slot],
+                                                                 dtype=np.float64))))
             if not revised:  # a record of its own: no pay, nothing refused
                 self.refused[written[i]] = False
                 self.paid[written[i]] = 0.0
         if acted:
             self.written = written
         store.moment(awaited=None if acted else awaited)
+        return written
 
     def _same_event(self, value: np.ndarray, voice: tuple[int, int] | None,
                     awaited: np.ndarray) -> Any:
         """The judge of which candidate records a moment of ``value`` may revise: with a
         ``voice`` field those whose said sound is the moment's (both silent, or alike at cosine
-        ``AGREE``), and of the ``awaited`` records those that hold the moment exactly."""
+        ``AGREE``); with ``by_content`` those that hold each field the moment holds alike (cosine
+        ``AGREE``) and no field it leaves silent; and of the ``awaited`` records those
+        that hold the moment exactly."""
         store = self.store
         own = value.astype(store.dtype)
 
@@ -502,6 +536,15 @@ class BoundRecords:
                     norms = np.linalg.norm(sounds, axis=1) * float(np.linalg.norm(sound))
                     alike = sounds @ sound >= self.AGREE * norms
                     out &= ~silent & alike
+            if self.by_content:
+                for first, last in self.fields.values():
+                    part = np.asarray(held[:, first:last], dtype=np.float64)
+                    own_part = np.asarray(value[first:last], dtype=np.float64)
+                    if not np.any(own_part):
+                        out &= ~np.any(part, axis=1)
+                        continue
+                    norms = np.linalg.norm(part, axis=1) * float(np.linalg.norm(own_part))
+                    out &= (norms > 0) & (part @ own_part >= self.AGREE * norms)
             if len(awaited):
                 waiting = np.isin(slots, awaited)
                 if waiting.any():

@@ -159,12 +159,14 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # ``Map(read="sheet")``, #393), ``recall_importance`` (the recall memory learns which
 # moments matter from what its reads were paid, and writes them deeper: ``recall_importance``)
 # and ``recall_sense`` (a region that holds the read's match: ``recall_sense``, #419) and
-# ``recall_cache`` (a read of only the slots that answer the moment: ``recall_match``, #420).
+# ``recall_cache`` (a read of only the slots that answer the moment: ``recall_match``, #420) and
+# ``bound_learned_code`` (records of bound moments keyed on the learned code, which a reader
+# that keys them on a fixed code cannot read).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
      "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read",
-     "recall_importance", "recall_sense", "recall_cache"}
+     "recall_importance", "recall_sense", "recall_cache", "bound_learned_code"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -2249,7 +2251,9 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     """The features a checkpoint's metadata holds that belong to ``FEATURES_FORMAT``, sorted:
     ``strength`` (``longterm_strength``, ``memory_keep``), ``heads`` (``longterm_attention``,
     ``longterm_motor``), ``recall_strength`` (the recall memory's ``strength``), ``surprise``
-    (the brain's surprise) and ``map`` (a held map with ``values`` or ``surprise``)."""
+    (the brain's surprise), ``map`` (a held map with ``values`` or ``surprise``),
+    ``bound_learned_code`` (bound records beside a learned code) and the others of
+    ``FEATURES``."""
     out = []
     held = saved.get("space")
     if isinstance(held, dict) and (held.get("values") or held.get("surprise")):
@@ -2262,6 +2266,8 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
         out.append("surprise")
     if "bound" in saved:
         out.append("bound")
+        if "learned_code" in saved:
+            out.append("bound_learned_code")
     if "cortex_reads" in saved:
         out.append("cortex_reads")
     if saved.get("learning_credit") is True:
@@ -5022,31 +5028,79 @@ class Brain:
         return np.concatenate([x[:, :start], read, x[:, start:]], axis=1)
 
     def _bound_keyed(self, rows: np.ndarray) -> np.ndarray:
-        """The code bound records key on (``bound``): the brain's fixed code where the senses
-        meet, of ``rows`` with each sense at unit length and its fields alike within it (each
-        field at unit length, scaled by one over the root of the sense's fields), so that a
-        sense of one field and a sense of five weigh alike; the map's read left out (the map is
-        its own store)."""
+        """The code bound records key on (``bound``), of ``rows``, the map's read left out (the
+        map is its own store). With a learned code (``learned_code``): the code the region
+        settles to on the rows alone, from rest and without a context, at unit length
+        (``observation_code``'s read, a function of the code's tables and the rows alone), so
+        that the records are found by the meaning the brain has learned. With a fixed code
+        (``code``): the sparse code of the rows with each sense at unit length and its fields
+        alike within it (each field at unit length, scaled by one over the root of the sense's
+        fields), so that a sense of one field and a sense of five weigh alike. A learned code
+        reads the senses as the brain does, at the scale they are given in."""
         held = self._senses
-        assert held is not None and self.sparse_code is not None
+        assert held is not None
         out = np.array(rows, dtype=float)
         for sense, columns in held["named"].items():
             spans = list(columns.values()) if isinstance(columns, Mapping) else [columns]
             if sense == _SPACE:
                 for first, last in spans:
                     out[:, first:last] = 0.0
-                continue
-            share = 1.0 / np.sqrt(len(spans))
-            for first, last in spans:
-                out[:, first:last] = share * _unit_rows(out[:, first:last])
+            elif self.learned_code is None:
+                share = 1.0 / np.sqrt(len(spans))
+                for first, last in spans:
+                    out[:, first:last] = share * _unit_rows(out[:, first:last])
+        if self.learned_code is not None:
+            report = self._code_settlement  # the moment's report stays the moment's
+            try:
+                key, _ = self._independent_code(out)
+            finally:
+                self._code_settlement = report
+            return np.asarray(_unit_rows(key), dtype=float)
+        assert self.sparse_code is not None
         return np.asarray(_unit_rows(self.sparse_code.code(out)), dtype=float)
+
+    def _bound_codes(self, rows: np.ndarray) -> np.ndarray:
+        """The bound records' code of ``rows`` (``_bound_keyed``). With a learned code whose
+        tables have moved since the records' keys were made (``_bound_moved``), every record is
+        first keyed again from what it holds (``LongTermMemory.rekey``), in one read with
+        ``rows``. The keys are an index of the records' values: a read that is refused later
+        (an ``act`` whose settle is refused, ``imagine``) may leave them at the present code, as
+        the next read would."""
+        held, made = self.bound, self._bound_moved()
+        if held is None or made is None:
+            return self._bound_keyed(rows)
+        n = int(held.store.count)
+        both = self._bound_keyed(np.vstack([np.asarray(held.store.values[:n], dtype=np.float64),
+                                            np.asarray(rows, dtype=np.float64)]))
+        if n:
+            held.store.rekey(np.arange(n), both[:n])
+        held.keyed = made
+        return both[n:]
+
+    def _bound_moved(self) -> tuple[Any, ...] | None:
+        """With a learned code: what the bound records' keys are read through, where it has
+        changed since their keys were made (the code's dictionary or thresholds, replaced and
+        never changed in place at each step that moves them, its top-down gain, or the biases of
+        the sensory neurons the code reads); None where it has not, and for a fixed code, whose
+        keys do not move. A code that learns its thresholds moves at every moment it learns, so
+        the records are keyed again at each such moment, at a cost that grows with the records
+        held."""
+        held, region = self.bound, self.learned_code
+        if held is None or region is None:
+            return None
+        sensory = np.array(self.brain.bias[self.sensory_index], dtype=float)
+        made = held.keyed
+        if (made is not None and made[0] is region.dictionary and made[1] is region.thresholds
+                and made[2] == region.top_down and np.array_equal(made[3], sensory)):
+            return None
+        return (region.dictionary, region.thresholds, region.top_down, sensory)
 
     def _bound_complete(self, given: np.ndarray) -> np.ndarray:
         """``given`` rows completed by the brain's bound records: each field they leave silent
         holds what the records bring back for the moment (``cadence.bound``). The rows the
         senses gave are kept for the moment's own record."""
         assert self.bound is not None
-        filled = self.bound.complete(given, self._bound_keyed(given))
+        filled = self.bound.complete(given, self._bound_codes(given))
         self._bound_given = (filled.copy(), np.array(given, dtype=float))
         return filled
 
@@ -5058,8 +5112,8 @@ class Brain:
         assert held is not None
         given = self._bound_given
         rows = given[1] if given is not None and self._same(given[0], x) else x
-        held.hear(rows, self._bound_keyed(rows), surprise=self._moment_surprise(len(x), held),
-                  acted=acted)
+        held.hear(rows, self._bound_codes(rows), surprise=self._moment_surprise(len(x), held),
+                  acted=acted, code_of=None if self.learned_code is None else self._bound_keyed)
 
     def _map_read(self, width: int) -> np.ndarray:
         """What the brain reads of its map this moment (``brain.space.observation()``, the parts
@@ -5098,7 +5152,7 @@ class Brain:
         rows = self._bound_rows(observations, "complete")
         held = self.bound
         assert held is not None and self._senses is not None
-        codes = self._bound_keyed(rows)
+        codes = self._bound_codes(rows)
         back = np.zeros_like(rows)
         for i in range(len(rows)):
             for field, part in held.recall(rows[i], codes[i]).items():
@@ -5130,7 +5184,7 @@ class Brain:
                 "say needs a voice: compose the brain with voice= naming the sense it hears in, "
                 "such as voice=\"ear\""
             )
-        return held.say(rows, self._bound_keyed(rows))
+        return held.say(rows, self._bound_codes(rows))
 
     def observation_code(self, observations: Any) -> np.ndarray:
         """The code the memories key on, ``(batch, code_width)``: the observations themselves
@@ -7532,7 +7586,7 @@ class Brain:
             return None
         given = self._bound_given
         rows = given[1] if given is not None and self._same(given[0], x) else x
-        template = held.named(np.asarray(rows[0], dtype=float), self._bound_keyed)
+        template = held.named(np.asarray(rows[0], dtype=float), self._bound_codes)
         if not template:
             return None
         things = [t for t in space.things() if t.get("place") is not None and len(t["cells"])]
@@ -7641,8 +7695,10 @@ class Brain:
 
         Each item is a batch, with the same stream identities throughout. A
         private trace advances along the imagined branch; durable memory is read
-        without writes. The recall memory's live slots are read and none is written;
-        the cortex of the moment before and the history follow the branch privately.
+        without writes (bound records on a learned code are first keyed to the present code
+        where it has moved, as any read keys them; no record's value changes). The recall
+        memory's live slots are read and none is written; the cortex of the moment before and
+        the history follow the branch privately.
         Parameters, live activity, random generators and pending
         real outcomes are unchanged, and so are a learned code's step, work counts and
         latest phase. Each phase settles to the learner's tolerance (``learning_tolerance``,
@@ -7673,7 +7729,14 @@ class Brain:
         tolerance = self.learner.config.tolerance
         if tolerance is None:
             raise ValueError("Brain answers require a finite residual tolerance")
-        sequence = tuple(self._observations(value) for value in observations)
+        region = self.learned_code
+        counted = None if region is None else dict(region.work)
+        try:
+            sequence = tuple(self._observations(value) for value in observations)
+        finally:  # the bound records' key of the senses is read, not counted, as the branch is
+            if region is not None and counted is not None:
+                region.work.clear()
+                region.work.update(counted)
         if not sequence:
             return ()
         batch = len(sequence[0])
@@ -7701,7 +7764,6 @@ class Brain:
         # as a real one does, at the step its competition needs, and the branch leaves the
         # region's step, its work counts and its latest phase, and the moment's code, as it
         # found them
-        region = self.learned_code
         moment, settlement = self._coded_moment, self._code_settlement
         held = None if region is None else (
             region.halvings, region.graph, region.last, dict(region.work)
@@ -8777,6 +8839,8 @@ class Brain:
             features.append("surprise")
         if self.bound is not None:
             features.append("bound")
+            if self.learned_code is not None:
+                features.append("bound_learned_code")
         # what the cortex reads, where a file must name it: beside the code, and in place of it
         # in a composed brain (a brain of an anatomy of its own that reads the observation is
         # the brain of code=units without inputs, which the formats before read)
@@ -9635,6 +9699,7 @@ class Brain:
                     result._senses["named"], int(result.code_width), int(result.inputs),
                     meta["bound"], {name[len("bound/"):]: data[name] for name in data
                                     if name.startswith("bound/")})
+                result.bound.by_content = result.learned_code is not None
             elif any(name.startswith("bound/") for name in data):
                 raise ValueError("saved bound arrays require the bound records' record")
             if "surprise" in meta:  # what each neuron is used to, and the focus (#337)
@@ -10373,6 +10438,9 @@ def _compose_named(
             named, int(brain.code_width), int(brain.inputs), records,
             voice=None if voice is None else _VOICE, heard=voice, seed=seed,
         )
+        # under a learned code two events of one meaning share a key: a record is a moment
+        # told again only where it holds what the moment holds
+        brain.bound.by_content = brain.learned_code is not None
     return brain
 
 
@@ -10383,12 +10451,13 @@ def _bound_senses(declared: dict[str, Any] | None, records: Any, voice: Any, cod
                   learned_code: Any) -> dict[str, Any]:
     """The declared senses of a brain with records of bound moments (``bound``) and a voice:
     with ``voice=sense`` a sense ``voice`` of that sense's layout after the declared ones.
-    Refused by name: records without named senses or without a fixed code, a voice without
-    records, a voice that names no declared sense, and a declared sense named ``voice``."""
+    Refused by name: records without named senses or without a code (``learned_code`` or
+    ``code``), a voice without records, a voice that names no declared sense, and a declared
+    sense named ``voice``."""
     if declared is None:
         raise ValueError(
             "bound= keeps records of what named senses hold together: compose the brain with "
-            "senses={...} and code=units"
+            "senses={...} and learned_code=units (or code=units)"
         )
     if records is None:
         raise ValueError(
@@ -10400,10 +10469,10 @@ def _bound_senses(declared: dict[str, Any] | None, records: Any, voice: Any, cod
             "bound is how many records the brain keeps: pass a positive integer, such as "
             "bound=4096"
         )
-    if code is None or learned_code is not None:
+    if code is None and not _learned_code_units(learned_code):
         raise ValueError(
-            "bound records key on the fixed code where the senses meet: compose the brain with "
-            "code=units (and no learned code)"
+            "bound records key on the brain's code where the senses meet: compose the brain "
+            "with learned_code=units (the code it learns) or code=units (a fixed code)"
         )
     if _VOICE in declared:
         raise ValueError(f"a brain with bound records hears what it says as {_VOICE!r}: "

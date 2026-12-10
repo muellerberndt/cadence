@@ -236,7 +236,7 @@ a training setting ([curriculum and rehearsal](teach.md#curriculum-and-rehearsal
 | Learned weights | yes | learning rates of zero freeze them | synapse scales and biases, actor and critic | none | lessons, and outcomes (aroused ones under `live`) | yes | [the free/nudged rule](settling.md#learning-the-freenudged-rule) |
 | Actor eligibility | yes | `actor_lam=0.0` credits the last action only | each synapse's credit for recent sampled acts | none | each sampled act | no | [reward.md](reward.md#eligibility-traces-and-dopamine) |
 | Long-term memory | no: a standalone store | `cd.LongTermMemory(width, value_width, capacity)` beside the brain | records, a key with a value, under a budget of slots | the caller's key | when the caller writes; a key told again revises its record | yes: the brain does not hold it | [below](#a-long-term-memory-of-records) |
-| Records of bound moments | no | `bound=records` with `senses=` and `code=units` | what each named sense gave at a moment, its depth and its pay | the fixed code of the named senses, each at unit length | every moment a named sense holds something; a reward pays the moment it follows | yes: one store all streams share (`brain.bound`) | [below](#records-of-bound-moments-opt-in) |
+| Records of bound moments | no | `bound=records` with `senses=` and `learned_code=units` (or `code=units`) | what each named sense gave at a moment, its depth and its pay | the learned code of the named senses, kept current as the code learns (or the fixed code, each sense at unit length) | every moment a named sense holds something; a reward pays the moment it follows | yes: one store all streams share (`brain.bound`) | [below](#records-of-bound-moments-opt-in) |
 | Long-term records | no | `longterm=records` with `message=units`, `message_boundary` and `message_boundary_holds=True` | each stream's records: the held message at a turn and the moment after it | the held message at the turn | the moment after a turn, where it says more than the record the key finds | yes | [below](#long-term-records) |
 
 `predict`, `accuracy` and `fit` answer independent samples and read none of these except the
@@ -2429,8 +2429,8 @@ from Wikidata.
 
 ## Records of bound moments (opt-in)
 
-A brain whose senses are declared by name and coded where they meet (`senses=`, `code=units`)
-can keep records of what its senses held together: `bound=records` gives it one store of that
+A brain whose senses are declared by name and coded where they meet (`senses=`, and
+`learned_code=units` or `code=units`) can keep records of what its senses held together: `bound=records` gives it one store of that
 many records, read back by a part. A sound heard with a thing in view is one record; the sound
 heard alone brings the thing back, and the brain settles on it. With `voice=sense` the brain
 also says, in that sense's format, the sound its records bind to what it senses, and a reward
@@ -2457,13 +2457,35 @@ assert float(said[0] @ ear.code(said_cup)[0]) > 0.9 and brain.bound.said_from ==
 
 **A record.** At every moment the brain lives (`act`, `step`, `live`, `wait`) in which a sense
 holds something, the moment is written: its value is what each sense gave (not what the records
-brought back), its key the brain's fixed code of those senses, each sense at unit length and its
-fields alike within it, so a sense of one field and a sense of five weigh alike. The map's read
+brought back), its key the brain's code of those senses: its learned code (below), or its fixed
+code with each sense at unit length and its fields alike within it, so a sense of one field and a
+sense of five weigh alike. The map's read
 (`trained=[map]`) is left out: the map is its own store. A moment told again (a key the store
 holds at cosine .95) moves its record toward the new take and deepens it; with `surprise=True`
 the brain's surprise counts as tellings; a record told past 8 tellings is kept for good, one
 told once fades and is forgotten in time (the [strength law](#a-records-strength-opt-in) of
 `LongTermMemory(blend=True, keep=8, forget=...)`).
+
+**The key of a learned code.** With `learned_code=units` the records key on the code the region
+settles to on what the senses gave, from rest and without a context, so a moment reaches the
+records of moments that mean the same to the brain, not only those whose inputs overlap. Where the
+observation is no wider than the code, the key also joins the observation's own identity at
+weight .9, as every memory's key does there (`LearnedCode.IDENTITY`), and moments whose inputs do
+not overlap stay below the reach of a read: give a code narrower than the senses for records
+found by meaning. The code keeps learning, and a record's value holds every field its key is made
+of: whenever the code has moved, the brain keys every record again from what it holds before it
+reads or writes them, and a record a moment moved is keyed by what it now holds. Every record is
+found by the present code of what it holds. Under such a code two events of one meaning lie
+together, so a moment told again is the same event only where the record also holds each of its
+fields alike (cosine .8) and none that the moment leaves silent: a red apple and a red cup named
+"red" keep a record each, and two takes of one apple are one record told twice. The code reads the
+senses at the scale they are given in: a sense given as a unit row beside a population code whose
+cells reach one weighs little in it, so give the senses at comparable lengths. A code that learns
+its thresholds moves at every moment it learns, and each such moment keys every record again, at
+a cost that grows with the records held: a brain of 1,380 inputs with a code of 256 units keys
+300 records again in tens of milliseconds and 4,096 in about a quarter of a second on a laptop
+CPU. A brain with records on a learned code saves the feature `bound_learned_code`, which 0.106.1
+and earlier refuse by name.
 
 **A read by a part.** Before every settle the brain reads its records with the code of what its
 senses given by name hold (rows of the whole width are taken as given and not completed). The
@@ -2481,13 +2503,16 @@ by itself. `brain.say(observations)` gives, one row a stream, the sound that sta
 moment. The paid records the read reaches fall into groups by the sound they hold, and a group
 stands for what its moments share: the fields every one of its records holds alike, a field where
 they differ (a place) left out. The group whose shared fields lie nearest the moment's (a mean
-cosine of .5 or more, above every other group's) answers (`"said"`); a record said at a moment
-like this one and not paid refuses its group for it. Where no group answers and the moment holds
-no sound, the heard sound the nearest records hold alike is said (`"heard"`), else a sound drawn
-from the distinct sounds the records hold, passing over sounds said at moments like this one and
-not paid (`"babble"`); zeros where no record holds a sound. A moment like another is one where
-more than half of the fields it holds are held alike. `brain.bound.said_from` names each choice.
-Pass the sound back under `"voice"` at the moment it is said, so the moment's record binds it.
+cosine of .5 or more, above every other group's) answers (`"said"`); a record of the group's
+sound said and not paid refuses the group at a moment that holds each of the fields the group
+shares as that record does (cosine .8): "red" said of a yellow cup and refused still answers for
+a red ball of the cup's size asked the same question, since the colour differs. Where no group
+answers and the moment holds no sound, the heard sound the nearest records hold alike is said
+(`"heard"`), else a sound drawn from the distinct sounds the records hold, passing over sounds
+said at moments like this one and not paid (`"babble"`); zeros where no record holds a sound. A
+moment like another is one where more than half of the fields it holds are held alike.
+`brain.bound.said_from` names each choice. Pass the sound back under `"voice"` at the moment it
+is said, so the moment's record binds it.
 
 **A reward.** A reward given to `live` or `step` pays the record of the moment the brain acted
 at (a moment `wait` sensed in between is written and is not the one paid; `learn` called by
@@ -2526,7 +2551,7 @@ of it. `brain.focus.sense` is then `"named"`.
 
 | Setting | Founder | Changed by | What it sets |
 | --- | --- | --- | --- |
-| `bound` | `None`, off | construction | The records of bound moments a brain keeps; needs `senses=` and `code=`, no learned code |
+| `bound` | `None`, off | construction | The records of bound moments a brain keeps; needs `senses=` and a code, `learned_code=` or `code=` |
 | `voice` | `None` | construction | The declared sense whose format the brain speaks in; adds the sense `voice` |
 
 The rule's constants are `cadence.bound.BoundRecords`'s (`HEADS`, `NEAR`, `MATCH`, `AGREE`,

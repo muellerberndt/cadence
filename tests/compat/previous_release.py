@@ -17,8 +17,9 @@ whose actor consolidates what lessons taught (``actor_consolidation``, introduce
 actor config, as 0.96.1 refused a hold and an entropy. Every earlier release loads a brain whose
 map keeps its values' declared order and its last moment's reports and views (``map_order``,
 0.106.1), without them; this version checks the order comes back as declared. Older
-releases refuse checkpoints that use the new Recall features by name. CI uses the NumPy
-loop (``CADENCE_FUSED=0``).
+releases refuse checkpoints that use the new Recall features by name, and a brain whose bound
+records key on its learned code (``bound_learned_code``) by name. CI uses the NumPy loop
+(``CADENCE_FUSED=0``).
 """
 
 from __future__ import annotations
@@ -46,6 +47,22 @@ RECALL_OPTIONS = {
     "recall_sense": ({"recall_sense": 4}, "sense", 4),
     "recall_cache": ({"recall_match": 0.25}, "match", 0.25),
 }
+
+
+def keyed_on_code() -> bool:
+    """Whether this version keys bound records on a learned code (``bound_learned_code``)."""
+    from cadence import generic
+
+    return "bound_learned_code" in generic.FEATURES
+
+
+def bound_on_code() -> cd.Brain:
+    """A brain whose bound records key on its learned code, after a few moments."""
+    brain = cd.Brain.compose(senses={"eyes": 6, "ear": 4}, actions=2, learned_code=8, bound=16,
+                             voice="ear", recall=False, backend="cpu", seed=4)
+    for k in range(3):
+        brain.act({"eyes": np.eye(6)[[k]], "ear": 2.0 * np.eye(4)[[k]]}, greedy=True)
+    return brain
 
 
 
@@ -104,6 +121,8 @@ def save(directory: Path) -> None:
                                      backend="cpu", seed=2, **options)
             brain.step(np.eye(6)[[0]])
             brain.save(directory / f"{name}.npz")
+    if keyed_on_code():
+        bound_on_code().save(directory / "bound_learned_code.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -171,6 +190,22 @@ def load(directory: Path) -> None:
                     failures.append(f"{name}: not refused by feature name: {error}")
             else:
                 failures.append(f"{name}: previous release silently loaded the feature")
+    path = directory / "bound_learned_code.npz"
+    if path.exists():
+        if keyed_on_code():
+            brain = cd.Brain.load(path)
+            held = brain.bound.store
+            if not np.allclose(held.keys[:held.count],
+                               brain._bound_keyed(np.asarray(held.values[:held.count]))):
+                failures.append("bound_learned_code: the records are not keyed on the code")
+        else:
+            try:
+                cd.Brain.load(path)
+            except ValueError as error:
+                if "feature 'bound_learned_code'" not in str(error):
+                    failures.append(f"bound_learned_code: not refused by feature name: {error}")
+            else:
+                failures.append("bound_learned_code: previous release silently loaded the feature")
     if failures:
         raise SystemExit("\n".join(failures))
     print(
