@@ -4,13 +4,14 @@
 
 ### Fixed
 
-- `brain.say` passes over a heard sound said at moments like this one and not paid. Where no paid
+- `brain.say` passes over a heard sound said at moments like this one and refused. Where no paid
   group answers, the voice says the heard sound the nearest records hold alike; that sound was
-  said again at every such moment however often it went unpaid, so a word heard with a thing more
-  often than the word it was told later ("red" told three times, "white" once) kept coming back
-  and the told word was never tried. Now the sound the rest of those records hold alike is said,
-  else a babble, which already passed over refused sounds. A brain whose heard sound was never
-  refused says what it said before.
+  said again at every such moment however often it was refused, so a word heard with a thing three
+  times ("cup") kept coming back after a word heard with it once since ("white"), and the later
+  word was never tried. Now the sound the rest of those nearest records hold alike is said, else a
+  babble, which already passed over refused sounds; records too far from the moment to have spoken
+  for it do not speak for it now. A brain whose heard sound was never refused says what it said
+  before.
 
 ## 0.107.0 - 2026-12-10
 

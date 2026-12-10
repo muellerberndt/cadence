@@ -5172,8 +5172,9 @@ class Brain:
         """What the brain says at this moment, in the format of the sense its voice takes
         (``compose(voice=sense)``), one row a stream: what its bound records bind to what it
         senses (what it said and was paid for, else what it heard with it where it hears no
-        sound now), else a sound drawn from the sounds its records hold (``brain.bound.said_from``
-        names each choice). Pass it back under ``"voice"`` at the moment it is said, so the
+        sound now), else a sound drawn from the sounds its records hold; the last two pass over
+        sounds said at moments like this one and not paid (``brain.bound.said_from`` names each
+        choice). Pass it back under ``"voice"`` at the moment it is said, so the
         moment's record binds it, and a reward that follows deepens that record. Changes the
         records' draw count alone."""
         rows = self._bound_rows(observations, "say")

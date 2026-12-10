@@ -43,7 +43,8 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   more, above every other sound's; a refused record of that sound that holds each of those
   fields as this moment does refuses it), else the heard sound the records bring back where the
   moment holds none, else a sound drawn from the distinct sounds the records hold, each one
-  chance, passing over sounds refused at moments like this one (a babble). A moment like
+  chance (a babble). Both pass over sounds refused at moments like this one: a heard sound
+  refused gives way to the one the rest of the records it was read from hold alike. A moment like
   another holds more than half of the other's fields alike. What it says joins the moment under
   the sense ``voice`` when the caller passes it back, so the moment's record binds it and a
   reward that follows pays it.
@@ -362,17 +363,25 @@ class BoundRecords:
 
     def _heard_back(self, taking: list[tuple[int, float]], row: np.ndarray, heard: str,
                     avoid: np.ndarray) -> np.ndarray | None:
-        """The ``heard`` sound the reached records bring back (``_agreed``'s rule) from those
-        whose heard sound is like none in ``avoid`` (said at moments like this one and not
-        paid); None where none comes back."""
-        if not taking:
-            return None
+        """The ``heard`` sound the rest of the records ``_agreed`` reads it from bring back: of
+        the ``HEADS`` nearest reached records that hold it, those within ``NEAR`` of the
+        nearest's cosine, the ones whose heard sound is like none in ``avoid`` (said at moments
+        like this one and not paid), read by ``_agreed``'s rule; None where none comes back or
+        what comes back is itself like one in ``avoid``."""
         h0, h1 = self.fields[heard]
         values = np.asarray(self.store.values[[slot for slot, _ in taking], h0:h1],
                             dtype=np.float64)
-        kept = [pair for pair, value in zip(taking, values, strict=True)
-                if np.any(value) and not _like_one(value, avoid, self.AGREE)]
-        return self._agreed(kept, row).get(heard)
+        holding = sorted((k for k in range(len(taking)) if np.any(values[k])),
+                         key=lambda k: -taking[k][1])[: self.HEADS]
+        if not holding:
+            return None
+        near = self.NEAR * taking[holding[0]][1]
+        kept = [taking[k] for k in holding
+                if taking[k][1] >= near and not _like_one(values[k], avoid, self.AGREE)]
+        sound = self._agreed(kept, row).get(heard)
+        if sound is None or _like_one(sound, avoid, self.AGREE):
+            return None
+        return sound
 
     def _answer(self, taking: list[tuple[int, float]], row: np.ndarray) -> np.ndarray | None:
         """The said sound that stands for the moment ``row``: the paid records the read reaches
