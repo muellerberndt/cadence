@@ -873,9 +873,10 @@ class LongTermMemory:
         """The records at ``slots`` (held slots, each once) keyed again by ``keys``, one row
         each; their values, depths, uses and signatures stay as they are, and the address files
         each slot under its new key. For a caller whose code of meaning has moved since the
-        keys were written: a record is then found by the present code of what it holds. Refused
-        whole, before anything changes, where a slot is not held, a slot is named twice or a
-        key is not a finite row of the keys' width."""
+        keys were written: a record is then found by the present code of what it holds. The
+        store counts them as writes (``writes``), so a read cached under the count is read
+        again. Refused whole, before anything changes, where a slot is not held, a slot is
+        named twice or a key is not a finite row of the keys' width."""
         slots = np.asarray(slots)
         if slots.ndim != 1 or (len(slots) and slots.dtype.kind not in "iu"):
             raise ValueError("slots are one row of held slots")
@@ -905,6 +906,7 @@ class LongTermMemory:
             self.keys[slots] = keys
         if self.cosine and len(slots):
             self.norms[slots] = _norms(self.keys[slots])
+        self.writes += len(slots)
 
     def retell(self, slot: int, surprise: float | None = None) -> None:
         """A record told again just as it holds itself: nothing is rewritten, its depth gains

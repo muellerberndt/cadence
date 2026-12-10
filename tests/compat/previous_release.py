@@ -51,9 +51,9 @@ RECALL_OPTIONS = {
 
 def keyed_on_code() -> bool:
     """Whether this version keys bound records on a learned code (``bound_learned_code``)."""
-    from cadence import bound
+    from cadence import generic
 
-    return hasattr(bound.BoundRecords, "rekey")
+    return "bound_learned_code" in generic.FEATURES
 
 
 def bound_on_code() -> cd.Brain:

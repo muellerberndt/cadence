@@ -104,6 +104,31 @@ def test_a_code_that_has_not_moved_keys_nothing_again():
     assert brain.bound.keyed is made and calls == [1]  # the cue alone is coded
 
 
+def test_a_retuned_top_down_gain_keys_the_records_again():
+    """The cold settle the keys are read from depends on the code's top-down gain."""
+    rng = np.random.default_rng(9)
+    brain = learner()
+    named(brain, rng, rounds=1)
+    brain.complete({"ear": sound("cup", rng)})
+    brain.learned_code.top_down = 0.0
+    brain.complete({"ear": sound("apple", rng)})
+    held, now = present(brain)
+    assert np.allclose(held, now, atol=1e-12)
+
+
+def test_imagine_leaves_the_codes_work_and_reads_the_present_keys():
+    rng = np.random.default_rng(10)
+    brain = learner()
+    named(brain, rng)
+    region = brain.learned_code
+    region.top_down = 0.5 * region.top_down + 0.01  # the keys are stale until a read
+    work = dict(region.work)
+    brain.imagine([{"eyes": eyes(CUP)}, {"ear": sound("apple", rng)}])
+    assert region.work == work
+    held, now = present(brain)
+    assert np.allclose(held, now, atol=1e-12)
+
+
 def test_a_fixed_code_keys_nothing_again():
     rng = np.random.default_rng(2)
     brain = Brain.compose(senses={"eyes": THINGS.widths, "ear": EAR.width}, actions=2,
@@ -192,8 +217,9 @@ def test_a_store_keys_its_records_again(address):
         store.write(key, np.array([k, 0.0, 1.0]), recognised=-1)
     moved = rng.normal(size=(12, 16))
     slots = np.arange(12)
-    deep = store.deep.copy()
+    deep, writes = store.deep.copy(), store.writes
     store.rekey(slots[::-1], moved[::-1])
+    assert store.writes == writes + 12  # a read cached under the count is read again
     assert np.allclose(store.keys[:12], moved)
     assert np.allclose(store.norms[:12], np.linalg.norm(moved, axis=1))
     assert np.array_equal(store.deep, deep)

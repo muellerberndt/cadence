@@ -5062,8 +5062,10 @@ class Brain:
     def _bound_codes(self, rows: np.ndarray) -> np.ndarray:
         """The bound records' code of ``rows`` (``_bound_keyed``). With a learned code whose
         tables have moved since the records' keys were made (``_bound_moved``), every record is
-        first keyed again from what it holds (``BoundRecords.rekey``), in one read with
-        ``rows``."""
+        first keyed again from what it holds (``LongTermMemory.rekey``), in one read with
+        ``rows``. The keys are an index of the records' values: a read that is refused later
+        (an ``act`` whose settle is refused, ``imagine``) may leave them at the present code, as
+        the next read would."""
         held, made = self.bound, self._bound_moved()
         if held is None or made is None:
             return self._bound_keyed(rows)
@@ -5078,17 +5080,20 @@ class Brain:
     def _bound_moved(self) -> tuple[Any, ...] | None:
         """With a learned code: what the bound records' keys are read through, where it has
         changed since their keys were made (the code's dictionary or thresholds, replaced and
-        never changed in place at each step that moves them, or the biases of the sensory neurons
-        the code reads); None where it has not, and for a fixed code, whose keys do not move."""
+        never changed in place at each step that moves them, its top-down gain, or the biases of
+        the sensory neurons the code reads); None where it has not, and for a fixed code, whose
+        keys do not move. A code that learns its thresholds moves at every moment it learns, so
+        the records are keyed again at each such moment, at a cost that grows with the records
+        held."""
         held, region = self.bound, self.learned_code
         if held is None or region is None:
             return None
         sensory = np.array(self.brain.bias[self.sensory_index], dtype=float)
         made = held.keyed
         if (made is not None and made[0] is region.dictionary and made[1] is region.thresholds
-                and np.array_equal(made[2], sensory)):
+                and made[2] == region.top_down and np.array_equal(made[3], sensory)):
             return None
-        return (region.dictionary, region.thresholds, sensory)
+        return (region.dictionary, region.thresholds, region.top_down, sensory)
 
     def _bound_complete(self, given: np.ndarray) -> np.ndarray:
         """``given`` rows completed by the brain's bound records: each field they leave silent
@@ -7690,8 +7695,10 @@ class Brain:
 
         Each item is a batch, with the same stream identities throughout. A
         private trace advances along the imagined branch; durable memory is read
-        without writes. The recall memory's live slots are read and none is written;
-        the cortex of the moment before and the history follow the branch privately.
+        without writes (bound records on a learned code are first keyed to the present code
+        where it has moved, as any read keys them; no record's value changes). The recall
+        memory's live slots are read and none is written; the cortex of the moment before and
+        the history follow the branch privately.
         Parameters, live activity, random generators and pending
         real outcomes are unchanged, and so are a learned code's step, work counts and
         latest phase. Each phase settles to the learner's tolerance (``learning_tolerance``,
@@ -7722,7 +7729,14 @@ class Brain:
         tolerance = self.learner.config.tolerance
         if tolerance is None:
             raise ValueError("Brain answers require a finite residual tolerance")
-        sequence = tuple(self._observations(value) for value in observations)
+        region = self.learned_code
+        counted = None if region is None else dict(region.work)
+        try:
+            sequence = tuple(self._observations(value) for value in observations)
+        finally:  # the bound records' key of the senses is read, not counted, as the branch is
+            if region is not None and counted is not None:
+                region.work.clear()
+                region.work.update(counted)
         if not sequence:
             return ()
         batch = len(sequence[0])
@@ -7750,7 +7764,6 @@ class Brain:
         # as a real one does, at the step its competition needs, and the branch leaves the
         # region's step, its work counts and its latest phase, and the moment's code, as it
         # found them
-        region = self.learned_code
         moment, settlement = self._coded_moment, self._code_settlement
         held = None if region is None else (
             region.halvings, region.graph, region.last, dict(region.work)
@@ -10438,12 +10451,13 @@ def _bound_senses(declared: dict[str, Any] | None, records: Any, voice: Any, cod
                   learned_code: Any) -> dict[str, Any]:
     """The declared senses of a brain with records of bound moments (``bound``) and a voice:
     with ``voice=sense`` a sense ``voice`` of that sense's layout after the declared ones.
-    Refused by name: records without named senses or without a fixed code, a voice without
-    records, a voice that names no declared sense, and a declared sense named ``voice``."""
+    Refused by name: records without named senses or without a code (``learned_code`` or
+    ``code``), a voice without records, a voice that names no declared sense, and a declared
+    sense named ``voice``."""
     if declared is None:
         raise ValueError(
             "bound= keeps records of what named senses hold together: compose the brain with "
-            "senses={...} and code=units"
+            "senses={...} and learned_code=units (or code=units)"
         )
     if records is None:
         raise ValueError(

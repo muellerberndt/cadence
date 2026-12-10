@@ -15,15 +15,18 @@
 - **Records of bound moments keyed on the learned code** (`Brain.compose(senses=...,
   learned_code=units, bound=records)`). Bound records key on the code the region settles to on
   what the senses gave, from rest and without a context, so a moment reaches the records of
-  moments that mean the same to the brain. Whenever the code's tables have moved, the brain keys
-  every record again from the value it holds (`BoundRecords.rekey`, `LongTermMemory.rekey`), and
-  a record a moment moved is keyed by what it now holds: every record is found by the present
-  code of what it holds. Under a learned code a moment told again is the same event only where
-  the record also holds each of its fields alike at cosine .8 (`BoundRecords.by_content`), so two
-  events of one meaning keep a record each. `BoundRecords.hear` returns the slots it wrote. A
-  brain with such records saves the feature `bound_learned_code`, which 0.106.1 and earlier
-  refuse by name. A brain with a fixed code (`code=units`) keys, reads and saves as before, to
-  the bit.
+  moments that mean the same to the brain; where the observation is no wider than the code the
+  key also joins the observation's identity, as every memory's key does there. Whenever the code
+  has moved (its tables, its top-down gain or the sensory biases it reads), the brain keys every
+  record again from the value it holds (`LongTermMemory.rekey`, counted as writes), and a record
+  a moment moved is keyed by what it now holds: every record is found by the present code of
+  what it holds. A code that learns its thresholds moves at every moment it learns, so the cost
+  of a moment grows with the records held. Under a learned code a moment told again is the same
+  event only where the record also holds each of its fields alike at cosine .8 and none the
+  moment leaves silent (`BoundRecords.by_content`), so two events of one meaning keep a record
+  each. `BoundRecords.hear` returns the slots it wrote. A brain with such records saves the
+  feature `bound_learned_code`, which 0.106.1 and earlier refuse by name. A brain with a fixed
+  code (`code=units`) keys, reads and saves as before, to the bit.
 - **A slot's importance on the recall memory** (`Brain.compose(recall_strength=True,
   recall_importance=True)`, `Recall(importance=True)`, #391). The memory learns which moments
   matter from what its reads were paid: the read an act was chosen on is marked, and the act's

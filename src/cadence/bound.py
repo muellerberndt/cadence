@@ -16,12 +16,15 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   on what the senses gave, from rest and without a context: the records are found by the meaning
   the brain has learned. The code keeps learning, and a record's value holds every field its key
   is made of, so whenever the code's tables have moved the brain keys every record again from
-  what it holds (``rekey``), and a record a moment moved is keyed by what it now holds: a record
-  is found by the present code of what it holds. Two events of one meaning lie together under
-  such a code, so a moment told again is the same event only where the record also holds each of
-  its fields alike (cosine ``AGREE``, ``by_content``). The code reads the senses at the scale
-  they are given in. With a fixed code (``code=units``) the key is that code of the senses, each
-  at unit length and its fields alike within it, and it never moves.
+  what it holds (``LongTermMemory.rekey``), and a record a moment moved is keyed by what it now
+  holds: a record is found by the present code of what it holds. Two events of one meaning lie
+  together under such a code, so a moment told again is the same event only where the record
+  also holds each of its fields alike (cosine ``AGREE``) and none the moment leaves silent
+  (``by_content``). Where the observation is no wider than the code, the key also joins the
+  observation's own identity (``LearnedCode.IDENTITY``), as every memory's key does there. The
+  code reads the senses at the scale they are given in. With a fixed code (``code=units``) the
+  key is that code of the senses, each at unit length and its fields alike within it, and it
+  never moves.
 - **A reward** given to ``live`` or ``step`` pays the record of the moment the brain acted at:
   ``PAY`` tellings a unit of reward deepen it and are counted as its pay (``paid``). A reward of
   zero or less refuses a record of something said (``refused``).
@@ -186,22 +189,6 @@ class BoundRecords:
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"invalid saved bound records: {exc}") from exc
         return out
-
-    def rekey(self, code_of: Any, slots: Any = None) -> None:
-        """The held records (or those at ``slots``) keyed again from what they hold: ``code_of``
-        is the brain's code of rows (``Brain._bound_keyed``). A record's value holds every field
-        its key is made of, so under a code that learns (``learned_code``) each record is found
-        by the present code of what it holds, as a moment told now would be keyed, and a record
-        a moment told again moved toward the new take (``blend``) is keyed by what it now holds.
-        A record whose content the present code leaves silent holds a silent key and is reached
-        by no read until the code holds it again."""
-        store = self.store
-        held = np.arange(int(store.count)) if slots is None else np.unique(
-            np.asarray(slots, dtype=np.int64))
-        held = held[held >= 0]
-        if len(held):
-            values = np.asarray(store.values[held], dtype=np.float64)
-            store.rekey(held, np.asarray(code_of(values), dtype=np.float64))
 
     # -- the read
 

@@ -793,8 +793,8 @@ table of cells (`cells`, `fills`; `dropped` counts the entries a full cell did n
 cue's `winners` name the pairs a read looks under; the `candidates` slots found under the most
 pairs are scored. `fill(keys, values, sources=None)` writes rows of records told once into empty
 slots and returns their slots. `rekey(slots, keys)` keys held records again, one row each, their
-values, depths and uses as they were, and files them under the new keys (for a caller whose code
-of meaning has moved). `read_each(cues, credit=True)` reads `cues[h]` with head `h`, and
+values, depths and uses as they were, files them under the new keys and counts them as writes
+(for a caller whose code of meaning has moved). `read_each(cues, credit=True)` reads `cues[h]` with head `h`, and
 `chain(cue, links, at=0, credit=True)` returns the reads of a chain, each value added to the next
 link on coordinates `at : at + value_width`. `apart=width` (0: off) keeps a signature of each
 write's `source` (`write(key, value, source=row)`, `signs`): a held key is revised only where the
@@ -922,9 +922,9 @@ BoundRecords(named, key_width, inputs, capacity, *, voice=None, heard=None, seed
 A brain's records of its bound moments (`Brain.compose(bound=records)`, `brain.bound`): one
 `LongTermMemory(cosine=True, revise=0.95, blend=True, keep=8, forget=8 * capacity)` in
 `store`, keyed by the brain's code of each moment's senses: its learned code (keyed again from
-each record's value whenever the code moves, `rekey(code_of, slots=None)`, and a moment told
-again only where the record holds its fields alike, `by_content`), or its fixed code with each
-sense at unit length. `complete(rows, codes)` fills the fields the rows leave silent,
+each record's value whenever the code moves, `LongTermMemory.rekey`, and a moment told again
+only where the record holds its fields alike and none the moment leaves silent, `by_content`),
+or its fixed code with each sense at unit length. `complete(rows, codes)` fills the fields the rows leave silent,
 `recall(row, code)` gives each field that comes back, `say(rows, codes)` the voice's choice
 (`said_from`), `hear(rows, codes, surprise=None, acted=True, code_of=None)` writes the moment,
 fades the records a moment and returns the slots written (a moment `acted` at becomes the one a
