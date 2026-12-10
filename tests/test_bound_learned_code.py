@@ -3,6 +3,8 @@ record is found by the present code of what it holds."""
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 
@@ -165,6 +167,17 @@ def test_save_and_load_key_the_records_under_the_loaded_code(tmp_path):
     assert np.allclose(again.say({"eyes": eyes(APPLE)}), said)
     assert np.allclose(again.bound.store.keys[: again.bound.store.count],
                        brain.bound.store.keys[: brain.bound.store.count])
+
+
+def test_the_file_names_the_feature_a_reader_must_hold(tmp_path):
+    """A reader that keys bound records on a fixed code refuses the file by the feature's name;
+    a brain with a fixed code saves without it."""
+    for brain, held in ((learner(), True), (Brain.compose(
+            senses={"eyes": THINGS.widths, "ear": EAR.width}, actions=2, code=128, bound=64,
+            voice="ear", seed=0, backend="cpu"), False)):
+        with np.load(brain.save(tmp_path / f"{held}.npz")) as data:
+            features = json.loads(str(data["brain"]))["features"]
+        assert "bound" in features and ("bound_learned_code" in features) == held
 
 
 @pytest.mark.parametrize("address", [{}, {"direct": 0, "candidates": 4, "expansion": 64,

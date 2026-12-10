@@ -2478,7 +2478,8 @@ moment told again is the same event only where the record also holds each of its
 are one record told twice. The code reads the senses at
 the scale they are given in: a sense given as a unit row beside a population code whose cells
 reach one weighs little in it, so give the senses at comparable lengths. A brain of 1,380 inputs
-with a code of 256 units keys 300 records again in about 30 ms on a CPU.
+with a code of 256 units keys 300 records again in about 30 ms on a CPU. A brain with records on
+a learned code saves the feature `bound_learned_code`, which 0.106.1 and earlier refuse by name.
 
 **A read by a part.** Before every settle the brain reads its records with the code of what its
 senses given by name hold (rows of the whole width are taken as given and not completed). The

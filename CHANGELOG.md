@@ -21,7 +21,9 @@
   code of what it holds. Under a learned code a moment told again is the same event only where
   the record also holds each of its fields alike at cosine .8 (`BoundRecords.by_content`), so two
   events of one meaning keep a record each. `BoundRecords.hear` returns the slots it wrote. A
-  brain with a fixed code (`code=units`) keys, reads and saves as before, to the bit.
+  brain with such records saves the feature `bound_learned_code`, which 0.106.1 and earlier
+  refuse by name. A brain with a fixed code (`code=units`) keys, reads and saves as before, to
+  the bit.
 - **A slot's importance on the recall memory** (`Brain.compose(recall_strength=True,
   recall_importance=True)`, `Recall(importance=True)`, #391). The memory learns which moments
   matter from what its reads were paid: the read an act was chosen on is marked, and the act's

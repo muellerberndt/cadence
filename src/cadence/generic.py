@@ -159,12 +159,14 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # ``Map(read="sheet")``, #393), ``recall_importance`` (the recall memory learns which
 # moments matter from what its reads were paid, and writes them deeper: ``recall_importance``)
 # and ``recall_sense`` (a region that holds the read's match: ``recall_sense``, #419) and
-# ``recall_cache`` (a read of only the slots that answer the moment: ``recall_match``, #420).
+# ``recall_cache`` (a read of only the slots that answer the moment: ``recall_match``, #420) and
+# ``bound_learned_code`` (records of bound moments keyed on the learned code, which a reader
+# that keys them on a fixed code cannot read).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
      "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read",
-     "recall_importance", "recall_sense", "recall_cache"}
+     "recall_importance", "recall_sense", "recall_cache", "bound_learned_code"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -2249,7 +2251,9 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     """The features a checkpoint's metadata holds that belong to ``FEATURES_FORMAT``, sorted:
     ``strength`` (``longterm_strength``, ``memory_keep``), ``heads`` (``longterm_attention``,
     ``longterm_motor``), ``recall_strength`` (the recall memory's ``strength``), ``surprise``
-    (the brain's surprise) and ``map`` (a held map with ``values`` or ``surprise``)."""
+    (the brain's surprise), ``map`` (a held map with ``values`` or ``surprise``),
+    ``bound_learned_code`` (bound records beside a learned code) and the others of
+    ``FEATURES``."""
     out = []
     held = saved.get("space")
     if isinstance(held, dict) and (held.get("values") or held.get("surprise")):
@@ -2262,6 +2266,8 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
         out.append("surprise")
     if "bound" in saved:
         out.append("bound")
+        if "learned_code" in saved:
+            out.append("bound_learned_code")
     if "cortex_reads" in saved:
         out.append("cortex_reads")
     if saved.get("learning_credit") is True:
@@ -8820,6 +8826,8 @@ class Brain:
             features.append("surprise")
         if self.bound is not None:
             features.append("bound")
+            if self.learned_code is not None:
+                features.append("bound_learned_code")
         # what the cortex reads, where a file must name it: beside the code, and in place of it
         # in a composed brain (a brain of an anatomy of its own that reads the observation is
         # the brain of code=units without inputs, which the formats before read)

@@ -361,7 +361,9 @@ population `recall_sense`), `recall_cache` for a cache's read (`recall_match`, #
 under the memory's settings), `surprise` for the brain's surprise
 (#337) and `map` for a held map
 whose sheet carries values or reads surprise, `bound` for records of bound moments (their
-settings under `bound` in the metadata and the store's arrays under `bound/`), and
+settings under `bound` in the metadata and the store's arrays under `bound/`), with
+`bound_learned_code` beside it where they key on the learned code (`learned_code` in the
+metadata), and
 `cortex_reads` for a cortex that reads the observation beside or in place of its fixed code
 (`cortex_reads` in the metadata and the composition, 0.102.0). `Brain.load` refuses a file that names a feature
 this version does not hold, by that name, and a file whose features and contents disagree. A
