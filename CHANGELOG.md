@@ -1,5 +1,95 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A slot's importance on the recall memory** (`Brain.compose(recall_strength=True,
+  recall_importance=True)`, `Recall(importance=True)`, #391). The memory learns which moments
+  matter from what its reads were paid: the read an act was chosen on is marked, and the act's
+  outcome credits the read's attention over the held slots' unit keys into the memory's worth
+  (`brain.recall.worth`), by the outcome's salience (its absolute reward unless one is given). A
+  written moment is scored against the worth, which fades over eight capacities as a depth does,
+  and is written as many tellings deeper as its score stands above the written moments' mean in
+  standard deviations, at most `recall_importance_most` (6, a retune). A full bank then gives up
+  what never paid first. Unset, a brain acts, learns and saves as before, to the bit; set and
+  never paid, it writes every slot as `recall_strength` alone does. It needs `recall_strength`
+  and holds where that holds. A brain with the option saves the feature `recall_importance` and
+  `memories/recall/worth` and `memories/recall/worth_stats`. The guide is
+  [docs/memory.md](docs/memory.md#a-slots-importance-opt-in); the chamber is
+  `benchmarks/recall_strength/keep.py`.
+- **Consolidation from the recall memory into the synapses** (`recall_consolidation=rate`,
+  beside `recall_importance`, #420). The memory is a cache, and what it is used for often becomes
+  the cortex's own. At an outcome that pays a sampled act, the act is judged against what the
+  brain does on the same moment without the recall memory's read (`Recall.silenced`: the working
+  trace and the heard history stay as the act had them). The read's need is how much more often
+  the brain gives the paid act with the read than without it, at the temperature the act was
+  drawn at. The read is paid that share of what importance pays it. Below a need of a twentieth
+  the slots the read attended give up their depth by their share of it. At a twentieth or more
+  the act joins a journal of paid acts, one row per observation (`brain.paid_moments`,
+  `paid_actions`, `paid_counts`), and from its second payment there the cortex takes one lesson
+  of it on the moment without the read, at `rate` times a lesson's step times the need, followed
+  with `learning_rehearsal` by a replay of earlier lessons' rows. At a rate of zero the brain is
+  the brain with importance alone, to the bit. `last_learning` counts the rows
+  (`consolidation_paid`, `consolidation_needed`, `consolidation_taught`,
+  `consolidation_rehearsed`). The guide is
+  [docs/memory.md](docs/memory.md#consolidation-what-the-memory-is-used-for-often-opt-in); the
+  chambers are `benchmarks/recall_strength/hierarchy.py` and `shared.py`. On the twelve founders
+  of the declared gate every bar holds
+  ([the protocol and its outcome](benchmarks/recall_strength/PROTOCOL.md#outcome)): known facts
+  asked 31 capacities or more after their last telling are answered by the acting brain at .75
+  against .31 without consolidation, and at .75 against .13 with the read cut (ten founders of
+  twelve at .65 or more); a fact used once stays in the memory alone (.13); the facts told once
+  are answered at .84 against .82; and the cortex alone answers names of a rule that no life told
+  at .97 against .11.
+- **Consolidation at rest** (`brain.rest()`, `step(..., rest=True)`, `live(..., rest=True)`, with
+  `recall_consolidation`, #420). A calm brain under `live` learns nothing, so what its memory is
+  used for in routine would stay in the memory. A calm act that paid joins the journal too, with
+  the drive of its paid moment without the read, how the act was drawn and how often the brain
+  gave it (`paid_drives`, `paid_heats`, `paid_shares`). A rest judges every row on that drive: an
+  act the brain gives there has moved, its row leaves and the slots a read of it attends are
+  released; an act it does not give and that paid more than once takes one consolidation lesson
+  with its rehearsal replay. `lessons=` bounds a rest's lessons, taken by how often an act paid
+  times its need. A rest writes no moment; `rest()` is refused while a sampled action awaits its
+  outcome, and the keyword on `step` and `live` rests after that outcome is taken. The report is
+  kept as `brain.last_rest`, and a saved brain keeps its journal (`rest/moments`, `rest/actions`,
+  `rest/counts`, `rest/drives`, `rest/heats`, `rest/shares`). The guide is
+  [docs/memory.md](docs/memory.md#consolidation-at-rest-opt-in).
+- **A cache's read** (`recall_match=m`, beside `recall_strength`, #420). A read takes its whole
+  mass from the slots held, so a moment the memory holds nothing of reads the nearest slot at
+  full strength and a question asked before reads its own earlier asking. With `recall_match` a
+  read takes only from the slots whose key is alike the moment's at the cosine `m` or more and
+  below `recall_again`; a moment with none reads silence, and the brain acts on what its cortex
+  holds. The lessons of the read and the reward's step take the same slots. A retune; at 0 the
+  read is the read without it, to the bit. A brain with it saves the feature `recall_cache`. The
+  guide is [docs/memory.md](docs/memory.md#a-caches-read-opt-in).
+- **The read's match as a sense** (`recall_sense=n`, beside `recall_strength`, #419). The recall
+  memory reads how alike the moment is to what its read found: the cosine of the moment's key to
+  each held slot's key, never below zero, weighed by the read's attention
+  (`brain.recall.matched`, one number per stream). A region of `n` neurons, `recall_sense`, holds
+  it as a thermometer, read by the observer regions where the brain has them and by the
+  association otherwise through synapses that start at zero, so a newborn with the sense settles
+  as one without it. A construction setting; a brain with it saves the feature `recall_sense`.
+  The guide is [docs/memory.md](docs/memory.md#the-reads-match-as-a-sense-opt-in).
+- **The System 2 chamber and its gate** (`benchmarks/system2/confidence.py`, #419). A brain may
+  pass a question for half pay. An observer region that reads System 1 and the sense of the
+  memory's read and returns to a second motor slot alone, taught by what the brain's own answers
+  brought, comes to pass the questions the memory has given up, with System 1's answers as
+  taught. On the twelve founders of the declared gate
+  ([the protocol and its outcome](benchmarks/system2/PROTOCOL.md#outcome)) the answers it takes
+  are right more often than the offered ones within every gap and above every reader of the
+  world (S1, twelve founders), above the same slot on System 1 alone (S2a, ten) and above an
+  observer without the sense (S2b, eleven), at .76 of an oracle's gain against .31 and .34. With
+  the sense of another question less than half of the gain is left (S3b, eleven): none in
+  the mean, and a fifth to three fifths of it on five founders. The bars on the sense's read cut
+  and the return cut do not hold (S3a and S3c, eight each): where System 1 is right on half of its answers or fewer a pass is paid whatever it reads,
+  and with the sense's read cut the area still tells right answers from wrong within a gap (an
+  AUROC of .50 to .75 over the twelve). One founder was run a second time
+  after its control arm refused an act: S2a holds on ten founders with that run and on nine
+  without it. Under the reward step alone no pass that reads comes
+  about. No library change beside `recall_sense`: the one-way
+  return is the chamber's recipe, and `tests/test_confidence_slot.py` holds the slot's.
+
 ## 0.106.1 - 2026-12-05
 
 ### Fixed

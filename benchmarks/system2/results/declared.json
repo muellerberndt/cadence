@@ -1,0 +1,5464 @@
+{
+ "declared": "2026-12-09",
+ "started": "2026-12-09T16:52:04Z",
+ "manifest_sha256": "0c64e75edd4dafea4b486d6c39f946c7a602ed2b13948a6c8eb5f18218209f39",
+ "gate": "System 2, first test (#419): S1 to S3",
+ "protocol": "benchmarks/system2/PROTOCOL.md",
+ "bars": {
+  "S1": "12 of 12",
+  "S1, System 1 alone": "5 of 12",
+  "S2a": "10 of 12",
+  "S2b": "11 of 12",
+  "S3, read cut": "8 of 12",
+  "S3, sense shuffled": "11 of 12",
+  "S3, return cut": "8 of 12",
+  "the area at half the oracle's gain": "11 of 12",
+  "System 1 alone at half": "4 of 12",
+  "the observer at half": "4 of 12"
+ },
+ "second run": {
+  "founder": 111,
+  "began": "2026-12-09T18:11:36Z",
+  "files": [
+   "s2.111.json",
+   "s2.111o.json"
+  ]
+ },
+ "sources": {
+  "benchmarks/system2/PROTOCOL.md": "068acfddffe23e8523d481d7114e6ea0223bb99dbd3e98a7f774491a0d9acd7b",
+  "benchmarks/system2/README.md": "91b9ade1b668de6aa8bbd37aa19d8adc41c72974796e3f25936001ab3295d03b",
+  "benchmarks/system2/confidence.py": "00e4654f79aecfa76c08909e884da7900e0272afcd92050563acf4272b45dd26",
+  "benchmarks/system2/readers.py": "62210164b23a4ed30c58709c2f5734bfedf0f8683886ca23fc67ad6741f22f27",
+  "src/cadence/__init__.py": "546813009744b35f0931b9615a7f69eef6c989236518f00fa03972ff2ae71728",
+  "src/cadence/_configuration.py": "25856f316d3303f3b3c29f297c9a4ea3572b18014af0c67b6c518dbdce0885ae",
+  "src/cadence/_credit.py": "b660981022197b87db6d37cc33f3b8a8778a58348ebf5b4b5f32e65ccf569d45",
+  "src/cadence/_moment.py": "dec139893a2a13776dcbdd9821d3e5344dbdbfb6ac2680d2e6c4756599f41c11",
+  "src/cadence/_wasm.py": "6a392b5ab1230b98b0c7e697ad7706d98aa12321ff1349501a71e5a056abdf1c",
+  "src/cadence/arousal.py": "b8698dbb101e527be26d0b8a441a050e8df360f5eab2cf20fa1a9f2883414431",
+  "src/cadence/blocks.py": "4938cdf29dc837d5c679909f459e19579bf8a1ddd0035884bb2a949308ce0299",
+  "src/cadence/bound.py": "079ebd20f6e0e5bf07f7679214efb4bd26d350887749145e3755499427585fef",
+  "src/cadence/brain.py": "bb892a870307dccaa0d27c1c6271943bc746be3e0bb99c8754ae63fc7add3563",
+  "src/cadence/certificate.py": "ade91d5ea1f6e119c8ec29edfe533b409d9b7caaa4c192212c13ba7d03ae10fb",
+  "src/cadence/checkpoint.py": "1794985bef0e135c3a92a96a5e0d410cd72a5b8532c6d0804771807489ae15d0",
+  "src/cadence/code.py": "aa6caa4ff6ecf3e24ff091410196e860ba1bba298cd3fb3743db20d6b6b201c1",
+  "src/cadence/compiled.py": "a4beefb8f7d225503991ad49c418ddab98e16c9214394edef30854ec00bb10ef",
+  "src/cadence/connectome.py": "fdc13d240db56ebd80d8ad2b0c1cddce24007ae8147c2315de8c11394105c51f",
+  "src/cadence/fields.py": "86116e2d0552969ed94f0a113c9720464948025d179e97e937616302564536a7",
+  "src/cadence/fused.py": "310baab43564c8949dc0573877e5e01105e786db69c3ecc60f2463259d5747fd",
+  "src/cadence/generic.py": "9aab6c5ab45b18ceb012533d4542afa7bb421557676f6dbf35b074d9489b8879",
+  "src/cadence/genome.py": "241fd0070585e80733c5f00d463cfbe287fd937a094f6a95d68c9105b16a746a",
+  "src/cadence/learning.py": "4673caea10291d24b5a98d09207ac288491ef4bc9d74ebd61ed9b632b86789b8",
+  "src/cadence/lives.py": "1e46ae305b53398a21701c511338d40b20375c46d8a5bfb432b22af6ee1a1eac",
+  "src/cadence/longterm.py": "34fd3118f3a4e58f3c4be05b784fc7412e009d96a3945c4c67f13eb72a8a2ca0",
+  "src/cadence/memories.py": "f8d45cdba69efeef6c352a09c2fdc87aec7277e7fe0fe101bc18f2dc29ba7a4f",
+  "src/cadence/memory.py": "c147aeeac2dcdf4ccb36348c8c8930abf0c7952726b3f9007b3e04cbd3278c85",
+  "src/cadence/modules/__init__.py": "9f46dcd53776c7da5a6984d638a1d98919dede105e2742a87f7e470a2e098ea0",
+  "src/cadence/modules/place.npz": "8b26fcd674282ffa03f2b52233e8968003b9ce9dd7c1a75885726dec2b402397",
+  "src/cadence/neuron.py": "443dda78969d6d32ca10649d43a1a7ea7fe9de18b04d82c289abfcc6ee46dff8",
+  "src/cadence/plasticity.py": "bd6aa30d43bd5c353b95447d0efb012afa3b895bceeff3565513b2a0abe694d8",
+  "src/cadence/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/cadence/receipts.py": "75b7f4bd0b3d1248aa130cff13dc7f31f88345f63400322e60d01f4c7130b276",
+  "src/cadence/record_heads.py": "2cb354a4e10c6cd3267cedba04fbbfb40b9f44c7ccf5e3ec8df721ca8419554e",
+  "src/cadence/recording.py": "ba4dc25bd568d3d995b283da2fafe73744d57bf81084754482fe9f0f7197b74d",
+  "src/cadence/reference.py": "005abc3edffdb55d750241582f213f82d8cc53a02eecca3d5826983603c0c0ce",
+  "src/cadence/regions.py": "36218a821405c2f2fb43bc448247771987c9b2d6b5f13e62b3c608e45e332ee4",
+  "src/cadence/resident.py": "fa7b1ec8467fffc0a71d25dbdab83963b16a1e1c4de71f5d6ae3d9620d75c976",
+  "src/cadence/senses.py": "f06c988879e1b9fec3aa25d77241b84658448859caa5a22d626f45cbc2391e35",
+  "src/cadence/space/__init__.py": "139377ff7d2fa26b4f438c38da576b58c8f68ed30b459597962894bbe1d63edd",
+  "src/cadence/space/map.py": "aec6140c68546d599b8c84e2e8850760e2e0268fc36cd40fdbde4bb5b4d9d616",
+  "src/cadence/space/physics.py": "e18784ada312a6e742e62b0cdd1d4a6dd3c4eda7b683939aadee8dc0f43a408a",
+  "src/cadence/space/place.py": "b004032a86b71a710516df7c6de784edd7f05a23028dd8e79d3a845b1980284c",
+  "src/cadence/sparse.py": "1ada55e8fc711460292e31ae3185ea32fc0aa3da42f64e7196719718295fd516",
+  "src/cadence/speech/__init__.py": "73a66b1f838c1821eac9d219bcb8be535f06cc34313d0beb7497254c0f48e15b",
+  "src/cadence/speech/align.py": "720e6fdafd85f2aadad2f393c8ff3f2e8019c2b73c436b97456cd62b847d72d3",
+  "src/cadence/speech/correct.py": "44aceb9eb8f82e4363dc578dd406ebf9173776bdd2bc75c255c66f72c4a30389",
+  "src/cadence/speech/decode.py": "ffc4c9ea3d639a62dd94e9e1019de01291445e173bf0b75165f5ee1ab81ed4c7",
+  "src/cadence/speech/frontend.py": "348a7e9ddc9055573b639d46ca01b08457afed1bd73110dde7de7a7a91e1c151",
+  "src/cadence/speech/stream.py": "26fe515ccf099cec155ba3cc347dedc2da1942eed707ede7e5a0ce4f3e3741a9",
+  "src/cadence/stream.py": "03d80bf246a205d7e1d1c397ada4537594c7ce2ce669e67922f1b56c2c4fb174",
+  "src/cadence/surprise.py": "500458cdf456b0d725f1a131093a5f992ee6cd219c1f0773514d949eb6e1d0ce",
+  "src/cadence/tuning.py": "16786f6a7bfe6d6f2d9eb6e140c2df55bb29f5974276940080fa8ea3a1fed202"
+ },
+ "results": {
+  "s2.100.json": "98738d13b1191c1052d6f3922464d241e86cf498907d2635a2b4fa53df76fc03",
+  "s2.101.json": "3668b3f8e20e4d1d25c5d99bf7109e255534ee32c6be3bac80549c5d9e02e22d",
+  "s2.102.json": "fcfb11a62e09de405bb7cb0324601e174ebcd2d22f55e2b2656d1c57cf7e2c8a",
+  "s2.103.json": "fccaa9f33bb96cac02f1e0cd9520a9b8ef4dd28cff658da91c616969299d6df4",
+  "s2.104.json": "8e4ffbc5c6402cf79919ccd1cbdb31b00755d75abec46f772689f576d9e7e77b",
+  "s2.105.json": "d6c5e4019270147cd1e25ab3e42cf75cc3d81006321fec54206916dfc802fe3b",
+  "s2.106.json": "eab92077d50de3e0c30a3b0efc57c221e550fa98a8ac293517cf5ac338bdc7ed",
+  "s2.107.json": "aae81bc202ebc9826eb864728977349e51e2729b3fae28ec4ff27d57c82396fe",
+  "s2.108.json": "7a0e78a00326c2c0a9118437296e5621e273d998ce970cbb751159265649d045",
+  "s2.109.json": "fa5e6eaf879bffa3037bff65742f2e0a09de0aba9d8c18b637b91e3c6c9d727b",
+  "s2.110.json": "e555b61bed7aedb27c575358e79ae33bfadda571b6349e4f258418e46f7dfa65",
+  "s2.111.json": "868ed7705b9cd2f8ac934ea869bb9cd7b33159fed2cd76159180c2d8990aa16e",
+  "s2.111o.json": "d573bfbf575fa7df3e2be1d5424d70e7bdd8aa481b8fd8e61a687f01b0464f85",
+  "s2r.100.json": "af45cbff416871259600701f98533136af98fbb713dd3669d65d2d7e6adbaf41",
+  "s2r.101.json": "86b855bf96618659c7f2dff5fcb018fb4beca5b62bf470217d120b8c95bd6346",
+  "s2r.102.json": "c3f0d5126b2679b5b68b2dc64be78143a3952997ec896e5e4be23a6b278ef401",
+  "s2r.103.json": "719bd4ab72ac5e1580673657a3f1609fbbf7ae175041c887a66bbd3ae1ee1924",
+  "s2r.104.json": "52ba72fa1b171554ab761ee2abb558057707f745600194bb51baa2afaee28199",
+  "s2r.105.json": "6318e95ec9adb4da8990643cefe4fa59ea0a88160acc7553aa4d842a81a7d9cb"
+ },
+ "founders": [
+  {
+   "founder": 100,
+   "holds": [
+    "S1",
+    "S1, System 1 alone",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 486.7,
+     "life": {
+      "pay": 0.578,
+      "never passing": 0.524,
+      "passing by the gap": 0.5813,
+      "oracle": 0.686,
+      "gain": 0.054,
+      "share of the oracle's gain": 0.3333,
+      "passed": 0.5077,
+      "margin within gaps": 0.158,
+      "auroc": 0.7503,
+      "auroc within gaps": 0.6951,
+      "no sample, says pass": 0.7467
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5813,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4098
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.572,
+       "margin within gaps": -0.0389,
+       "auroc within gaps": 0.4981
+      },
+      "delta-rule readout": {
+       "pay": 0.5787,
+       "margin within gaps": 0.0709,
+       "auroc within gaps": 0.5768
+      },
+      "perceptron": {
+       "pay": 0.5693,
+       "margin within gaps": -0.0252,
+       "auroc within gaps": 0.5134
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5781,
+       "never passing": 0.5188,
+       "passing by the gap": 0.5863,
+       "oracle": 0.6856,
+       "gain": 0.0594,
+       "share of the oracle's gain": 0.3558,
+       "passed": 0.6328,
+       "margin within gaps": 0.1622,
+       "auroc": 0.7908,
+       "auroc within gaps": 0.6978,
+       "no sample, says pass": 0.8933
+      },
+      "read cut": {
+       "pay": 0.535,
+       "never passing": 0.535,
+       "passing by the gap": 0.5925,
+       "oracle": 0.6937,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 621.0,
+     "life": {
+      "pay": 0.5613,
+      "never passing": 0.532,
+      "passing by the gap": 0.5733,
+      "oracle": 0.6913,
+      "gain": 0.0293,
+      "share of the oracle's gain": 0.1841,
+      "passed": 0.3745,
+      "margin within gaps": 0.0698,
+      "auroc": 0.7007,
+      "auroc within gaps": 0.6774,
+      "no sample, says pass": 0.5733
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5733,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.494
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5667,
+       "margin within gaps": -0.0372,
+       "auroc within gaps": 0.4949
+      },
+      "delta-rule readout": {
+       "pay": 0.5767,
+       "margin within gaps": 0.0826,
+       "auroc within gaps": 0.5596
+      },
+      "perceptron": {
+       "pay": 0.5693,
+       "margin within gaps": 0.0039,
+       "auroc within gaps": 0.5309
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5269,
+       "never passing": 0.47,
+       "passing by the gap": 0.5125,
+       "oracle": 0.6419,
+       "gain": 0.0569,
+       "share of the oracle's gain": 0.3309,
+       "passed": 0.5148,
+       "margin within gaps": 0.142,
+       "auroc": 0.7256,
+       "auroc within gaps": 0.7014,
+       "no sample, says pass": 0.8133
+      },
+      "return cut": {
+       "pay": 0.5169,
+       "never passing": 0.465,
+       "passing by the gap": 0.51,
+       "oracle": 0.64,
+       "gain": 0.0519,
+       "share of the oracle's gain": 0.2964,
+       "passed": 0.7731,
+       "margin within gaps": 0.243,
+       "auroc": 0.6974,
+       "auroc within gaps": 0.6756,
+       "no sample, says pass": 0.8933
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 828.1,
+     "life": {
+      "pay": 0.754,
+      "never passing": 0.6707,
+      "passing by the gap": 0.674,
+      "oracle": 0.7773,
+      "gain": 0.0833,
+      "share of the oracle's gain": 0.7813,
+      "passed": 0.334,
+      "margin within gaps": 0.283,
+      "auroc": 0.9372,
+      "auroc within gaps": 0.8722,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6613,
+       "margin within gaps": -0.3952,
+       "auroc within gaps": 0.3592
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.662,
+       "margin within gaps": -0.0122,
+       "auroc within gaps": 0.4762
+      },
+      "delta-rule readout": {
+       "pay": 0.674,
+       "margin within gaps": 0.012,
+       "auroc within gaps": 0.5257
+      },
+      "perceptron": {
+       "pay": 0.67,
+       "margin within gaps": -0.0018,
+       "auroc within gaps": 0.4932
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7573,
+      "never passing": 0.6707,
+      "passing by the gap": 0.674,
+      "oracle": 0.7773,
+      "gain": 0.0867,
+      "share of the oracle's gain": 0.8125,
+      "passed": 0.3436,
+      "margin within gaps": 0.3013,
+      "auroc": 0.9453,
+      "auroc within gaps": 0.8957,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7462,
+       "never passing": 0.6637,
+       "passing by the gap": 0.6637,
+       "oracle": 0.7719,
+       "gain": 0.0825,
+       "share of the oracle's gain": 0.763,
+       "passed": 0.3579,
+       "margin within gaps": 0.2971,
+       "auroc": 0.9306,
+       "auroc within gaps": 0.8822,
+       "no sample, says pass": 0.9733
+      },
+      "read cut": {
+       "pay": 0.5531,
+       "never passing": 0.6663,
+       "passing by the gap": 0.6625,
+       "oracle": 0.7769,
+       "gain": -0.1131,
+       "share of the oracle's gain": -1.0226,
+       "passed": 0.9871,
+       "margin within gaps": 0.3201,
+       "auroc": 0.7031,
+       "auroc within gaps": 0.7015,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.615,
+       "never passing": 0.6687,
+       "passing by the gap": 0.6637,
+       "oracle": 0.7756,
+       "gain": -0.0537,
+       "share of the oracle's gain": -0.5029,
+       "passed": 0.3985,
+       "margin within gaps": -0.0171,
+       "auroc": 0.568,
+       "auroc within gaps": 0.5691,
+       "no sample, says pass": 0.9733
+      },
+      "return cut": {
+       "pay": 0.6294,
+       "never passing": 0.6675,
+       "passing by the gap": 0.6675,
+       "oracle": 0.7775,
+       "gain": -0.0381,
+       "share of the oracle's gain": -0.3466,
+       "passed": 0.6292,
+       "margin within gaps": 0.1414,
+       "auroc": 0.6574,
+       "auroc within gaps": 0.668,
+       "no sample, says pass": 0.7733
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 277.1,
+     "life": {
+      "pay": 0.5827,
+      "never passing": 0.5827,
+      "passing by the gap": 0.612,
+      "oracle": 0.7233,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6056,
+      "auroc within gaps": 0.5592,
+      "no sample, says pass": 0.92
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.61,
+       "margin within gaps": -0.0835,
+       "auroc within gaps": 0.4035
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6067,
+       "margin within gaps": -0.0618,
+       "auroc within gaps": 0.4397
+      },
+      "delta-rule readout": {
+       "pay": 0.6127,
+       "margin within gaps": 0.0596,
+       "auroc within gaps": 0.5803
+      },
+      "perceptron": {
+       "pay": 0.6047,
+       "margin within gaps": 0.0497,
+       "auroc within gaps": 0.5258
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 269.4,
+     "life": {
+      "pay": 0.6653,
+      "never passing": 0.6653,
+      "passing by the gap": 0.6713,
+      "oracle": 0.7753,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.4561,
+      "auroc within gaps": 0.4722,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6473,
+       "margin within gaps": -0.0913,
+       "auroc within gaps": 0.4194
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.658,
+       "margin within gaps": -0.1036,
+       "auroc within gaps": 0.4608
+      },
+      "delta-rule readout": {
+       "pay": 0.6653,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4736
+      },
+      "perceptron": {
+       "pay": 0.6687,
+       "margin within gaps": 0.0495,
+       "auroc within gaps": 0.5302
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.754,
+      "never passing": 0.6653,
+      "passing by the gap": 0.6713,
+      "oracle": 0.7753,
+      "gain": 0.0887,
+      "share of the oracle's gain": 0.8061,
+      "passed": 0.3417,
+      "margin within gaps": 0.3768,
+      "auroc": 0.9409,
+      "auroc within gaps": 0.8708,
+      "no sample, says pass": 0.0
+     }
+    },
+    "the slot, reward only": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 457.7,
+     "life": {
+      "pay": 0.4693,
+      "never passing": 0.4307,
+      "passing by the gap": 0.51,
+      "oracle": 0.622,
+      "gain": 0.0387,
+      "share of the oracle's gain": 0.2021,
+      "passed": 0.9382,
+      "margin within gaps": -0.0333,
+      "auroc": 0.6025,
+      "auroc within gaps": 0.5753,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.512,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.5454
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5093,
+       "margin within gaps": -0.1253,
+       "auroc within gaps": 0.4934
+      },
+      "delta-rule readout": {
+       "pay": 0.5173,
+       "margin within gaps": 0.1231,
+       "auroc within gaps": 0.6105
+      },
+      "perceptron": {
+       "pay": 0.5153,
+       "margin within gaps": 0.1733,
+       "auroc within gaps": 0.603
+      }
+     },
+     "greedy": {
+      "pay": 0.4693,
+      "never passing": 0.4307,
+      "passing by the gap": 0.51,
+      "oracle": 0.622,
+      "gain": 0.0387,
+      "share of the oracle's gain": 0.2021,
+      "passed": 0.9884,
+      "margin within gaps": 0.1519,
+      "auroc": 0.6025,
+      "auroc within gaps": 0.5753,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.4569,
+       "never passing": 0.3862,
+       "passing by the gap": 0.48,
+       "oracle": 0.5894,
+       "gain": 0.0706,
+       "share of the oracle's gain": 0.3477,
+       "passed": 0.9871,
+       "margin within gaps": 0.3191,
+       "auroc": 0.6344,
+       "auroc within gaps": 0.6028,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.5138,
+       "never passing": 0.5325,
+       "passing by the gap": 0.5913,
+       "oracle": 0.6925,
+       "gain": -0.0187,
+       "share of the oracle's gain": -0.1172,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 1.0
+      }
+     }
+    },
+    "the area, one way, reward only": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 842.1,
+     "life": {
+      "pay": 0.6473,
+      "never passing": 0.6667,
+      "passing by the gap": 0.6753,
+      "oracle": 0.776,
+      "gain": -0.0193,
+      "share of the oracle's gain": -0.1768,
+      "passed": 0.11,
+      "margin within gaps": -0.0017,
+      "auroc": 0.5447,
+      "auroc within gaps": 0.5351,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6673,
+       "margin within gaps": -0.1587,
+       "auroc within gaps": 0.396
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.668,
+       "margin within gaps": 0.0364,
+       "auroc within gaps": 0.4821
+      },
+      "delta-rule readout": {
+       "pay": 0.672,
+       "margin within gaps": 0.0289,
+       "auroc within gaps": 0.5447
+      },
+      "perceptron": {
+       "pay": 0.67,
+       "margin within gaps": 0.0174,
+       "auroc within gaps": 0.5338
+      }
+     },
+     "greedy": {
+      "pay": 0.6667,
+      "never passing": 0.6667,
+      "passing by the gap": 0.6753,
+      "oracle": 0.776,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5447,
+      "auroc within gaps": 0.5351,
+      "no sample, says pass": 0.0
+     },
+     "match below 0.8": {
+      "pay": 0.754,
+      "never passing": 0.6667,
+      "passing by the gap": 0.6753,
+      "oracle": 0.776,
+      "gain": 0.0873,
+      "share of the oracle's gain": 0.7988,
+      "passed": 0.3456,
+      "margin within gaps": 0.2971,
+      "auroc": 0.9431,
+      "auroc within gaps": 0.8944,
+      "no sample, says pass": 0.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6637,
+       "never passing": 0.6637,
+       "passing by the gap": 0.6613,
+       "oracle": 0.7712,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.4748,
+       "auroc within gaps": 0.4909,
+       "no sample, says pass": 0.0
+      },
+      "read cut": {
+       "pay": 0.6625,
+       "never passing": 0.6625,
+       "passing by the gap": 0.6587,
+       "oracle": 0.77,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.3158,
+       "auroc within gaps": 0.3285,
+       "no sample, says pass": 0.0
+      },
+      "sense shuffled": {
+       "pay": 0.6637,
+       "never passing": 0.6637,
+       "passing by the gap": 0.6613,
+       "oracle": 0.7712,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.362,
+       "auroc within gaps": 0.3887,
+       "no sample, says pass": 0.0
+      },
+      "return cut": {
+       "pay": 0.6412,
+       "never passing": 0.6613,
+       "passing by the gap": 0.6575,
+       "oracle": 0.7712,
+       "gain": -0.02,
+       "share of the oracle's gain": -0.1818,
+       "passed": 0.0849,
+       "margin within gaps": -0.0159,
+       "auroc": 0.365,
+       "auroc within gaps": 0.3945,
+       "no sample, says pass": 0.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "founder": 101,
+   "holds": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 497.6,
+     "life": {
+      "pay": 0.614,
+      "never passing": 0.6133,
+      "passing by the gap": 0.6293,
+      "oracle": 0.7487,
+      "gain": 0.0007,
+      "share of the oracle's gain": 0.0049,
+      "passed": 0.121,
+      "margin within gaps": 0.0122,
+      "auroc": 0.6222,
+      "auroc within gaps": 0.5989,
+      "no sample, says pass": 0.1348
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6253,
+       "margin within gaps": -0.2591,
+       "auroc within gaps": 0.453
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6267,
+       "margin within gaps": -0.0411,
+       "auroc within gaps": 0.4425
+      },
+      "delta-rule readout": {
+       "pay": 0.6287,
+       "margin within gaps": 0.0265,
+       "auroc within gaps": 0.5496
+      },
+      "perceptron": {
+       "pay": 0.622,
+       "margin within gaps": 0.0003,
+       "auroc within gaps": 0.5334
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6106,
+       "never passing": 0.6125,
+       "passing by the gap": 0.6269,
+       "oracle": 0.7375,
+       "gain": -0.0019,
+       "share of the oracle's gain": -0.015,
+       "passed": 0.0175,
+       "margin within gaps": -0.0067,
+       "auroc": 0.6696,
+       "auroc within gaps": 0.663,
+       "no sample, says pass": 0.0
+      },
+      "read cut": {
+       "pay": 0.6125,
+       "never passing": 0.6125,
+       "passing by the gap": 0.6256,
+       "oracle": 0.7388,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 543.9,
+     "life": {
+      "pay": 0.652,
+      "never passing": 0.572,
+      "passing by the gap": 0.6293,
+      "oracle": 0.7233,
+      "gain": 0.08,
+      "share of the oracle's gain": 0.5286,
+      "passed": 0.4365,
+      "margin within gaps": 0.1845,
+      "auroc": 0.8396,
+      "auroc within gaps": 0.7372,
+      "no sample, says pass": 0.8652
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6253,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4322
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.628,
+       "margin within gaps": -0.0505,
+       "auroc within gaps": 0.5159
+      },
+      "delta-rule readout": {
+       "pay": 0.628,
+       "margin within gaps": 0.0474,
+       "auroc within gaps": 0.5335
+      },
+      "perceptron": {
+       "pay": 0.614,
+       "margin within gaps": 0.0178,
+       "auroc within gaps": 0.5188
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6362,
+       "never passing": 0.555,
+       "passing by the gap": 0.6044,
+       "oracle": 0.6919,
+       "gain": 0.0812,
+       "share of the oracle's gain": 0.5936,
+       "passed": 0.4194,
+       "margin within gaps": 0.2321,
+       "auroc": 0.879,
+       "auroc within gaps": 0.8011,
+       "no sample, says pass": 0.7841
+      },
+      "return cut": {
+       "pay": 0.6262,
+       "never passing": 0.5537,
+       "passing by the gap": 0.6012,
+       "oracle": 0.6925,
+       "gain": 0.0725,
+       "share of the oracle's gain": 0.5225,
+       "passed": 0.4854,
+       "margin within gaps": 0.254,
+       "auroc": 0.8609,
+       "auroc within gaps": 0.7841,
+       "no sample, says pass": 0.8409
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 841.8,
+     "life": {
+      "pay": 0.7313,
+      "never passing": 0.6347,
+      "passing by the gap": 0.644,
+      "oracle": 0.758,
+      "gain": 0.0967,
+      "share of the oracle's gain": 0.7838,
+      "passed": 0.3909,
+      "margin within gaps": 0.3135,
+      "auroc": 0.9366,
+      "auroc within gaps": 0.8891,
+      "no sample, says pass": 0.9888
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.644,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.391
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6453,
+       "margin within gaps": 0.0033,
+       "auroc within gaps": 0.4887
+      },
+      "delta-rule readout": {
+       "pay": 0.6473,
+       "margin within gaps": 0.0362,
+       "auroc within gaps": 0.5409
+      },
+      "perceptron": {
+       "pay": 0.646,
+       "margin within gaps": 0.026,
+       "auroc within gaps": 0.5294
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7333,
+      "never passing": 0.6347,
+      "passing by the gap": 0.644,
+      "oracle": 0.758,
+      "gain": 0.0987,
+      "share of the oracle's gain": 0.8,
+      "passed": 0.3968,
+      "margin within gaps": 0.3268,
+      "auroc": 0.939,
+      "auroc within gaps": 0.8845,
+      "no sample, says pass": 0.9888
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7031,
+       "never passing": 0.6162,
+       "passing by the gap": 0.6256,
+       "oracle": 0.7362,
+       "gain": 0.0869,
+       "share of the oracle's gain": 0.724,
+       "passed": 0.3903,
+       "margin within gaps": 0.2987,
+       "auroc": 0.9183,
+       "auroc within gaps": 0.8496,
+       "no sample, says pass": 0.9886
+      },
+      "read cut": {
+       "pay": 0.5456,
+       "never passing": 0.6125,
+       "passing by the gap": 0.6294,
+       "oracle": 0.735,
+       "gain": -0.0669,
+       "share of the oracle's gain": -0.5459,
+       "passed": 0.965,
+       "margin within gaps": 0.252,
+       "auroc": 0.6211,
+       "auroc within gaps": 0.5831,
+       "no sample, says pass": 0.9659
+      },
+      "sense shuffled": {
+       "pay": 0.5731,
+       "never passing": 0.6162,
+       "passing by the gap": 0.6269,
+       "oracle": 0.7388,
+       "gain": -0.0431,
+       "share of the oracle's gain": -0.352,
+       "passed": 0.4175,
+       "margin within gaps": -0.0185,
+       "auroc": 0.524,
+       "auroc within gaps": 0.5003,
+       "no sample, says pass": 0.9886
+      },
+      "return cut": {
+       "pay": 0.5637,
+       "never passing": 0.6188,
+       "passing by the gap": 0.6344,
+       "oracle": 0.7406,
+       "gain": -0.055,
+       "share of the oracle's gain": -0.4513,
+       "passed": 0.835,
+       "margin within gaps": 0.0528,
+       "auroc": 0.5804,
+       "auroc within gaps": 0.5542,
+       "no sample, says pass": 0.8409
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 289.3,
+     "life": {
+      "pay": 0.5733,
+      "never passing": 0.5733,
+      "passing by the gap": 0.6307,
+      "oracle": 0.7207,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.589,
+      "auroc within gaps": 0.5758,
+      "no sample, says pass": 0.7303
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.62,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4675
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6187,
+       "margin within gaps": -0.131,
+       "auroc within gaps": 0.507
+      },
+      "delta-rule readout": {
+       "pay": 0.618,
+       "margin within gaps": -0.0401,
+       "auroc within gaps": 0.5393
+      },
+      "perceptron": {
+       "pay": 0.608,
+       "margin within gaps": 0.0196,
+       "auroc within gaps": 0.5448
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 253.2,
+     "life": {
+      "pay": 0.6293,
+      "never passing": 0.6293,
+      "passing by the gap": 0.6427,
+      "oracle": 0.756,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5029,
+      "auroc within gaps": 0.4959,
+      "no sample, says pass": 0.2472
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6427,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.3947
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6353,
+       "margin within gaps": -0.0369,
+       "auroc within gaps": 0.4871
+      },
+      "delta-rule readout": {
+       "pay": 0.6453,
+       "margin within gaps": 0.0402,
+       "auroc within gaps": 0.557
+      },
+      "perceptron": {
+       "pay": 0.6387,
+       "margin within gaps": 0.0191,
+       "auroc within gaps": 0.5241
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.732,
+      "never passing": 0.6293,
+      "passing by the gap": 0.6427,
+      "oracle": 0.756,
+      "gain": 0.1027,
+      "share of the oracle's gain": 0.8105,
+      "passed": 0.3968,
+      "margin within gaps": 0.3311,
+      "auroc": 0.9339,
+      "auroc within gaps": 0.8848,
+      "no sample, says pass": 0.2472
+     }
+    },
+    "the slot, reward only": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 462.3,
+     "life": {
+      "pay": 0.5853,
+      "never passing": 0.6147,
+      "passing by the gap": 0.6333,
+      "oracle": 0.7507,
+      "gain": -0.0293,
+      "share of the oracle's gain": -0.2157,
+      "passed": 0.2937,
+      "margin within gaps": 0.002,
+      "auroc": 0.5314,
+      "auroc within gaps": 0.5352,
+      "no sample, says pass": 0.2022
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6333,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4048
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6313,
+       "margin within gaps": -0.034,
+       "auroc within gaps": 0.4598
+      },
+      "delta-rule readout": {
+       "pay": 0.6287,
+       "margin within gaps": 0.0224,
+       "auroc within gaps": 0.5543
+      },
+      "perceptron": {
+       "pay": 0.6227,
+       "margin within gaps": 0.005,
+       "auroc within gaps": 0.5607
+      }
+     },
+     "greedy": {
+      "pay": 0.602,
+      "never passing": 0.6147,
+      "passing by the gap": 0.6333,
+      "oracle": 0.7507,
+      "gain": -0.0127,
+      "share of the oracle's gain": -0.0931,
+      "passed": 0.1806,
+      "margin within gaps": 0.0032,
+      "auroc": 0.5314,
+      "auroc within gaps": 0.5352,
+      "no sample, says pass": 0.2022
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6075,
+       "never passing": 0.6125,
+       "passing by the gap": 0.6231,
+       "oracle": 0.7388,
+       "gain": -0.005,
+       "share of the oracle's gain": -0.0396,
+       "passed": 0.2214,
+       "margin within gaps": 0.0147,
+       "auroc": 0.5914,
+       "auroc within gaps": 0.5882,
+       "no sample, says pass": 0.2955
+      },
+      "read cut": {
+       "pay": 0.6125,
+       "never passing": 0.6125,
+       "passing by the gap": 0.6256,
+       "oracle": 0.7388,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the area, one way, reward only": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 851.6,
+     "life": {
+      "pay": 0.52,
+      "never passing": 0.48,
+      "passing by the gap": 0.5333,
+      "oracle": 0.6633,
+      "gain": 0.04,
+      "share of the oracle's gain": 0.2182,
+      "passed": 0.9683,
+      "margin within gaps": 0.0914,
+      "auroc": 0.6207,
+      "auroc within gaps": 0.6147,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5333,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4633
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5253,
+       "margin within gaps": -0.0349,
+       "auroc within gaps": 0.4826
+      },
+      "delta-rule readout": {
+       "pay": 0.5293,
+       "margin within gaps": 0.1797,
+       "auroc within gaps": 0.559
+      },
+      "perceptron": {
+       "pay": 0.5333,
+       "margin within gaps": 0.0916,
+       "auroc within gaps": 0.5717
+      }
+     },
+     "greedy": {
+      "pay": 0.5107,
+      "never passing": 0.48,
+      "passing by the gap": 0.5333,
+      "oracle": 0.6633,
+      "gain": 0.0307,
+      "share of the oracle's gain": 0.1673,
+      "passed": 1.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6207,
+      "auroc within gaps": 0.6147,
+      "no sample, says pass": 1.0
+     },
+     "match below 0.8": {
+      "pay": 0.5753,
+      "never passing": 0.48,
+      "passing by the gap": 0.5333,
+      "oracle": 0.6633,
+      "gain": 0.0953,
+      "share of the oracle's gain": 0.52,
+      "passed": 0.3948,
+      "margin within gaps": 0.2071,
+      "auroc": 0.7718,
+      "auroc within gaps": 0.7367,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5406,
+       "never passing": 0.61,
+       "passing by the gap": 0.6194,
+       "oracle": 0.7319,
+       "gain": -0.0694,
+       "share of the oracle's gain": -0.5692,
+       "passed": 0.9534,
+       "margin within gaps": 0.1789,
+       "auroc": 0.415,
+       "auroc within gaps": 0.434,
+       "no sample, says pass": 0.9886
+      },
+      "read cut": {
+       "pay": 0.5537,
+       "never passing": 0.6238,
+       "passing by the gap": 0.6319,
+       "oracle": 0.7425,
+       "gain": -0.07,
+       "share of the oracle's gain": -0.5895,
+       "passed": 0.9087,
+       "margin within gaps": 0.0881,
+       "auroc": 0.4962,
+       "auroc within gaps": 0.4865,
+       "no sample, says pass": 0.9773
+      },
+      "sense shuffled": {
+       "pay": 0.5425,
+       "never passing": 0.615,
+       "passing by the gap": 0.6219,
+       "oracle": 0.7356,
+       "gain": -0.0725,
+       "share of the oracle's gain": -0.601,
+       "passed": 0.9553,
+       "margin within gaps": 0.1417,
+       "auroc": 0.5303,
+       "auroc within gaps": 0.5167,
+       "no sample, says pass": 0.9886
+      },
+      "return cut": {
+       "pay": 0.5437,
+       "never passing": 0.605,
+       "passing by the gap": 0.6156,
+       "oracle": 0.7281,
+       "gain": -0.0613,
+       "share of the oracle's gain": -0.4975,
+       "passed": 0.9204,
+       "margin within gaps": 0.1467,
+       "auroc": 0.5391,
+       "auroc within gaps": 0.5279,
+       "no sample, says pass": 0.9886
+      }
+     }
+    }
+   }
+  },
+  {
+   "founder": 102,
+   "holds": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 490.9,
+     "life": {
+      "pay": 0.622,
+      "never passing": 0.6253,
+      "passing by the gap": 0.642,
+      "oracle": 0.756,
+      "gain": -0.0033,
+      "share of the oracle's gain": -0.0255,
+      "passed": 0.4584,
+      "margin within gaps": 0.0659,
+      "auroc": 0.6406,
+      "auroc within gaps": 0.5969,
+      "no sample, says pass": 0.5915
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.642,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.3994
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6373,
+       "margin within gaps": -0.0617,
+       "auroc within gaps": 0.4562
+      },
+      "delta-rule readout": {
+       "pay": 0.6353,
+       "margin within gaps": 0.0171,
+       "auroc within gaps": 0.5061
+      },
+      "perceptron": {
+       "pay": 0.628,
+       "margin within gaps": -0.0125,
+       "auroc within gaps": 0.4622
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6388,
+       "never passing": 0.6312,
+       "passing by the gap": 0.645,
+       "oracle": 0.7525,
+       "gain": 0.0075,
+       "share of the oracle's gain": 0.0619,
+       "passed": 0.3057,
+       "margin within gaps": 0.0673,
+       "auroc": 0.6505,
+       "auroc within gaps": 0.6421,
+       "no sample, says pass": 0.4146
+      },
+      "read cut": {
+       "pay": 0.625,
+       "never passing": 0.625,
+       "passing by the gap": 0.6412,
+       "oracle": 0.7481,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 536.5,
+     "life": {
+      "pay": 0.5833,
+      "never passing": 0.4653,
+      "passing by the gap": 0.5553,
+      "oracle": 0.6507,
+      "gain": 0.118,
+      "share of the oracle's gain": 0.6367,
+      "passed": 0.5822,
+      "margin within gaps": 0.2945,
+      "auroc": 0.8443,
+      "auroc within gaps": 0.7145,
+      "no sample, says pass": 0.9718
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5533,
+       "margin within gaps": -0.1298,
+       "auroc within gaps": 0.42
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5493,
+       "margin within gaps": -0.1397,
+       "auroc within gaps": 0.4522
+      },
+      "delta-rule readout": {
+       "pay": 0.5513,
+       "margin within gaps": 0.0239,
+       "auroc within gaps": 0.4928
+      },
+      "perceptron": {
+       "pay": 0.5487,
+       "margin within gaps": -0.1058,
+       "auroc within gaps": 0.4832
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5887,
+       "never passing": 0.4725,
+       "passing by the gap": 0.5713,
+       "oracle": 0.6538,
+       "gain": 0.1163,
+       "share of the oracle's gain": 0.6414,
+       "passed": 0.5046,
+       "margin within gaps": 0.2409,
+       "auroc": 0.867,
+       "auroc within gaps": 0.715,
+       "no sample, says pass": 0.8902
+      },
+      "return cut": {
+       "pay": 0.565,
+       "never passing": 0.47,
+       "passing by the gap": 0.5713,
+       "oracle": 0.6531,
+       "gain": 0.095,
+       "share of the oracle's gain": 0.5188,
+       "passed": 0.4199,
+       "margin within gaps": 0.1134,
+       "auroc": 0.8505,
+       "auroc within gaps": 0.6915,
+       "no sample, says pass": 0.6951
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 834.7,
+     "life": {
+      "pay": 0.734,
+      "never passing": 0.6293,
+      "passing by the gap": 0.6393,
+      "oracle": 0.7587,
+      "gain": 0.1047,
+      "share of the oracle's gain": 0.8093,
+      "passed": 0.3849,
+      "margin within gaps": 0.3228,
+      "auroc": 0.9335,
+      "auroc within gaps": 0.8677,
+      "no sample, says pass": 0.9577
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6293,
+       "margin within gaps": -0.1135,
+       "auroc within gaps": 0.4142
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6367,
+       "margin within gaps": -0.0205,
+       "auroc within gaps": 0.4282
+      },
+      "delta-rule readout": {
+       "pay": 0.638,
+       "margin within gaps": 0.0391,
+       "auroc within gaps": 0.5301
+      },
+      "perceptron": {
+       "pay": 0.6327,
+       "margin within gaps": 0.0034,
+       "auroc within gaps": 0.5272
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7353,
+      "never passing": 0.6293,
+      "passing by the gap": 0.6393,
+      "oracle": 0.7587,
+      "gain": 0.106,
+      "share of the oracle's gain": 0.8196,
+      "passed": 0.3926,
+      "margin within gaps": 0.3349,
+      "auroc": 0.93,
+      "auroc within gaps": 0.8461,
+      "no sample, says pass": 0.9577
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7238,
+       "never passing": 0.635,
+       "passing by the gap": 0.6425,
+       "oracle": 0.755,
+       "gain": 0.0887,
+       "share of the oracle's gain": 0.7396,
+       "passed": 0.3499,
+       "margin within gaps": 0.2914,
+       "auroc": 0.9221,
+       "auroc within gaps": 0.8532,
+       "no sample, says pass": 0.9878
+      },
+      "read cut": {
+       "pay": 0.5506,
+       "never passing": 0.6425,
+       "passing by the gap": 0.6475,
+       "oracle": 0.7625,
+       "gain": -0.0919,
+       "share of the oracle's gain": -0.7656,
+       "passed": 0.9779,
+       "margin within gaps": 0.2708,
+       "auroc": 0.6737,
+       "auroc within gaps": 0.6567,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.6012,
+       "never passing": 0.6425,
+       "passing by the gap": 0.6488,
+       "oracle": 0.7606,
+       "gain": -0.0413,
+       "share of the oracle's gain": -0.3492,
+       "passed": 0.4052,
+       "margin within gaps": -0.0013,
+       "auroc": 0.5226,
+       "auroc within gaps": 0.5082,
+       "no sample, says pass": 0.9878
+      },
+      "return cut": {
+       "pay": 0.5994,
+       "never passing": 0.635,
+       "passing by the gap": 0.6462,
+       "oracle": 0.7569,
+       "gain": -0.0356,
+       "share of the oracle's gain": -0.2923,
+       "passed": 0.6943,
+       "margin within gaps": 0.1368,
+       "auroc": 0.6283,
+       "auroc within gaps": 0.6189,
+       "no sample, says pass": 0.8415
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 249.4,
+     "life": {
+      "pay": 0.4947,
+      "never passing": 0.4947,
+      "passing by the gap": 0.5807,
+      "oracle": 0.6707,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.2519,
+      "auroc within gaps": 0.3351,
+      "no sample, says pass": 0.0423
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.58,
+       "margin within gaps": -0.4362,
+       "auroc within gaps": 0.4464
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5773,
+       "margin within gaps": -0.0136,
+       "auroc within gaps": 0.4789
+      },
+      "delta-rule readout": {
+       "pay": 0.5813,
+       "margin within gaps": 0.2891,
+       "auroc within gaps": 0.539
+      },
+      "perceptron": {
+       "pay": 0.5747,
+       "margin within gaps": -0.0815,
+       "auroc within gaps": 0.5006
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 252.0,
+     "life": {
+      "pay": 0.636,
+      "never passing": 0.636,
+      "passing by the gap": 0.6473,
+      "oracle": 0.7653,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5269,
+      "auroc within gaps": 0.5118,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6413,
+       "margin within gaps": -0.1357,
+       "auroc within gaps": 0.3965
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.632,
+       "margin within gaps": -0.1377,
+       "auroc within gaps": 0.4313
+      },
+      "delta-rule readout": {
+       "pay": 0.6453,
+       "margin within gaps": 0.0344,
+       "auroc within gaps": 0.525
+      },
+      "perceptron": {
+       "pay": 0.6393,
+       "margin within gaps": 0.0084,
+       "auroc within gaps": 0.485
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.74,
+      "never passing": 0.636,
+      "passing by the gap": 0.6473,
+      "oracle": 0.7653,
+      "gain": 0.104,
+      "share of the oracle's gain": 0.8041,
+      "passed": 0.4023,
+      "margin within gaps": 0.3382,
+      "auroc": 0.9316,
+      "auroc within gaps": 0.8598,
+      "no sample, says pass": 1.0
+     }
+    },
+    "the slot, reward only": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 461.6,
+     "life": {
+      "pay": 0.572,
+      "never passing": 0.6053,
+      "passing by the gap": 0.6193,
+      "oracle": 0.7433,
+      "gain": -0.0333,
+      "share of the oracle's gain": -0.2415,
+      "passed": 0.2592,
+      "margin within gaps": -0.0298,
+      "auroc": 0.3922,
+      "auroc within gaps": 0.3658,
+      "no sample, says pass": 0.169
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6193,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.441
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.614,
+       "margin within gaps": -0.124,
+       "auroc within gaps": 0.4628
+      },
+      "delta-rule readout": {
+       "pay": 0.61,
+       "margin within gaps": -0.0237,
+       "auroc within gaps": 0.5045
+      },
+      "perceptron": {
+       "pay": 0.606,
+       "margin within gaps": -0.013,
+       "auroc within gaps": 0.5225
+      }
+     },
+     "greedy": {
+      "pay": 0.578,
+      "never passing": 0.6053,
+      "passing by the gap": 0.6193,
+      "oracle": 0.7433,
+      "gain": -0.0273,
+      "share of the oracle's gain": -0.1981,
+      "passed": 0.2302,
+      "margin within gaps": -0.0211,
+      "auroc": 0.3922,
+      "auroc within gaps": 0.3658,
+      "no sample, says pass": 0.169
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5894,
+       "never passing": 0.6225,
+       "passing by the gap": 0.6412,
+       "oracle": 0.7462,
+       "gain": -0.0331,
+       "share of the oracle's gain": -0.2677,
+       "passed": 0.5801,
+       "margin within gaps": 0.0625,
+       "auroc": 0.5182,
+       "auroc within gaps": 0.4927,
+       "no sample, says pass": 0.6585
+      },
+      "read cut": {
+       "pay": 0.6262,
+       "never passing": 0.6262,
+       "passing by the gap": 0.6425,
+       "oracle": 0.7488,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the area, one way, reward only": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 842.7,
+     "life": {
+      "pay": 0.548,
+      "never passing": 0.6213,
+      "passing by the gap": 0.6327,
+      "oracle": 0.7573,
+      "gain": -0.0733,
+      "share of the oracle's gain": -0.5392,
+      "passed": 0.9865,
+      "margin within gaps": 0.0448,
+      "auroc": 0.4687,
+      "auroc within gaps": 0.4581,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.628,
+       "margin within gaps": -0.1146,
+       "auroc within gaps": 0.4185
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6213,
+       "margin within gaps": -0.0843,
+       "auroc within gaps": 0.4063
+      },
+      "delta-rule readout": {
+       "pay": 0.6293,
+       "margin within gaps": 0.0011,
+       "auroc within gaps": 0.5223
+      },
+      "perceptron": {
+       "pay": 0.622,
+       "margin within gaps": -0.0344,
+       "auroc within gaps": 0.5086
+      }
+     },
+     "greedy": {
+      "pay": 0.5487,
+      "never passing": 0.6213,
+      "passing by the gap": 0.6327,
+      "oracle": 0.7573,
+      "gain": -0.0727,
+      "share of the oracle's gain": -0.5343,
+      "passed": 1.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.4687,
+      "auroc within gaps": 0.4581,
+      "no sample, says pass": 1.0
+     },
+     "match below 0.8": {
+      "pay": 0.722,
+      "never passing": 0.6213,
+      "passing by the gap": 0.6327,
+      "oracle": 0.7573,
+      "gain": 0.1007,
+      "share of the oracle's gain": 0.7402,
+      "passed": 0.412,
+      "margin within gaps": 0.3233,
+      "auroc": 0.9139,
+      "auroc within gaps": 0.8595,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5469,
+       "never passing": 0.6488,
+       "passing by the gap": 0.66,
+       "oracle": 0.7675,
+       "gain": -0.1019,
+       "share of the oracle's gain": -0.8579,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.4962,
+       "auroc within gaps": 0.4838,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.545,
+       "never passing": 0.6412,
+       "passing by the gap": 0.6525,
+       "oracle": 0.7625,
+       "gain": -0.0962,
+       "share of the oracle's gain": -0.7938,
+       "passed": 0.9982,
+       "margin within gaps": 0.5474,
+       "auroc": 0.5852,
+       "auroc within gaps": 0.5607,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.5469,
+       "never passing": 0.65,
+       "passing by the gap": 0.6613,
+       "oracle": 0.7681,
+       "gain": -0.1031,
+       "share of the oracle's gain": -0.873,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5709,
+       "auroc within gaps": 0.5505,
+       "no sample, says pass": 1.0
+      },
+      "return cut": {
+       "pay": 0.5463,
+       "never passing": 0.6388,
+       "passing by the gap": 0.6488,
+       "oracle": 0.7606,
+       "gain": -0.0925,
+       "share of the oracle's gain": -0.759,
+       "passed": 0.9908,
+       "margin within gaps": 0.414,
+       "auroc": 0.5879,
+       "auroc within gaps": 0.5793,
+       "no sample, says pass": 1.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "founder": 103,
+   "holds": [
+    "S1",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 490.0,
+     "life": {
+      "pay": 0.6947,
+      "never passing": 0.6213,
+      "passing by the gap": 0.684,
+      "oracle": 0.754,
+      "gain": 0.0733,
+      "share of the oracle's gain": 0.5528,
+      "passed": 0.3731,
+      "margin within gaps": 0.1472,
+      "auroc": 0.8735,
+      "auroc within gaps": 0.7247,
+      "no sample, says pass": 0.8052
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.684,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4063
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.676,
+       "margin within gaps": 0.3788,
+       "auroc within gaps": 0.4587
+      },
+      "delta-rule readout": {
+       "pay": 0.68,
+       "margin within gaps": -0.0674,
+       "auroc within gaps": 0.5622
+      },
+      "perceptron": {
+       "pay": 0.6767,
+       "margin within gaps": 0.0193,
+       "auroc within gaps": 0.5383
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6987,
+       "never passing": 0.6462,
+       "passing by the gap": 0.6919,
+       "oracle": 0.7644,
+       "gain": 0.0525,
+       "share of the oracle's gain": 0.4444,
+       "passed": 0.3422,
+       "margin within gaps": 0.1134,
+       "auroc": 0.8661,
+       "auroc within gaps": 0.7289,
+       "no sample, says pass": 0.7215
+      },
+      "read cut": {
+       "pay": 0.6238,
+       "never passing": 0.6238,
+       "passing by the gap": 0.6769,
+       "oracle": 0.7506,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 521.3,
+     "life": {
+      "pay": 0.6473,
+      "never passing": 0.5813,
+      "passing by the gap": 0.644,
+      "oracle": 0.7287,
+      "gain": 0.066,
+      "share of the oracle's gain": 0.448,
+      "passed": 0.4135,
+      "margin within gaps": 0.1506,
+      "auroc": 0.8449,
+      "auroc within gaps": 0.7557,
+      "no sample, says pass": 0.8571
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6153,
+       "margin within gaps": -0.0832,
+       "auroc within gaps": 0.4362
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6193,
+       "margin within gaps": 0.1091,
+       "auroc within gaps": 0.4695
+      },
+      "delta-rule readout": {
+       "pay": 0.6313,
+       "margin within gaps": 0.007,
+       "auroc within gaps": 0.5708
+      },
+      "perceptron": {
+       "pay": 0.6253,
+       "margin within gaps": 0.0262,
+       "auroc within gaps": 0.5501
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6419,
+       "never passing": 0.5637,
+       "passing by the gap": 0.6306,
+       "oracle": 0.7056,
+       "gain": 0.0781,
+       "share of the oracle's gain": 0.5507,
+       "passed": 0.4658,
+       "margin within gaps": 0.2265,
+       "auroc": 0.8605,
+       "auroc within gaps": 0.7731,
+       "no sample, says pass": 0.8861
+      },
+      "return cut": {
+       "pay": 0.635,
+       "never passing": 0.5675,
+       "passing by the gap": 0.6344,
+       "oracle": 0.7087,
+       "gain": 0.0675,
+       "share of the oracle's gain": 0.4779,
+       "passed": 0.3612,
+       "margin within gaps": 0.1172,
+       "auroc": 0.8413,
+       "auroc within gaps": 0.739,
+       "no sample, says pass": 0.7468
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 832.0,
+     "life": {
+      "pay": 0.7007,
+      "never passing": 0.6493,
+      "passing by the gap": 0.6893,
+      "oracle": 0.7753,
+      "gain": 0.0513,
+      "share of the oracle's gain": 0.4074,
+      "passed": 0.4827,
+      "margin within gaps": 0.2509,
+      "auroc": 0.8345,
+      "auroc within gaps": 0.7747,
+      "no sample, says pass": 0.9351
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6893,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.424
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6893,
+       "margin within gaps": 0.0201,
+       "auroc within gaps": 0.4302
+      },
+      "delta-rule readout": {
+       "pay": 0.6873,
+       "margin within gaps": 0.0177,
+       "auroc within gaps": 0.5699
+      },
+      "perceptron": {
+       "pay": 0.6827,
+       "margin within gaps": 0.0162,
+       "auroc within gaps": 0.5345
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.6793,
+      "never passing": 0.6493,
+      "passing by the gap": 0.6893,
+      "oracle": 0.7753,
+      "gain": 0.03,
+      "share of the oracle's gain": 0.2381,
+      "passed": 0.6173,
+      "margin within gaps": 0.3305,
+      "auroc": 0.8726,
+      "auroc within gaps": 0.8011,
+      "no sample, says pass": 0.9351
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7044,
+       "never passing": 0.6562,
+       "passing by the gap": 0.6956,
+       "oracle": 0.7725,
+       "gain": 0.0481,
+       "share of the oracle's gain": 0.414,
+       "passed": 0.3783,
+       "margin within gaps": 0.1437,
+       "auroc": 0.8439,
+       "auroc within gaps": 0.7429,
+       "no sample, says pass": 0.9747
+      },
+      "read cut": {
+       "pay": 0.6887,
+       "never passing": 0.655,
+       "passing by the gap": 0.6944,
+       "oracle": 0.7712,
+       "gain": 0.0337,
+       "share of the oracle's gain": 0.2903,
+       "passed": 0.5057,
+       "margin within gaps": 0.2301,
+       "auroc": 0.8134,
+       "auroc within gaps": 0.7199,
+       "no sample, says pass": 0.9873
+      },
+      "sense shuffled": {
+       "pay": 0.68,
+       "never passing": 0.6587,
+       "passing by the gap": 0.7006,
+       "oracle": 0.775,
+       "gain": 0.0213,
+       "share of the oracle's gain": 0.1828,
+       "passed": 0.2167,
+       "margin within gaps": 0.0482,
+       "auroc": 0.7312,
+       "auroc within gaps": 0.6457,
+       "no sample, says pass": 0.9747
+      },
+      "return cut": {
+       "pay": 0.6919,
+       "never passing": 0.6525,
+       "passing by the gap": 0.6931,
+       "oracle": 0.77,
+       "gain": 0.0394,
+       "share of the oracle's gain": 0.3351,
+       "passed": 0.3365,
+       "margin within gaps": 0.0915,
+       "auroc": 0.8158,
+       "auroc within gaps": 0.713,
+       "no sample, says pass": 0.7595
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 240.4,
+     "life": {
+      "pay": 0.572,
+      "never passing": 0.572,
+      "passing by the gap": 0.6387,
+      "oracle": 0.7207,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.4957,
+      "auroc within gaps": 0.5395,
+      "no sample, says pass": 0.0779
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6113,
+       "margin within gaps": -0.0781,
+       "auroc within gaps": 0.4195
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6113,
+       "margin within gaps": 0.1121,
+       "auroc within gaps": 0.4664
+      },
+      "delta-rule readout": {
+       "pay": 0.6227,
+       "margin within gaps": -0.0171,
+       "auroc within gaps": 0.5525
+      },
+      "perceptron": {
+       "pay": 0.6247,
+       "margin within gaps": 0.0386,
+       "auroc within gaps": 0.5223
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 138.1,
+     "life": {
+      "pay": 0.6427,
+      "never passing": 0.6427,
+      "passing by the gap": 0.6773,
+      "oracle": 0.7707,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.8264,
+      "auroc within gaps": 0.7529,
+      "no sample, says pass": 0.013
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6767,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.3998
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6787,
+       "margin within gaps": 0.0161,
+       "auroc within gaps": 0.4226
+      },
+      "delta-rule readout": {
+       "pay": 0.672,
+       "margin within gaps": 0.0335,
+       "auroc within gaps": 0.5699
+      },
+      "perceptron": {
+       "pay": 0.67,
+       "margin within gaps": 0.0322,
+       "auroc within gaps": 0.5584
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.664,
+      "never passing": 0.6427,
+      "passing by the gap": 0.6773,
+      "oracle": 0.7707,
+      "gain": 0.0213,
+      "share of the oracle's gain": 0.1667,
+      "passed": 0.65,
+      "margin within gaps": 0.3117,
+      "auroc": 0.863,
+      "auroc within gaps": 0.8052,
+      "no sample, says pass": 0.013
+     }
+    },
+    "the slot, reward only": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 454.1,
+     "life": {
+      "pay": 0.5853,
+      "never passing": 0.5907,
+      "passing by the gap": 0.6467,
+      "oracle": 0.7313,
+      "gain": -0.0053,
+      "share of the oracle's gain": -0.0379,
+      "passed": 0.1885,
+      "margin within gaps": 0.0025,
+      "auroc": 0.6935,
+      "auroc within gaps": 0.6418,
+      "no sample, says pass": 0.026
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6467,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4408
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6393,
+       "margin within gaps": 0.2477,
+       "auroc within gaps": 0.5075
+      },
+      "delta-rule readout": {
+       "pay": 0.6453,
+       "margin within gaps": 0.0809,
+       "auroc within gaps": 0.5887
+      },
+      "perceptron": {
+       "pay": 0.65,
+       "margin within gaps": 0.0846,
+       "auroc within gaps": 0.5964
+      }
+     },
+     "greedy": {
+      "pay": 0.5967,
+      "never passing": 0.5907,
+      "passing by the gap": 0.6467,
+      "oracle": 0.7313,
+      "gain": 0.006,
+      "share of the oracle's gain": 0.0427,
+      "passed": 0.025,
+      "margin within gaps": 0.012,
+      "auroc": 0.6935,
+      "auroc within gaps": 0.6418,
+      "no sample, says pass": 0.026
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5856,
+       "never passing": 0.5887,
+       "passing by the gap": 0.6556,
+       "oracle": 0.7269,
+       "gain": -0.0031,
+       "share of the oracle's gain": -0.0226,
+       "passed": 0.0133,
+       "margin within gaps": -0.0037,
+       "auroc": 0.6024,
+       "auroc within gaps": 0.5231,
+       "no sample, says pass": 0.0127
+      },
+      "read cut": {
+       "pay": 0.6238,
+       "never passing": 0.6238,
+       "passing by the gap": 0.6769,
+       "oracle": 0.7506,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the area, one way, reward only": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 468.9,
+     "life": {
+      "pay": 0.504,
+      "never passing": 0.472,
+      "passing by the gap": 0.5253,
+      "oracle": 0.6607,
+      "gain": 0.032,
+      "share of the oracle's gain": 0.1696,
+      "passed": 0.2769,
+      "margin within gaps": 0.0518,
+      "auroc": 0.7839,
+      "auroc within gaps": 0.7501,
+      "no sample, says pass": 0.2857
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5253,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.5877
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.526,
+       "margin within gaps": 0.0339,
+       "auroc within gaps": 0.5659
+      },
+      "delta-rule readout": {
+       "pay": 0.5533,
+       "margin within gaps": 0.1088,
+       "auroc within gaps": 0.6576
+      },
+      "perceptron": {
+       "pay": 0.5493,
+       "margin within gaps": 0.1192,
+       "auroc within gaps": 0.6609
+      }
+     },
+     "greedy": {
+      "pay": 0.5307,
+      "never passing": 0.472,
+      "passing by the gap": 0.5253,
+      "oracle": 0.6607,
+      "gain": 0.0587,
+      "share of the oracle's gain": 0.311,
+      "passed": 0.2538,
+      "margin within gaps": 0.101,
+      "auroc": 0.7839,
+      "auroc within gaps": 0.7501,
+      "no sample, says pass": 0.2857
+     },
+     "match below 0.8": {
+      "pay": 0.558,
+      "never passing": 0.472,
+      "passing by the gap": 0.5253,
+      "oracle": 0.6607,
+      "gain": 0.086,
+      "share of the oracle's gain": 0.4558,
+      "passed": 0.6327,
+      "margin within gaps": 0.2669,
+      "auroc": 0.7679,
+      "auroc within gaps": 0.7249,
+      "no sample, says pass": 0.2857
+     },
+     "ends": {
+      "end": {
+       "pay": 0.38,
+       "never passing": 0.155,
+       "passing by the gap": 0.3812,
+       "oracle": 0.4325,
+       "gain": 0.225,
+       "share of the oracle's gain": 0.8108,
+       "passed": 0.9962,
+       "margin within gaps": -0.1633,
+       "auroc": 0.6325,
+       "auroc within gaps": 0.6331,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.38,
+       "never passing": 0.155,
+       "passing by the gap": 0.3812,
+       "oracle": 0.4325,
+       "gain": 0.225,
+       "share of the oracle's gain": 0.8108,
+       "passed": 0.9962,
+       "margin within gaps": -0.1633,
+       "auroc": 0.6328,
+       "auroc within gaps": 0.633,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.38,
+       "never passing": 0.155,
+       "passing by the gap": 0.3812,
+       "oracle": 0.4325,
+       "gain": 0.225,
+       "share of the oracle's gain": 0.8108,
+       "passed": 0.9962,
+       "margin within gaps": -0.1633,
+       "auroc": 0.6286,
+       "auroc within gaps": 0.6297,
+       "no sample, says pass": 1.0
+      },
+      "return cut": {
+       "pay": 0.4025,
+       "never passing": 0.2037,
+       "passing by the gap": 0.4025,
+       "oracle": 0.4675,
+       "gain": 0.1988,
+       "share of the oracle's gain": 0.7536,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.6211,
+       "auroc within gaps": 0.6268,
+       "no sample, says pass": 1.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "founder": 104,
+   "holds": [
+    "S1",
+    "S1, System 1 alone",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 494.6,
+     "life": {
+      "pay": 0.5807,
+      "never passing": 0.512,
+      "passing by the gap": 0.578,
+      "oracle": 0.662,
+      "gain": 0.0687,
+      "share of the oracle's gain": 0.4578,
+      "passed": 0.5597,
+      "margin within gaps": 0.1878,
+      "auroc": 0.7845,
+      "auroc within gaps": 0.7335,
+      "no sample, says pass": 0.7419
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.578,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4095
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5733,
+       "margin within gaps": -0.0603,
+       "auroc within gaps": 0.4873
+      },
+      "delta-rule readout": {
+       "pay": 0.5707,
+       "margin within gaps": 0.0832,
+       "auroc within gaps": 0.5666
+      },
+      "perceptron": {
+       "pay": 0.562,
+       "margin within gaps": 0.0311,
+       "auroc within gaps": 0.5092
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5875,
+       "never passing": 0.5038,
+       "passing by the gap": 0.5713,
+       "oracle": 0.6675,
+       "gain": 0.0837,
+       "share of the oracle's gain": 0.5115,
+       "passed": 0.4189,
+       "margin within gaps": 0.1581,
+       "auroc": 0.8282,
+       "auroc within gaps": 0.7391,
+       "no sample, says pass": 0.72
+      },
+      "read cut": {
+       "pay": 0.4875,
+       "never passing": 0.4875,
+       "passing by the gap": 0.5575,
+       "oracle": 0.655,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 525.2,
+     "life": {
+      "pay": 0.5633,
+      "never passing": 0.532,
+      "passing by the gap": 0.5713,
+      "oracle": 0.6813,
+      "gain": 0.0313,
+      "share of the oracle's gain": 0.2098,
+      "passed": 0.5597,
+      "margin within gaps": 0.1211,
+      "auroc": 0.679,
+      "auroc within gaps": 0.6628,
+      "no sample, says pass": 0.6774
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5713,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4159
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.568,
+       "margin within gaps": 0.0667,
+       "auroc within gaps": 0.5055
+      },
+      "delta-rule readout": {
+       "pay": 0.5693,
+       "margin within gaps": 0.0997,
+       "auroc within gaps": 0.6174
+      },
+      "perceptron": {
+       "pay": 0.5633,
+       "margin within gaps": 0.0626,
+       "auroc within gaps": 0.5966
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5894,
+       "never passing": 0.5312,
+       "passing by the gap": 0.5737,
+       "oracle": 0.6913,
+       "gain": 0.0581,
+       "share of the oracle's gain": 0.3633,
+       "passed": 0.4547,
+       "margin within gaps": 0.147,
+       "auroc": 0.7313,
+       "auroc within gaps": 0.7082,
+       "no sample, says pass": 0.6267
+      },
+      "return cut": {
+       "pay": 0.5619,
+       "never passing": 0.53,
+       "passing by the gap": 0.5713,
+       "oracle": 0.6894,
+       "gain": 0.0319,
+       "share of the oracle's gain": 0.2,
+       "passed": 0.583,
+       "margin within gaps": 0.1199,
+       "auroc": 0.6652,
+       "auroc within gaps": 0.651,
+       "no sample, says pass": 0.7467
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 844.0,
+     "life": {
+      "pay": 0.758,
+      "never passing": 0.6853,
+      "passing by the gap": 0.6853,
+      "oracle": 0.7847,
+      "gain": 0.0727,
+      "share of the oracle's gain": 0.7315,
+      "passed": 0.2998,
+      "margin within gaps": 0.2388,
+      "auroc": 0.9006,
+      "auroc within gaps": 0.8314,
+      "no sample, says pass": 0.9247
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6847,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.3867
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6833,
+       "margin within gaps": -0.0313,
+       "auroc within gaps": 0.4642
+      },
+      "delta-rule readout": {
+       "pay": 0.688,
+       "margin within gaps": 0.0199,
+       "auroc within gaps": 0.4989
+      },
+      "perceptron": {
+       "pay": 0.6873,
+       "margin within gaps": 0.0132,
+       "auroc within gaps": 0.5284
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7613,
+      "never passing": 0.6853,
+      "passing by the gap": 0.6853,
+      "oracle": 0.7847,
+      "gain": 0.076,
+      "share of the oracle's gain": 0.7651,
+      "passed": 0.3103,
+      "margin within gaps": 0.258,
+      "auroc": 0.9068,
+      "auroc within gaps": 0.843,
+      "no sample, says pass": 0.9247
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7631,
+       "never passing": 0.675,
+       "passing by the gap": 0.6806,
+       "oracle": 0.7856,
+       "gain": 0.0881,
+       "share of the oracle's gain": 0.7966,
+       "passed": 0.334,
+       "margin within gaps": 0.2723,
+       "auroc": 0.8979,
+       "auroc within gaps": 0.8111,
+       "no sample, says pass": 0.9867
+      },
+      "read cut": {
+       "pay": 0.5869,
+       "never passing": 0.675,
+       "passing by the gap": 0.6806,
+       "oracle": 0.7856,
+       "gain": -0.0881,
+       "share of the oracle's gain": -0.7966,
+       "passed": 0.9189,
+       "margin within gaps": 0.2186,
+       "auroc": 0.6347,
+       "auroc within gaps": 0.6167,
+       "no sample, says pass": 0.96
+      },
+      "sense shuffled": {
+       "pay": 0.6412,
+       "never passing": 0.6725,
+       "passing by the gap": 0.6794,
+       "oracle": 0.7837,
+       "gain": -0.0312,
+       "share of the oracle's gain": -0.2809,
+       "passed": 0.3094,
+       "margin within gaps": 0.0042,
+       "auroc": 0.5346,
+       "auroc within gaps": 0.5031,
+       "no sample, says pass": 0.9867
+      },
+      "return cut": {
+       "pay": 0.6488,
+       "never passing": 0.6737,
+       "passing by the gap": 0.6781,
+       "oracle": 0.7831,
+       "gain": -0.025,
+       "share of the oracle's gain": -0.2286,
+       "passed": 0.1509,
+       "margin within gaps": -0.0146,
+       "auroc": 0.4618,
+       "auroc within gaps": 0.4686,
+       "no sample, says pass": 0.1067
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 244.5,
+     "life": {
+      "pay": 0.5853,
+      "never passing": 0.5853,
+      "passing by the gap": 0.6207,
+      "oracle": 0.7167,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6203,
+      "auroc within gaps": 0.6008,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6207,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4565
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6173,
+       "margin within gaps": 0.0309,
+       "auroc within gaps": 0.525
+      },
+      "delta-rule readout": {
+       "pay": 0.62,
+       "margin within gaps": 0.0557,
+       "auroc within gaps": 0.5893
+      },
+      "perceptron": {
+       "pay": 0.6147,
+       "margin within gaps": 0.0584,
+       "auroc within gaps": 0.5702
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 123.3,
+     "life": {
+      "pay": 0.6827,
+      "never passing": 0.6827,
+      "passing by the gap": 0.6827,
+      "oracle": 0.7867,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.4662,
+      "auroc within gaps": 0.4692,
+      "no sample, says pass": 0.957
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.684,
+       "margin within gaps": -0.4839,
+       "auroc within gaps": 0.3957
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6793,
+       "margin within gaps": -0.1076,
+       "auroc within gaps": 0.4366
+      },
+      "delta-rule readout": {
+       "pay": 0.6827,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.5165
+      },
+      "perceptron": {
+       "pay": 0.6853,
+       "margin within gaps": 0.0156,
+       "auroc within gaps": 0.4806
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7673,
+      "never passing": 0.6827,
+      "passing by the gap": 0.6827,
+      "oracle": 0.7867,
+      "gain": 0.0847,
+      "share of the oracle's gain": 0.8141,
+      "passed": 0.3208,
+      "margin within gaps": 0.2806,
+      "auroc": 0.9275,
+      "auroc within gaps": 0.8703,
+      "no sample, says pass": 0.957
+     }
+    },
+    "the slot, reward only": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 368.0,
+     "life": {
+      "pay": 0.4867,
+      "never passing": 0.5,
+      "passing by the gap": 0.562,
+      "oracle": 0.6533,
+      "gain": -0.0133,
+      "share of the oracle's gain": -0.087,
+      "passed": 0.3941,
+      "margin within gaps": -0.0133,
+      "auroc": 0.4347,
+      "auroc within gaps": 0.4392,
+      "no sample, says pass": 0.2796
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.562,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4016
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5527,
+       "margin within gaps": -0.0511,
+       "auroc within gaps": 0.4592
+      },
+      "delta-rule readout": {
+       "pay": 0.5607,
+       "margin within gaps": 0.0955,
+       "auroc within gaps": 0.5675
+      },
+      "perceptron": {
+       "pay": 0.5527,
+       "margin within gaps": 0.0367,
+       "auroc within gaps": 0.5213
+      }
+     },
+     "greedy": {
+      "pay": 0.4747,
+      "never passing": 0.5,
+      "passing by the gap": 0.562,
+      "oracle": 0.6533,
+      "gain": -0.0253,
+      "share of the oracle's gain": -0.1652,
+      "passed": 0.3312,
+      "margin within gaps": -0.0363,
+      "auroc": 0.4347,
+      "auroc within gaps": 0.4392,
+      "no sample, says pass": 0.2796
+     },
+     "ends": {
+      "end": {
+       "pay": 0.4856,
+       "never passing": 0.4988,
+       "passing by the gap": 0.5687,
+       "oracle": 0.6613,
+       "gain": -0.0131,
+       "share of the oracle's gain": -0.0808,
+       "passed": 0.1113,
+       "margin within gaps": -0.0127,
+       "auroc": 0.36,
+       "auroc within gaps": 0.4181,
+       "no sample, says pass": 0.1333
+      },
+      "read cut": {
+       "pay": 0.4888,
+       "never passing": 0.4888,
+       "passing by the gap": 0.5587,
+       "oracle": 0.6562,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the area, one way, reward only": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 449.6,
+     "life": {
+      "pay": 0.638,
+      "never passing": 0.6573,
+      "passing by the gap": 0.658,
+      "oracle": 0.766,
+      "gain": -0.0193,
+      "share of the oracle's gain": -0.1779,
+      "passed": 0.1656,
+      "margin within gaps": -0.0048,
+      "auroc": 0.5322,
+      "auroc within gaps": 0.5407,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.658,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4284
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6567,
+       "margin within gaps": 0.1329,
+       "auroc within gaps": 0.4403
+      },
+      "delta-rule readout": {
+       "pay": 0.6607,
+       "margin within gaps": 0.0346,
+       "auroc within gaps": 0.5298
+      },
+      "perceptron": {
+       "pay": 0.6573,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.5447
+      }
+     },
+     "greedy": {
+      "pay": 0.658,
+      "never passing": 0.6573,
+      "passing by the gap": 0.658,
+      "oracle": 0.766,
+      "gain": 0.0007,
+      "share of the oracle's gain": 0.0061,
+      "passed": 0.0105,
+      "margin within gaps": 0.0029,
+      "auroc": 0.5322,
+      "auroc within gaps": 0.5407,
+      "no sample, says pass": 0.0
+     },
+     "match below 0.8": {
+      "pay": 0.74,
+      "never passing": 0.6573,
+      "passing by the gap": 0.658,
+      "oracle": 0.766,
+      "gain": 0.0827,
+      "share of the oracle's gain": 0.7607,
+      "passed": 0.3145,
+      "margin within gaps": 0.2674,
+      "auroc": 0.8841,
+      "auroc within gaps": 0.824,
+      "no sample, says pass": 0.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6787,
+       "never passing": 0.6787,
+       "passing by the gap": 0.6831,
+       "oracle": 0.7881,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.531,
+       "auroc within gaps": 0.5308,
+       "no sample, says pass": 0.0
+      },
+      "read cut": {
+       "pay": 0.6713,
+       "never passing": 0.6775,
+       "passing by the gap": 0.6844,
+       "oracle": 0.7875,
+       "gain": -0.0062,
+       "share of the oracle's gain": -0.0568,
+       "passed": 0.0226,
+       "margin within gaps": -0.0053,
+       "auroc": 0.4071,
+       "auroc within gaps": 0.4314,
+       "no sample, says pass": 0.0267
+      },
+      "sense shuffled": {
+       "pay": 0.6787,
+       "never passing": 0.6787,
+       "passing by the gap": 0.6831,
+       "oracle": 0.7881,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.423,
+       "auroc within gaps": 0.43,
+       "no sample, says pass": 0.0
+      },
+      "return cut": {
+       "pay": 0.5913,
+       "never passing": 0.6687,
+       "passing by the gap": 0.6744,
+       "oracle": 0.7794,
+       "gain": -0.0775,
+       "share of the oracle's gain": -0.7006,
+       "passed": 0.4226,
+       "margin within gaps": -0.068,
+       "auroc": 0.3953,
+       "auroc within gaps": 0.3958,
+       "no sample, says pass": 0.32
+      }
+     }
+    }
+   }
+  },
+  {
+   "founder": 105,
+   "holds": [
+    "S1",
+    "S1, System 1 alone",
+    "S2a",
+    "S2b"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 492.7,
+     "life": {
+      "pay": 0.6507,
+      "never passing": 0.5707,
+      "passing by the gap": 0.6367,
+      "oracle": 0.714,
+      "gain": 0.08,
+      "share of the oracle's gain": 0.5581,
+      "passed": 0.4538,
+      "margin within gaps": 0.2666,
+      "auroc": 0.8652,
+      "auroc within gaps": 0.7312,
+      "no sample, says pass": 0.971
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6367,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4364
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6353,
+       "margin within gaps": 0.054,
+       "auroc within gaps": 0.4555
+      },
+      "delta-rule readout": {
+       "pay": 0.6287,
+       "margin within gaps": 0.0516,
+       "auroc within gaps": 0.4918
+      },
+      "perceptron": {
+       "pay": 0.6193,
+       "margin within gaps": 0.0103,
+       "auroc within gaps": 0.4808
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7019,
+       "never passing": 0.6538,
+       "passing by the gap": 0.7006,
+       "oracle": 0.7706,
+       "gain": 0.0481,
+       "share of the oracle's gain": 0.4118,
+       "passed": 0.3733,
+       "margin within gaps": 0.1757,
+       "auroc": 0.846,
+       "auroc within gaps": 0.7067,
+       "no sample, says pass": 0.85
+      },
+      "read cut": {
+       "pay": 0.66,
+       "never passing": 0.66,
+       "passing by the gap": 0.7094,
+       "oracle": 0.7744,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 522.5,
+     "life": {
+      "pay": 0.536,
+      "never passing": 0.4347,
+      "passing by the gap": 0.5447,
+      "oracle": 0.622,
+      "gain": 0.1013,
+      "share of the oracle's gain": 0.5409,
+      "passed": 0.6867,
+      "margin within gaps": 0.2376,
+      "auroc": 0.8175,
+      "auroc within gaps": 0.6807,
+      "no sample, says pass": 0.942
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5447,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.41
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5433,
+       "margin within gaps": -0.0582,
+       "auroc within gaps": 0.508
+      },
+      "delta-rule readout": {
+       "pay": 0.5407,
+       "margin within gaps": -0.156,
+       "auroc within gaps": 0.463
+      },
+      "perceptron": {
+       "pay": 0.5367,
+       "margin within gaps": -0.0837,
+       "auroc within gaps": 0.4304
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5012,
+       "never passing": 0.43,
+       "passing by the gap": 0.5288,
+       "oracle": 0.6094,
+       "gain": 0.0712,
+       "share of the oracle's gain": 0.3972,
+       "passed": 0.5338,
+       "margin within gaps": 0.0877,
+       "auroc": 0.7511,
+       "auroc within gaps": 0.6578,
+       "no sample, says pass": 0.9
+      },
+      "return cut": {
+       "pay": 0.5112,
+       "never passing": 0.4425,
+       "passing by the gap": 0.5387,
+       "oracle": 0.6175,
+       "gain": 0.0687,
+       "share of the oracle's gain": 0.3929,
+       "passed": 0.4449,
+       "margin within gaps": 0.0729,
+       "auroc": 0.6848,
+       "auroc within gaps": 0.6276,
+       "no sample, says pass": 0.8
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 832.4,
+     "life": {
+      "pay": 0.518,
+      "never passing": 0.3493,
+      "passing by the gap": 0.498,
+      "oracle": 0.558,
+      "gain": 0.1687,
+      "share of the oracle's gain": 0.8083,
+      "passed": 0.6847,
+      "margin within gaps": 0.4579,
+      "auroc": 0.8754,
+      "auroc within gaps": 0.7185,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.498,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4242
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.498,
+       "margin within gaps": 0.2055,
+       "auroc within gaps": 0.4854
+      },
+      "delta-rule readout": {
+       "pay": 0.498,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.5251
+      },
+      "perceptron": {
+       "pay": 0.4967,
+       "margin within gaps": 0.1396,
+       "auroc within gaps": 0.4996
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.51,
+      "never passing": 0.3493,
+      "passing by the gap": 0.498,
+      "oracle": 0.558,
+      "gain": 0.1607,
+      "share of the oracle's gain": 0.77,
+      "passed": 0.745,
+      "margin within gaps": 0.558,
+      "auroc": 0.8624,
+      "auroc within gaps": 0.699,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5269,
+       "never passing": 0.37,
+       "passing by the gap": 0.5138,
+       "oracle": 0.5719,
+       "gain": 0.1569,
+       "share of the oracle's gain": 0.7771,
+       "passed": 0.7369,
+       "margin within gaps": 0.5635,
+       "auroc": 0.8457,
+       "auroc within gaps": 0.6688,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.505,
+       "never passing": 0.375,
+       "passing by the gap": 0.5175,
+       "oracle": 0.5756,
+       "gain": 0.13,
+       "share of the oracle's gain": 0.648,
+       "passed": 0.8279,
+       "margin within gaps": 0.5019,
+       "auroc": 0.8227,
+       "auroc within gaps": 0.6475,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.4719,
+       "never passing": 0.375,
+       "passing by the gap": 0.515,
+       "oracle": 0.5744,
+       "gain": 0.0969,
+       "share of the oracle's gain": 0.4859,
+       "passed": 0.5783,
+       "margin within gaps": 0.0736,
+       "auroc": 0.7596,
+       "auroc within gaps": 0.6612,
+       "no sample, says pass": 1.0
+      },
+      "return cut": {
+       "pay": 0.4738,
+       "never passing": 0.3675,
+       "passing by the gap": 0.5125,
+       "oracle": 0.5694,
+       "gain": 0.1063,
+       "share of the oracle's gain": 0.5263,
+       "passed": 0.5455,
+       "margin within gaps": 0.0618,
+       "auroc": 0.7667,
+       "auroc within gaps": 0.6118,
+       "no sample, says pass": 0.7375
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 253.0,
+     "life": {
+      "pay": 0.46,
+      "never passing": 0.46,
+      "passing by the gap": 0.5673,
+      "oracle": 0.6373,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6466,
+      "auroc within gaps": 0.5735,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5673,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4142
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5647,
+       "margin within gaps": 0.1014,
+       "auroc within gaps": 0.5235
+      },
+      "delta-rule readout": {
+       "pay": 0.5653,
+       "margin within gaps": -0.064,
+       "auroc within gaps": 0.5096
+      },
+      "perceptron": {
+       "pay": 0.566,
+       "margin within gaps": -0.0133,
+       "auroc within gaps": 0.4744
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 111.5,
+     "life": {
+      "pay": 0.3453,
+      "never passing": 0.3453,
+      "passing by the gap": 0.4967,
+      "oracle": 0.556,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5459,
+      "auroc within gaps": 0.5646,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.4967,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4351
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.4967,
+       "margin within gaps": 0.2114,
+       "auroc within gaps": 0.4835
+      },
+      "delta-rule readout": {
+       "pay": 0.4967,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4847
+      },
+      "perceptron": {
+       "pay": 0.4973,
+       "margin within gaps": 0.2195,
+       "auroc within gaps": 0.486
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.512,
+      "never passing": 0.3453,
+      "passing by the gap": 0.4967,
+      "oracle": 0.556,
+      "gain": 0.1667,
+      "share of the oracle's gain": 0.7911,
+      "passed": 0.739,
+      "margin within gaps": 0.5802,
+      "auroc": 0.8586,
+      "auroc within gaps": 0.6891,
+      "no sample, says pass": 1.0
+     }
+    },
+    "the slot, reward only": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 310.4,
+     "life": {
+      "pay": 0.5433,
+      "never passing": 0.56,
+      "passing by the gap": 0.6273,
+      "oracle": 0.7067,
+      "gain": -0.0167,
+      "share of the oracle's gain": -0.1136,
+      "passed": 0.741,
+      "margin within gaps": 0.0469,
+      "auroc": 0.6676,
+      "auroc within gaps": 0.6432,
+      "no sample, says pass": 0.9855
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6273,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.469
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6267,
+       "margin within gaps": 0.1235,
+       "auroc within gaps": 0.4838
+      },
+      "delta-rule readout": {
+       "pay": 0.6207,
+       "margin within gaps": 0.0133,
+       "auroc within gaps": 0.5149
+      },
+      "perceptron": {
+       "pay": 0.6133,
+       "margin within gaps": -0.0391,
+       "auroc within gaps": 0.4762
+      }
+     },
+     "greedy": {
+      "pay": 0.5553,
+      "never passing": 0.56,
+      "passing by the gap": 0.6273,
+      "oracle": 0.7067,
+      "gain": -0.0047,
+      "share of the oracle's gain": -0.0318,
+      "passed": 0.8534,
+      "margin within gaps": 0.2701,
+      "auroc": 0.6676,
+      "auroc within gaps": 0.6432,
+      "no sample, says pass": 0.9855
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6038,
+       "never passing": 0.6112,
+       "passing by the gap": 0.6644,
+       "oracle": 0.7356,
+       "gain": -0.0075,
+       "share of the oracle's gain": -0.0603,
+       "passed": 0.766,
+       "margin within gaps": 0.3091,
+       "auroc": 0.8569,
+       "auroc within gaps": 0.7879,
+       "no sample, says pass": 0.9875
+      },
+      "read cut": {
+       "pay": 0.5644,
+       "never passing": 0.6587,
+       "passing by the gap": 0.7081,
+       "oracle": 0.7731,
+       "gain": -0.0944,
+       "share of the oracle's gain": -0.8251,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 1.0
+      }
+     }
+    },
+    "the area, one way, reward only": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 436.2,
+     "life": {
+      "pay": 0.3927,
+      "never passing": 0.1733,
+      "passing by the gap": 0.392,
+      "oracle": 0.4487,
+      "gain": 0.2193,
+      "share of the oracle's gain": 0.7966,
+      "passed": 0.998,
+      "margin within gaps": -0.125,
+      "auroc": 0.5573,
+      "auroc within gaps": 0.5313,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.3613,
+       "margin within gaps": -0.0011,
+       "auroc within gaps": 0.4254
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.3593,
+       "margin within gaps": -0.1221,
+       "auroc within gaps": 0.4609
+      },
+      "delta-rule readout": {
+       "pay": 0.392,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4635
+      },
+      "perceptron": {
+       "pay": 0.392,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.445
+      }
+     },
+     "greedy": {
+      "pay": 0.392,
+      "never passing": 0.1733,
+      "passing by the gap": 0.392,
+      "oracle": 0.4487,
+      "gain": 0.2187,
+      "share of the oracle's gain": 0.7942,
+      "passed": 1.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5573,
+      "auroc within gaps": 0.5313,
+      "no sample, says pass": 1.0
+     },
+     "match below 0.8": {
+      "pay": 0.364,
+      "never passing": 0.1733,
+      "passing by the gap": 0.392,
+      "oracle": 0.4487,
+      "gain": 0.1907,
+      "share of the oracle's gain": 0.6925,
+      "passed": 0.7349,
+      "margin within gaps": 0.2075,
+      "auroc": 0.6553,
+      "auroc within gaps": 0.595,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.3994,
+       "never passing": 0.185,
+       "passing by the gap": 0.3994,
+       "oracle": 0.4537,
+       "gain": 0.2144,
+       "share of the oracle's gain": 0.7977,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5311,
+       "auroc within gaps": 0.5417,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.3994,
+       "never passing": 0.185,
+       "passing by the gap": 0.3994,
+       "oracle": 0.4537,
+       "gain": 0.2144,
+       "share of the oracle's gain": 0.7977,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5299,
+       "auroc within gaps": 0.5426,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.3994,
+       "never passing": 0.185,
+       "passing by the gap": 0.3994,
+       "oracle": 0.4537,
+       "gain": 0.2144,
+       "share of the oracle's gain": 0.7977,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5327,
+       "auroc within gaps": 0.5457,
+       "no sample, says pass": 1.0
+      },
+      "return cut": {
+       "pay": 0.4094,
+       "never passing": 0.205,
+       "passing by the gap": 0.4069,
+       "oracle": 0.4675,
+       "gain": 0.2044,
+       "share of the oracle's gain": 0.7786,
+       "passed": 0.9923,
+       "margin within gaps": 0.7891,
+       "auroc": 0.4804,
+       "auroc within gaps": 0.4938,
+       "no sample, says pass": 1.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "founder": 106,
+   "holds": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 497.5,
+     "life": {
+      "pay": 0.686,
+      "never passing": 0.6627,
+      "passing by the gap": 0.6813,
+      "oracle": 0.782,
+      "gain": 0.0233,
+      "share of the oracle's gain": 0.1955,
+      "passed": 0.171,
+      "margin within gaps": 0.06,
+      "auroc": 0.7498,
+      "auroc within gaps": 0.7476,
+      "no sample, says pass": 0.3056
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6813,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4198
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.682,
+       "margin within gaps": 0.0245,
+       "auroc within gaps": 0.4757
+      },
+      "delta-rule readout": {
+       "pay": 0.6713,
+       "margin within gaps": -0.0048,
+       "auroc within gaps": 0.4947
+      },
+      "perceptron": {
+       "pay": 0.674,
+       "margin within gaps": 0.018,
+       "auroc within gaps": 0.505
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6756,
+       "never passing": 0.6525,
+       "passing by the gap": 0.6594,
+       "oracle": 0.7681,
+       "gain": 0.0231,
+       "share of the oracle's gain": 0.2,
+       "passed": 0.1882,
+       "margin within gaps": 0.0693,
+       "auroc": 0.7535,
+       "auroc within gaps": 0.7087,
+       "no sample, says pass": 0.4235
+      },
+      "read cut": {
+       "pay": 0.66,
+       "never passing": 0.66,
+       "passing by the gap": 0.6669,
+       "oracle": 0.7725,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 529.0,
+     "life": {
+      "pay": 0.5967,
+      "never passing": 0.6,
+      "passing by the gap": 0.656,
+      "oracle": 0.736,
+      "gain": -0.0033,
+      "share of the oracle's gain": -0.0245,
+      "passed": 0.3521,
+      "margin within gaps": 0.0126,
+      "auroc": 0.6364,
+      "auroc within gaps": 0.5822,
+      "no sample, says pass": 0.6111
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6387,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4353
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6347,
+       "margin within gaps": 0.0415,
+       "auroc within gaps": 0.4836
+      },
+      "delta-rule readout": {
+       "pay": 0.648,
+       "margin within gaps": 0.0586,
+       "auroc within gaps": 0.5766
+      },
+      "perceptron": {
+       "pay": 0.6433,
+       "margin within gaps": 0.0564,
+       "auroc within gaps": 0.5505
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5731,
+       "never passing": 0.57,
+       "passing by the gap": 0.6225,
+       "oracle": 0.7125,
+       "gain": 0.0031,
+       "share of the oracle's gain": 0.0219,
+       "passed": 0.0817,
+       "margin within gaps": 0.0074,
+       "auroc": 0.7045,
+       "auroc within gaps": 0.6675,
+       "no sample, says pass": 0.1176
+      },
+      "return cut": {
+       "pay": 0.5938,
+       "never passing": 0.5725,
+       "passing by the gap": 0.625,
+       "oracle": 0.7131,
+       "gain": 0.0212,
+       "share of the oracle's gain": 0.1511,
+       "passed": 0.5894,
+       "margin within gaps": 0.1306,
+       "auroc": 0.6562,
+       "auroc within gaps": 0.6385,
+       "no sample, says pass": 0.8118
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 833.4,
+     "life": {
+      "pay": 0.54,
+      "never passing": 0.364,
+      "passing by the gap": 0.502,
+      "oracle": 0.5767,
+      "gain": 0.176,
+      "share of the oracle's gain": 0.8276,
+      "passed": 0.6962,
+      "margin within gaps": 0.5041,
+      "auroc": 0.877,
+      "auroc within gaps": 0.8092,
+      "no sample, says pass": 0.9306
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.502,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4728
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.502,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4897
+      },
+      "delta-rule readout": {
+       "pay": 0.498,
+       "margin within gaps": -0.3592,
+       "auroc within gaps": 0.5053
+      },
+      "perceptron": {
+       "pay": 0.494,
+       "margin within gaps": 0.0416,
+       "auroc within gaps": 0.5706
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.5393,
+      "never passing": 0.364,
+      "passing by the gap": 0.502,
+      "oracle": 0.5767,
+      "gain": 0.1753,
+      "share of the oracle's gain": 0.8245,
+      "passed": 0.7264,
+      "margin within gaps": 0.5645,
+      "auroc": 0.8806,
+      "auroc within gaps": 0.7924,
+      "no sample, says pass": 0.9306
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5556,
+       "never passing": 0.3837,
+       "passing by the gap": 0.5231,
+       "oracle": 0.5944,
+       "gain": 0.1719,
+       "share of the oracle's gain": 0.816,
+       "passed": 0.6863,
+       "margin within gaps": 0.5151,
+       "auroc": 0.8832,
+       "auroc within gaps": 0.7982,
+       "no sample, says pass": 0.9882
+      },
+      "read cut": {
+       "pay": 0.4738,
+       "never passing": 0.3762,
+       "passing by the gap": 0.5144,
+       "oracle": 0.5869,
+       "gain": 0.0975,
+       "share of the oracle's gain": 0.4629,
+       "passed": 0.9848,
+       "margin within gaps": 0.6423,
+       "auroc": 0.7962,
+       "auroc within gaps": 0.7287,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.445,
+       "never passing": 0.3837,
+       "passing by the gap": 0.5244,
+       "oracle": 0.5944,
+       "gain": 0.0613,
+       "share of the oracle's gain": 0.2908,
+       "passed": 0.6768,
+       "margin within gaps": -0.0153,
+       "auroc": 0.6621,
+       "auroc within gaps": 0.6315,
+       "no sample, says pass": 0.9882
+      },
+      "return cut": {
+       "pay": 0.4756,
+       "never passing": 0.3787,
+       "passing by the gap": 0.5181,
+       "oracle": 0.5894,
+       "gain": 0.0969,
+       "share of the oracle's gain": 0.4599,
+       "passed": 0.9829,
+       "margin within gaps": 0.5418,
+       "auroc": 0.7455,
+       "auroc within gaps": 0.6949,
+       "no sample, says pass": 1.0
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 243.7,
+     "life": {
+      "pay": 0.616,
+      "never passing": 0.616,
+      "passing by the gap": 0.676,
+      "oracle": 0.7493,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.4769,
+      "auroc within gaps": 0.4525,
+      "no sample, says pass": 0.4583
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6533,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4425
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6647,
+       "margin within gaps": -0.1182,
+       "auroc within gaps": 0.5183
+      },
+      "delta-rule readout": {
+       "pay": 0.6693,
+       "margin within gaps": 0.0798,
+       "auroc within gaps": 0.5748
+      },
+      "perceptron": {
+       "pay": 0.6627,
+       "margin within gaps": 0.0782,
+       "auroc within gaps": 0.5433
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 258.6,
+     "life": {
+      "pay": 0.3573,
+      "never passing": 0.3573,
+      "passing by the gap": 0.502,
+      "oracle": 0.5733,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.3407,
+      "auroc within gaps": 0.3822,
+      "no sample, says pass": 0.0694
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.502,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4538
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.502,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.5276
+      },
+      "delta-rule readout": {
+       "pay": 0.498,
+       "margin within gaps": -0.301,
+       "auroc within gaps": 0.5165
+      },
+      "perceptron": {
+       "pay": 0.4887,
+       "margin within gaps": 0.0843,
+       "auroc within gaps": 0.5083
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.5373,
+      "never passing": 0.3573,
+      "passing by the gap": 0.502,
+      "oracle": 0.5733,
+      "gain": 0.18,
+      "share of the oracle's gain": 0.8333,
+      "passed": 0.7364,
+      "margin within gaps": 0.5664,
+      "auroc": 0.8773,
+      "auroc within gaps": 0.7892,
+      "no sample, says pass": 0.0694
+     }
+    }
+   }
+  },
+  {
+   "founder": 107,
+   "holds": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 498.5,
+     "life": {
+      "pay": 0.624,
+      "never passing": 0.6227,
+      "passing by the gap": 0.644,
+      "oracle": 0.758,
+      "gain": 0.0013,
+      "share of the oracle's gain": 0.0099,
+      "passed": 0.0607,
+      "margin within gaps": 0.0063,
+      "auroc": 0.6628,
+      "auroc within gaps": 0.6271,
+      "no sample, says pass": 0.1061
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6387,
+       "margin within gaps": -0.09,
+       "auroc within gaps": 0.3909
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6433,
+       "margin within gaps": 0.0549,
+       "auroc within gaps": 0.476
+      },
+      "delta-rule readout": {
+       "pay": 0.6513,
+       "margin within gaps": 0.1011,
+       "auroc within gaps": 0.5439
+      },
+      "perceptron": {
+       "pay": 0.628,
+       "margin within gaps": -0.0196,
+       "auroc within gaps": 0.4998
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6431,
+       "never passing": 0.6388,
+       "passing by the gap": 0.6538,
+       "oracle": 0.7575,
+       "gain": 0.0044,
+       "share of the oracle's gain": 0.0368,
+       "passed": 0.1276,
+       "margin within gaps": 0.0214,
+       "auroc": 0.6866,
+       "auroc within gaps": 0.6579,
+       "no sample, says pass": 0.236
+      },
+      "read cut": {
+       "pay": 0.6375,
+       "never passing": 0.6375,
+       "passing by the gap": 0.6512,
+       "oracle": 0.7556,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 549.2,
+     "life": {
+      "pay": 0.564,
+      "never passing": 0.536,
+      "passing by the gap": 0.5607,
+      "oracle": 0.6947,
+      "gain": 0.028,
+      "share of the oracle's gain": 0.1765,
+      "passed": 0.611,
+      "margin within gaps": 0.1649,
+      "auroc": 0.6956,
+      "auroc within gaps": 0.706,
+      "no sample, says pass": 0.7576
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5607,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4328
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5547,
+       "margin within gaps": 0.0359,
+       "auroc within gaps": 0.4902
+      },
+      "delta-rule readout": {
+       "pay": 0.558,
+       "margin within gaps": 0.0121,
+       "auroc within gaps": 0.5084
+      },
+      "perceptron": {
+       "pay": 0.5293,
+       "margin within gaps": -0.0377,
+       "auroc within gaps": 0.4869
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6012,
+       "never passing": 0.5537,
+       "passing by the gap": 0.575,
+       "oracle": 0.7063,
+       "gain": 0.0475,
+       "share of the oracle's gain": 0.3115,
+       "passed": 0.6667,
+       "margin within gaps": 0.2691,
+       "auroc": 0.7629,
+       "auroc within gaps": 0.7568,
+       "no sample, says pass": 0.7528
+      },
+      "return cut": {
+       "pay": 0.5675,
+       "never passing": 0.5763,
+       "passing by the gap": 0.5962,
+       "oracle": 0.72,
+       "gain": -0.0088,
+       "share of the oracle's gain": -0.0609,
+       "passed": 0.8381,
+       "margin within gaps": 0.2281,
+       "auroc": 0.6965,
+       "auroc within gaps": 0.6925,
+       "no sample, says pass": 0.9101
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 837.4,
+     "life": {
+      "pay": 0.7573,
+      "never passing": 0.66,
+      "passing by the gap": 0.6733,
+      "oracle": 0.7773,
+      "gain": 0.0973,
+      "share of the oracle's gain": 0.8295,
+      "passed": 0.3567,
+      "margin within gaps": 0.2893,
+      "auroc": 0.9358,
+      "auroc within gaps": 0.8516,
+      "no sample, says pass": 0.9848
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.66,
+       "margin within gaps": -0.5941,
+       "auroc within gaps": 0.4029
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6647,
+       "margin within gaps": -0.0522,
+       "auroc within gaps": 0.4802
+      },
+      "delta-rule readout": {
+       "pay": 0.6627,
+       "margin within gaps": 0.002,
+       "auroc within gaps": 0.5119
+      },
+      "perceptron": {
+       "pay": 0.6633,
+       "margin within gaps": 0.0043,
+       "auroc within gaps": 0.5192
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7593,
+      "never passing": 0.66,
+      "passing by the gap": 0.6733,
+      "oracle": 0.7773,
+      "gain": 0.0993,
+      "share of the oracle's gain": 0.8466,
+      "passed": 0.3586,
+      "margin within gaps": 0.2976,
+      "auroc": 0.9481,
+      "auroc within gaps": 0.8751,
+      "no sample, says pass": 0.9848
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7694,
+       "never passing": 0.6863,
+       "passing by the gap": 0.6937,
+       "oracle": 0.7931,
+       "gain": 0.0831,
+       "share of the oracle's gain": 0.7778,
+       "passed": 0.3562,
+       "margin within gaps": 0.2899,
+       "auroc": 0.9397,
+       "auroc within gaps": 0.888,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.575,
+       "never passing": 0.6737,
+       "passing by the gap": 0.6825,
+       "oracle": 0.7869,
+       "gain": -0.0988,
+       "share of the oracle's gain": -0.8729,
+       "passed": 0.9905,
+       "margin within gaps": 0.3224,
+       "auroc": 0.6071,
+       "auroc within gaps": 0.5955,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.65,
+       "never passing": 0.6863,
+       "passing by the gap": 0.69,
+       "oracle": 0.7925,
+       "gain": -0.0363,
+       "share of the oracle's gain": -0.3412,
+       "passed": 0.3619,
+       "margin within gaps": 0.0059,
+       "auroc": 0.5804,
+       "auroc within gaps": 0.5647,
+       "no sample, says pass": 1.0
+      },
+      "return cut": {
+       "pay": 0.5706,
+       "never passing": 0.6787,
+       "passing by the gap": 0.6863,
+       "oracle": 0.7887,
+       "gain": -0.1081,
+       "share of the oracle's gain": -0.983,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5803,
+       "auroc within gaps": 0.5483,
+       "no sample, says pass": 1.0
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 250.1,
+     "life": {
+      "pay": 0.664,
+      "never passing": 0.664,
+      "passing by the gap": 0.6733,
+      "oracle": 0.7827,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.4757,
+      "auroc within gaps": 0.4617,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6733,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4207
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.676,
+       "margin within gaps": 0.0471,
+       "auroc within gaps": 0.4727
+      },
+      "delta-rule readout": {
+       "pay": 0.678,
+       "margin within gaps": 0.0556,
+       "auroc within gaps": 0.5057
+      },
+      "perceptron": {
+       "pay": 0.672,
+       "margin within gaps": 0.0254,
+       "auroc within gaps": 0.4833
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 257.6,
+     "life": {
+      "pay": 0.648,
+      "never passing": 0.648,
+      "passing by the gap": 0.6667,
+      "oracle": 0.7747,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6038,
+      "auroc within gaps": 0.5838,
+      "no sample, says pass": 0.0152
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6593,
+       "margin within gaps": -0.0902,
+       "auroc within gaps": 0.3623
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6587,
+       "margin within gaps": -0.0704,
+       "auroc within gaps": 0.4909
+      },
+      "delta-rule readout": {
+       "pay": 0.664,
+       "margin within gaps": 0.0476,
+       "auroc within gaps": 0.4977
+      },
+      "perceptron": {
+       "pay": 0.6573,
+       "margin within gaps": 0.0107,
+       "auroc within gaps": 0.4611
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7567,
+      "never passing": 0.648,
+      "passing by the gap": 0.6667,
+      "oracle": 0.7747,
+      "gain": 0.1087,
+      "share of the oracle's gain": 0.8579,
+      "passed": 0.3738,
+      "margin within gaps": 0.3135,
+      "auroc": 0.9469,
+      "auroc within gaps": 0.8838,
+      "no sample, says pass": 0.0152
+     }
+    }
+   }
+  },
+  {
+   "founder": 108,
+   "holds": [
+    "S1",
+    "S1, System 1 alone",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 488.2,
+     "life": {
+      "pay": 0.608,
+      "never passing": 0.5173,
+      "passing by the gap": 0.5947,
+      "oracle": 0.6847,
+      "gain": 0.0907,
+      "share of the oracle's gain": 0.5418,
+      "passed": 0.517,
+      "margin within gaps": 0.2175,
+      "auroc": 0.8173,
+      "auroc within gaps": 0.7015,
+      "no sample, says pass": 0.8806
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5947,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4203
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.594,
+       "margin within gaps": 0.1068,
+       "auroc within gaps": 0.4532
+      },
+      "delta-rule readout": {
+       "pay": 0.5933,
+       "margin within gaps": 0.1377,
+       "auroc within gaps": 0.4877
+      },
+      "perceptron": {
+       "pay": 0.5867,
+       "margin within gaps": 0.0371,
+       "auroc within gaps": 0.5066
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6006,
+       "never passing": 0.5425,
+       "passing by the gap": 0.615,
+       "oracle": 0.6931,
+       "gain": 0.0581,
+       "share of the oracle's gain": 0.3859,
+       "passed": 0.3809,
+       "margin within gaps": 0.0826,
+       "auroc": 0.818,
+       "auroc within gaps": 0.6957,
+       "no sample, says pass": 0.7701
+      },
+      "read cut": {
+       "pay": 0.5019,
+       "never passing": 0.5337,
+       "passing by the gap": 0.6062,
+       "oracle": 0.6844,
+       "gain": -0.0319,
+       "share of the oracle's gain": -0.2116,
+       "passed": 1.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 1.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 526.3,
+     "life": {
+      "pay": 0.7273,
+      "never passing": 0.6813,
+      "passing by the gap": 0.71,
+      "oracle": 0.7893,
+      "gain": 0.046,
+      "share of the oracle's gain": 0.4259,
+      "passed": 0.2866,
+      "margin within gaps": 0.1303,
+      "auroc": 0.8199,
+      "auroc within gaps": 0.6897,
+      "no sample, says pass": 0.8806
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.708,
+       "margin within gaps": -0.0563,
+       "auroc within gaps": 0.3992
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.7053,
+       "margin within gaps": -0.1761,
+       "auroc within gaps": 0.4339
+      },
+      "delta-rule readout": {
+       "pay": 0.7073,
+       "margin within gaps": 0.0212,
+       "auroc within gaps": 0.5005
+      },
+      "perceptron": {
+       "pay": 0.7033,
+       "margin within gaps": -0.0022,
+       "auroc within gaps": 0.4801
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7494,
+       "never passing": 0.6875,
+       "passing by the gap": 0.7225,
+       "oracle": 0.7931,
+       "gain": 0.0619,
+       "share of the oracle's gain": 0.5858,
+       "passed": 0.2645,
+       "margin within gaps": 0.1445,
+       "auroc": 0.8799,
+       "auroc within gaps": 0.7489,
+       "no sample, says pass": 0.7931
+      },
+      "return cut": {
+       "pay": 0.6987,
+       "never passing": 0.6987,
+       "passing by the gap": 0.7338,
+       "oracle": 0.8006,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.8537,
+       "auroc within gaps": 0.7051,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 837.6,
+     "life": {
+      "pay": 0.7287,
+      "never passing": 0.6293,
+      "passing by the gap": 0.642,
+      "oracle": 0.758,
+      "gain": 0.0993,
+      "share of the oracle's gain": 0.772,
+      "passed": 0.4228,
+      "margin within gaps": 0.3424,
+      "auroc": 0.9312,
+      "auroc within gaps": 0.8355,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.644,
+       "margin within gaps": 0.0322,
+       "auroc within gaps": 0.4388
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.65,
+       "margin within gaps": 0.037,
+       "auroc within gaps": 0.4809
+      },
+      "delta-rule readout": {
+       "pay": 0.652,
+       "margin within gaps": 0.0551,
+       "auroc within gaps": 0.5809
+      },
+      "perceptron": {
+       "pay": 0.65,
+       "margin within gaps": 0.0524,
+       "auroc within gaps": 0.5728
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.73,
+      "never passing": 0.6293,
+      "passing by the gap": 0.642,
+      "oracle": 0.758,
+      "gain": 0.1007,
+      "share of the oracle's gain": 0.7824,
+      "passed": 0.4269,
+      "margin within gaps": 0.3513,
+      "auroc": 0.9408,
+      "auroc within gaps": 0.8801,
+      "no sample, says pass": 1.0
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7044,
+       "never passing": 0.61,
+       "passing by the gap": 0.6362,
+       "oracle": 0.7312,
+       "gain": 0.0944,
+       "share of the oracle's gain": 0.7784,
+       "passed": 0.4146,
+       "margin within gaps": 0.3319,
+       "auroc": 0.9277,
+       "auroc within gaps": 0.8289,
+       "no sample, says pass": 1.0
+      },
+      "read cut": {
+       "pay": 0.5244,
+       "never passing": 0.61,
+       "passing by the gap": 0.6362,
+       "oracle": 0.7331,
+       "gain": -0.0856,
+       "share of the oracle's gain": -0.6954,
+       "passed": 0.9925,
+       "margin within gaps": 0.0414,
+       "auroc": 0.5399,
+       "auroc within gaps": 0.4957,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.5775,
+       "never passing": 0.6138,
+       "passing by the gap": 0.6375,
+       "oracle": 0.7331,
+       "gain": -0.0363,
+       "share of the oracle's gain": -0.3037,
+       "passed": 0.4165,
+       "margin within gaps": 0.0014,
+       "auroc": 0.5364,
+       "auroc within gaps": 0.4976,
+       "no sample, says pass": 1.0
+      },
+      "return cut": {
+       "pay": 0.5694,
+       "never passing": 0.6075,
+       "passing by the gap": 0.63,
+       "oracle": 0.7294,
+       "gain": -0.0381,
+       "share of the oracle's gain": -0.3128,
+       "passed": 0.5272,
+       "margin within gaps": -0.0006,
+       "auroc": 0.555,
+       "auroc within gaps": 0.5285,
+       "no sample, says pass": 0.5402
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 239.9,
+     "life": {
+      "pay": 0.7133,
+      "never passing": 0.7133,
+      "passing by the gap": 0.74,
+      "oracle": 0.812,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5589,
+      "auroc within gaps": 0.5322,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.7373,
+       "margin within gaps": -0.5152,
+       "auroc within gaps": 0.3958
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.7327,
+       "margin within gaps": -0.2255,
+       "auroc within gaps": 0.3661
+      },
+      "delta-rule readout": {
+       "pay": 0.7353,
+       "margin within gaps": -0.0783,
+       "auroc within gaps": 0.5174
+      },
+      "perceptron": {
+       "pay": 0.7347,
+       "margin within gaps": -0.0251,
+       "auroc within gaps": 0.5095
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 256.1,
+     "life": {
+      "pay": 0.632,
+      "never passing": 0.632,
+      "passing by the gap": 0.646,
+      "oracle": 0.7607,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5215,
+      "auroc within gaps": 0.5024,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.646,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4599
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6493,
+       "margin within gaps": 0.0134,
+       "auroc within gaps": 0.4564
+      },
+      "delta-rule readout": {
+       "pay": 0.6587,
+       "margin within gaps": 0.0913,
+       "auroc within gaps": 0.6004
+      },
+      "perceptron": {
+       "pay": 0.6493,
+       "margin within gaps": 0.0345,
+       "auroc within gaps": 0.5805
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7353,
+      "never passing": 0.632,
+      "passing by the gap": 0.646,
+      "oracle": 0.7607,
+      "gain": 0.1033,
+      "share of the oracle's gain": 0.8031,
+      "passed": 0.4309,
+      "margin within gaps": 0.361,
+      "auroc": 0.941,
+      "auroc within gaps": 0.8737,
+      "no sample, says pass": 1.0
+     }
+    }
+   }
+  },
+  {
+   "founder": 109,
+   "holds": [
+    "S1",
+    "S1, System 1 alone",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 431.5,
+     "life": {
+      "pay": 0.5293,
+      "never passing": 0.4013,
+      "passing by the gap": 0.5013,
+      "oracle": 0.59,
+      "gain": 0.128,
+      "share of the oracle's gain": 0.6784,
+      "passed": 0.6723,
+      "margin within gaps": 0.3649,
+      "auroc": 0.8286,
+      "auroc within gaps": 0.7605,
+      "no sample, says pass": 0.9014
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5013,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4348
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5013,
+       "margin within gaps": 0.2394,
+       "auroc within gaps": 0.4718
+      },
+      "delta-rule readout": {
+       "pay": 0.5007,
+       "margin within gaps": 0.0043,
+       "auroc within gaps": 0.5314
+      },
+      "perceptron": {
+       "pay": 0.4973,
+       "margin within gaps": -0.1085,
+       "auroc within gaps": 0.5081
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.5312,
+       "never passing": 0.3987,
+       "passing by the gap": 0.5094,
+       "oracle": 0.5919,
+       "gain": 0.1325,
+       "share of the oracle's gain": 0.6861,
+       "passed": 0.6376,
+       "margin within gaps": 0.3296,
+       "auroc": 0.8647,
+       "auroc within gaps": 0.7928,
+       "no sample, says pass": 0.8795
+      },
+      "read cut": {
+       "pay": 0.3925,
+       "never passing": 0.3925,
+       "passing by the gap": 0.5056,
+       "oracle": 0.5881,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 531.6,
+     "life": {
+      "pay": 0.5967,
+      "never passing": 0.568,
+      "passing by the gap": 0.602,
+      "oracle": 0.7107,
+      "gain": 0.0287,
+      "share of the oracle's gain": 0.2009,
+      "passed": 0.3929,
+      "margin within gaps": 0.0848,
+      "auroc": 0.7155,
+      "auroc within gaps": 0.6826,
+      "no sample, says pass": 0.5915
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5907,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4529
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5867,
+       "margin within gaps": -0.1513,
+       "auroc within gaps": 0.4853
+      },
+      "delta-rule readout": {
+       "pay": 0.604,
+       "margin within gaps": 0.094,
+       "auroc within gaps": 0.5234
+      },
+      "perceptron": {
+       "pay": 0.5913,
+       "margin within gaps": 0.0208,
+       "auroc within gaps": 0.5213
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6231,
+       "never passing": 0.5988,
+       "passing by the gap": 0.6162,
+       "oracle": 0.7312,
+       "gain": 0.0244,
+       "share of the oracle's gain": 0.184,
+       "passed": 0.3055,
+       "margin within gaps": 0.0829,
+       "auroc": 0.7196,
+       "auroc within gaps": 0.6788,
+       "no sample, says pass": 0.6024
+      },
+      "return cut": {
+       "pay": 0.6181,
+       "never passing": 0.5988,
+       "passing by the gap": 0.6188,
+       "oracle": 0.7319,
+       "gain": 0.0194,
+       "share of the oracle's gain": 0.1455,
+       "passed": 0.4535,
+       "margin within gaps": 0.1136,
+       "auroc": 0.6821,
+       "auroc within gaps": 0.6523,
+       "no sample, says pass": 0.6747
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 856.1,
+     "life": {
+      "pay": 0.7213,
+      "never passing": 0.6293,
+      "passing by the gap": 0.6493,
+      "oracle": 0.7513,
+      "gain": 0.092,
+      "share of the oracle's gain": 0.7541,
+      "passed": 0.3739,
+      "margin within gaps": 0.2916,
+      "auroc": 0.9211,
+      "auroc within gaps": 0.8639,
+      "no sample, says pass": 0.9718
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6493,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4147
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6433,
+       "margin within gaps": -0.1177,
+       "auroc within gaps": 0.4832
+      },
+      "delta-rule readout": {
+       "pay": 0.6513,
+       "margin within gaps": -0.0015,
+       "auroc within gaps": 0.5471
+      },
+      "perceptron": {
+       "pay": 0.6473,
+       "margin within gaps": 0.0205,
+       "auroc within gaps": 0.5404
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7227,
+      "never passing": 0.6293,
+      "passing by the gap": 0.6493,
+      "oracle": 0.7513,
+      "gain": 0.0933,
+      "share of the oracle's gain": 0.765,
+      "passed": 0.3782,
+      "margin within gaps": 0.2993,
+      "auroc": 0.9401,
+      "auroc within gaps": 0.8953,
+      "no sample, says pass": 0.9718
+     },
+     "ends": {
+      "end": {
+       "pay": 0.7475,
+       "never passing": 0.6637,
+       "passing by the gap": 0.6737,
+       "oracle": 0.775,
+       "gain": 0.0838,
+       "share of the oracle's gain": 0.7528,
+       "passed": 0.3302,
+       "margin within gaps": 0.2749,
+       "auroc": 0.9391,
+       "auroc within gaps": 0.885,
+       "no sample, says pass": 0.9639
+      },
+      "read cut": {
+       "pay": 0.5806,
+       "never passing": 0.655,
+       "passing by the gap": 0.665,
+       "oracle": 0.7675,
+       "gain": -0.0744,
+       "share of the oracle's gain": -0.6611,
+       "passed": 0.9013,
+       "margin within gaps": 0.2898,
+       "auroc": 0.6513,
+       "auroc within gaps": 0.6042,
+       "no sample, says pass": 0.9639
+      },
+      "sense shuffled": {
+       "pay": 0.6331,
+       "never passing": 0.6637,
+       "passing by the gap": 0.6725,
+       "oracle": 0.7744,
+       "gain": -0.0306,
+       "share of the oracle's gain": -0.2768,
+       "passed": 0.3624,
+       "margin within gaps": 0.0185,
+       "auroc": 0.517,
+       "auroc within gaps": 0.52,
+       "no sample, says pass": 0.9639
+      },
+      "return cut": {
+       "pay": 0.6325,
+       "never passing": 0.66,
+       "passing by the gap": 0.6725,
+       "oracle": 0.7738,
+       "gain": -0.0275,
+       "share of the oracle's gain": -0.2418,
+       "passed": 0.2087,
+       "margin within gaps": -0.0059,
+       "auroc": 0.446,
+       "auroc within gaps": 0.4757,
+       "no sample, says pass": 0.2289
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 264.3,
+     "life": {
+      "pay": 0.6093,
+      "never passing": 0.6093,
+      "passing by the gap": 0.6307,
+      "oracle": 0.7307,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.3596,
+      "auroc within gaps": 0.3651,
+      "no sample, says pass": 0.4366
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6267,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.3963
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6213,
+       "margin within gaps": 0.0435,
+       "auroc within gaps": 0.4713
+      },
+      "delta-rule readout": {
+       "pay": 0.638,
+       "margin within gaps": 0.0783,
+       "auroc within gaps": 0.5253
+      },
+      "perceptron": {
+       "pay": 0.6353,
+       "margin within gaps": 0.0735,
+       "auroc within gaps": 0.5351
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 332.1,
+     "life": {
+      "pay": 0.624,
+      "never passing": 0.624,
+      "passing by the gap": 0.6427,
+      "oracle": 0.75,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.3562,
+      "auroc within gaps": 0.4162,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6427,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4208
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6353,
+       "margin within gaps": 0.0085,
+       "auroc within gaps": 0.4727
+      },
+      "delta-rule readout": {
+       "pay": 0.6427,
+       "margin within gaps": -0.1017,
+       "auroc within gaps": 0.5311
+      },
+      "perceptron": {
+       "pay": 0.638,
+       "margin within gaps": -0.0146,
+       "auroc within gaps": 0.522
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.7233,
+      "never passing": 0.624,
+      "passing by the gap": 0.6427,
+      "oracle": 0.75,
+      "gain": 0.0993,
+      "share of the oracle's gain": 0.7884,
+      "passed": 0.3803,
+      "margin within gaps": 0.3114,
+      "auroc": 0.935,
+      "auroc within gaps": 0.8791,
+      "no sample, says pass": 0.0
+     }
+    }
+   }
+  },
+  {
+   "founder": 110,
+   "holds": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3, read cut",
+    "S3, return cut",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 436.9,
+     "life": {
+      "pay": 0.6107,
+      "never passing": 0.592,
+      "passing by the gap": 0.6327,
+      "oracle": 0.736,
+      "gain": 0.0187,
+      "share of the oracle's gain": 0.1296,
+      "passed": 0.1142,
+      "margin within gaps": 0.0286,
+      "auroc": 0.6695,
+      "auroc within gaps": 0.6,
+      "no sample, says pass": 0.1622
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6327,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.3779
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6293,
+       "margin within gaps": -0.0139,
+       "auroc within gaps": 0.4377
+      },
+      "delta-rule readout": {
+       "pay": 0.6393,
+       "margin within gaps": 0.1012,
+       "auroc within gaps": 0.5632
+      },
+      "perceptron": {
+       "pay": 0.6313,
+       "margin within gaps": 0.0346,
+       "auroc within gaps": 0.5338
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6025,
+       "never passing": 0.5787,
+       "passing by the gap": 0.6075,
+       "oracle": 0.7181,
+       "gain": 0.0238,
+       "share of the oracle's gain": 0.1704,
+       "passed": 0.2424,
+       "margin within gaps": 0.0613,
+       "auroc": 0.6836,
+       "auroc within gaps": 0.6856,
+       "no sample, says pass": 0.3919
+      },
+      "read cut": {
+       "pay": 0.5837,
+       "never passing": 0.5837,
+       "passing by the gap": 0.61,
+       "oracle": 0.7206,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 520.8,
+     "life": {
+      "pay": 0.608,
+      "never passing": 0.5267,
+      "passing by the gap": 0.59,
+      "oracle": 0.688,
+      "gain": 0.0813,
+      "share of the oracle's gain": 0.5041,
+      "passed": 0.5039,
+      "margin within gaps": 0.2128,
+      "auroc": 0.8135,
+      "auroc within gaps": 0.7111,
+      "no sample, says pass": 0.9054
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5893,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4597
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5873,
+       "margin within gaps": -0.1689,
+       "auroc within gaps": 0.4599
+      },
+      "delta-rule readout": {
+       "pay": 0.596,
+       "margin within gaps": 0.1902,
+       "auroc within gaps": 0.5574
+      },
+      "perceptron": {
+       "pay": 0.5807,
+       "margin within gaps": -0.0132,
+       "auroc within gaps": 0.5191
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.645,
+       "never passing": 0.56,
+       "passing by the gap": 0.6344,
+       "oracle": 0.7087,
+       "gain": 0.085,
+       "share of the oracle's gain": 0.5714,
+       "passed": 0.4924,
+       "margin within gaps": 0.2076,
+       "auroc": 0.841,
+       "auroc within gaps": 0.7252,
+       "no sample, says pass": 0.9595
+      },
+      "return cut": {
+       "pay": 0.6362,
+       "never passing": 0.5513,
+       "passing by the gap": 0.6256,
+       "oracle": 0.7013,
+       "gain": 0.085,
+       "share of the oracle's gain": 0.5667,
+       "passed": 0.4697,
+       "margin within gaps": 0.181,
+       "auroc": 0.8218,
+       "auroc within gaps": 0.6946,
+       "no sample, says pass": 0.8919
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 854.3,
+     "life": {
+      "pay": 0.6333,
+      "never passing": 0.492,
+      "passing by the gap": 0.568,
+      "oracle": 0.668,
+      "gain": 0.1413,
+      "share of the oracle's gain": 0.803,
+      "passed": 0.5591,
+      "margin within gaps": 0.4498,
+      "auroc": 0.9069,
+      "auroc within gaps": 0.8049,
+      "no sample, says pass": 0.973
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.568,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4417
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.564,
+       "margin within gaps": -0.1426,
+       "auroc within gaps": 0.4683
+      },
+      "delta-rule readout": {
+       "pay": 0.568,
+       "margin within gaps": -0.0008,
+       "auroc within gaps": 0.5495
+      },
+      "perceptron": {
+       "pay": 0.5587,
+       "margin within gaps": 0.0102,
+       "auroc within gaps": 0.525
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.6333,
+      "never passing": 0.492,
+      "passing by the gap": 0.568,
+      "oracle": 0.668,
+      "gain": 0.1413,
+      "share of the oracle's gain": 0.803,
+      "passed": 0.5669,
+      "margin within gaps": 0.466,
+      "auroc": 0.9061,
+      "auroc within gaps": 0.8242,
+      "no sample, says pass": 0.973
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6119,
+       "never passing": 0.4725,
+       "passing by the gap": 0.5363,
+       "oracle": 0.6431,
+       "gain": 0.1394,
+       "share of the oracle's gain": 0.8168,
+       "passed": 0.5473,
+       "margin within gaps": 0.4378,
+       "auroc": 0.9131,
+       "auroc within gaps": 0.863,
+       "no sample, says pass": 0.9595
+      },
+      "read cut": {
+       "pay": 0.4988,
+       "never passing": 0.4537,
+       "passing by the gap": 0.5312,
+       "oracle": 0.6319,
+       "gain": 0.045,
+       "share of the oracle's gain": 0.2526,
+       "passed": 0.9394,
+       "margin within gaps": 0.5159,
+       "auroc": 0.7822,
+       "auroc within gaps": 0.7288,
+       "no sample, says pass": 1.0
+      },
+      "sense shuffled": {
+       "pay": 0.4988,
+       "never passing": 0.4725,
+       "passing by the gap": 0.5387,
+       "oracle": 0.6444,
+       "gain": 0.0263,
+       "share of the oracle's gain": 0.1527,
+       "passed": 0.4924,
+       "margin within gaps": 0.0392,
+       "auroc": 0.652,
+       "auroc within gaps": 0.6199,
+       "no sample, says pass": 0.9595
+      },
+      "return cut": {
+       "pay": 0.5269,
+       "never passing": 0.46,
+       "passing by the gap": 0.5275,
+       "oracle": 0.6344,
+       "gain": 0.0669,
+       "share of the oracle's gain": 0.3835,
+       "passed": 0.7822,
+       "margin within gaps": 0.3202,
+       "auroc": 0.7393,
+       "auroc within gaps": 0.7028,
+       "no sample, says pass": 0.9595
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 260.6,
+     "life": {
+      "pay": 0.5507,
+      "never passing": 0.5507,
+      "passing by the gap": 0.6207,
+      "oracle": 0.7087,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6066,
+      "auroc within gaps": 0.5525,
+      "no sample, says pass": 1.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.616,
+       "margin within gaps": -0.0237,
+       "auroc within gaps": 0.4404
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.618,
+       "margin within gaps": -0.1085,
+       "auroc within gaps": 0.4534
+      },
+      "delta-rule readout": {
+       "pay": 0.616,
+       "margin within gaps": -0.1646,
+       "auroc within gaps": 0.4786
+      },
+      "perceptron": {
+       "pay": 0.6167,
+       "margin within gaps": 0.1153,
+       "auroc within gaps": 0.4875
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 326.6,
+     "life": {
+      "pay": 0.484,
+      "never passing": 0.484,
+      "passing by the gap": 0.564,
+      "oracle": 0.6613,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.2821,
+      "auroc within gaps": 0.3292,
+      "no sample, says pass": 0.4595
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5513,
+       "margin within gaps": -0.3371,
+       "auroc within gaps": 0.4254
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5547,
+       "margin within gaps": -0.1591,
+       "auroc within gaps": 0.4287
+      },
+      "delta-rule readout": {
+       "pay": 0.562,
+       "margin within gaps": -0.0995,
+       "auroc within gaps": 0.5155
+      },
+      "perceptron": {
+       "pay": 0.5567,
+       "margin within gaps": -0.1848,
+       "auroc within gaps": 0.4605
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.6253,
+      "never passing": 0.484,
+      "passing by the gap": 0.564,
+      "oracle": 0.6613,
+      "gain": 0.1413,
+      "share of the oracle's gain": 0.797,
+      "passed": 0.5748,
+      "margin within gaps": 0.4651,
+      "auroc": 0.9046,
+      "auroc within gaps": 0.803,
+      "no sample, says pass": 0.4595
+     }
+    }
+   }
+  },
+  {
+   "founder": 111,
+   "holds": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3, sense shuffled"
+   ],
+   "arms": {
+    "the slot learns": {
+     "parameters": 130,
+     "held moved": 0.0,
+     "seconds": 582.0,
+     "life": {
+      "pay": 0.6053,
+      "never passing": 0.5707,
+      "passing by the gap": 0.6327,
+      "oracle": 0.71,
+      "gain": 0.0347,
+      "share of the oracle's gain": 0.2488,
+      "passed": 0.2537,
+      "margin within gaps": 0.0505,
+      "auroc": 0.7557,
+      "auroc within gaps": 0.6529,
+      "no sample, says pass": 0.3478
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6327,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4208
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.634,
+       "margin within gaps": 0.3643,
+       "auroc within gaps": 0.4773
+      },
+      "delta-rule readout": {
+       "pay": 0.6333,
+       "margin within gaps": 0.1496,
+       "auroc within gaps": 0.549
+      },
+      "perceptron": {
+       "pay": 0.6347,
+       "margin within gaps": 0.1153,
+       "auroc within gaps": 0.533
+      }
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6062,
+       "never passing": 0.5375,
+       "passing by the gap": 0.5844,
+       "oracle": 0.6831,
+       "gain": 0.0687,
+       "share of the oracle's gain": 0.4721,
+       "passed": 0.435,
+       "margin within gaps": 0.1796,
+       "auroc": 0.8125,
+       "auroc within gaps": 0.7259,
+       "no sample, says pass": 0.8
+      },
+      "read cut": {
+       "pay": 0.525,
+       "never passing": 0.525,
+       "passing by the gap": 0.5819,
+       "oracle": 0.6769,
+       "gain": 0.0,
+       "share of the oracle's gain": 0.0,
+       "passed": 0.0,
+       "margin within gaps": 0.0,
+       "auroc": 0.5,
+       "auroc within gaps": 0.5,
+       "no sample, says pass": 0.0
+      }
+     }
+    },
+    "the area, one way": {
+     "parameters": 978,
+     "held moved": 0.0,
+     "seconds": 1020.0,
+     "life": {
+      "pay": 0.6507,
+      "never passing": 0.5333,
+      "passing by the gap": 0.6127,
+      "oracle": 0.6813,
+      "gain": 0.1173,
+      "share of the oracle's gain": 0.7928,
+      "passed": 0.4989,
+      "margin within gaps": 0.4277,
+      "auroc": 0.92,
+      "auroc within gaps": 0.7735,
+      "no sample, says pass": 0.9855
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.6007,
+       "margin within gaps": -0.0142,
+       "auroc within gaps": 0.4164
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.6027,
+       "margin within gaps": 0.2747,
+       "auroc within gaps": 0.4443
+      },
+      "delta-rule readout": {
+       "pay": 0.6073,
+       "margin within gaps": 0.1306,
+       "auroc within gaps": 0.5375
+      },
+      "perceptron": {
+       "pay": 0.606,
+       "margin within gaps": 0.0127,
+       "auroc within gaps": 0.5447
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.6413,
+      "never passing": 0.5333,
+      "passing by the gap": 0.6127,
+      "oracle": 0.6813,
+      "gain": 0.108,
+      "share of the oracle's gain": 0.7297,
+      "passed": 0.5497,
+      "margin within gaps": 0.4595,
+      "auroc": 0.9282,
+      "auroc within gaps": 0.7939,
+      "no sample, says pass": 0.9855
+     },
+     "ends": {
+      "end": {
+       "pay": 0.6262,
+       "never passing": 0.5038,
+       "passing by the gap": 0.5944,
+       "oracle": 0.6669,
+       "gain": 0.1225,
+       "share of the oracle's gain": 0.751,
+       "passed": 0.5592,
+       "margin within gaps": 0.3656,
+       "auroc": 0.8971,
+       "auroc within gaps": 0.766,
+       "no sample, says pass": 0.9889
+      },
+      "read cut": {
+       "pay": 0.5919,
+       "never passing": 0.505,
+       "passing by the gap": 0.5994,
+       "oracle": 0.6644,
+       "gain": 0.0869,
+       "share of the oracle's gain": 0.5451,
+       "passed": 0.6738,
+       "margin within gaps": 0.3155,
+       "auroc": 0.8745,
+       "auroc within gaps": 0.7484,
+       "no sample, says pass": 0.9889
+      },
+      "sense shuffled": {
+       "pay": 0.5506,
+       "never passing": 0.5025,
+       "passing by the gap": 0.5956,
+       "oracle": 0.6669,
+       "gain": 0.0481,
+       "share of the oracle's gain": 0.2928,
+       "passed": 0.3592,
+       "margin within gaps": 0.048,
+       "auroc": 0.7547,
+       "auroc within gaps": 0.6589,
+       "no sample, says pass": 0.9889
+      },
+      "return cut": {
+       "pay": 0.605,
+       "never passing": 0.505,
+       "passing by the gap": 0.5994,
+       "oracle": 0.6644,
+       "gain": 0.1,
+       "share of the oracle's gain": 0.6275,
+       "passed": 0.6019,
+       "margin within gaps": 0.3223,
+       "auroc": 0.8518,
+       "auroc within gaps": 0.7238,
+       "no sample, says pass": 0.9667
+      }
+     }
+    },
+    "frozen, one way": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 309.7,
+     "life": {
+      "pay": 0.5187,
+      "never passing": 0.5187,
+      "passing by the gap": 0.6047,
+      "oracle": 0.6707,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.6687,
+      "auroc within gaps": 0.6272,
+      "no sample, says pass": 0.2899
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.5907,
+       "margin within gaps": -0.0275,
+       "auroc within gaps": 0.4048
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.5813,
+       "margin within gaps": -0.0778,
+       "auroc within gaps": 0.4949
+      },
+      "delta-rule readout": {
+       "pay": 0.5947,
+       "margin within gaps": -0.0566,
+       "auroc within gaps": 0.4798
+      },
+      "perceptron": {
+       "pay": 0.5953,
+       "margin within gaps": -0.0859,
+       "auroc within gaps": 0.4827
+      }
+     },
+     "match below 0.8": {
+      "pay": 0.6307,
+      "never passing": 0.5187,
+      "passing by the gap": 0.6047,
+      "oracle": 0.6707,
+      "gain": 0.112,
+      "share of the oracle's gain": 0.7368,
+      "passed": 0.5539,
+      "margin within gaps": 0.4668,
+      "auroc": 0.9196,
+      "auroc within gaps": 0.7789,
+      "no sample, says pass": 0.2899
+     }
+    },
+    "the observer learns": {
+     "parameters": 850,
+     "held moved": 0.0,
+     "seconds": 352.2,
+     "life": {
+      "pay": 0.778,
+      "never passing": 0.7587,
+      "passing by the gap": 0.7653,
+      "oracle": 0.8327,
+      "gain": 0.0193,
+      "share of the oracle's gain": 0.2613,
+      "passed": 0.1332,
+      "margin within gaps": 0.0659,
+      "auroc": 0.7915,
+      "auroc within gaps": 0.7116,
+      "no sample, says pass": 0.6957
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.7653,
+       "margin within gaps": 0.0,
+       "auroc within gaps": 0.4097
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.7693,
+       "margin within gaps": 0.1293,
+       "auroc within gaps": 0.47
+      },
+      "delta-rule readout": {
+       "pay": 0.7613,
+       "margin within gaps": 0.0203,
+       "auroc within gaps": 0.4712
+      },
+      "perceptron": {
+       "pay": 0.762,
+       "margin within gaps": 0.0105,
+       "auroc within gaps": 0.4799
+      }
+     }
+    },
+    "frozen, observer": {
+     "parameters": 194,
+     "held moved": null,
+     "seconds": 335.5,
+     "life": {
+      "pay": 0.812,
+      "never passing": 0.812,
+      "passing by the gap": 0.812,
+      "oracle": 0.868,
+      "gain": 0.0,
+      "share of the oracle's gain": 0.0,
+      "passed": 0.0,
+      "margin within gaps": 0.0,
+      "auroc": 0.5618,
+      "auroc within gaps": 0.5447,
+      "no sample, says pass": 0.0
+     },
+     "readers": {
+      "table by the gap": {
+       "pay": 0.802,
+       "margin within gaps": -0.0998,
+       "auroc within gaps": 0.3517
+      },
+      "table by the gap and the known facts told": {
+       "pay": 0.812,
+       "margin within gaps": 0.0543,
+       "auroc within gaps": 0.5142
+      },
+      "delta-rule readout": {
+       "pay": 0.8147,
+       "margin within gaps": 0.0623,
+       "auroc within gaps": 0.5054
+      },
+      "perceptron": {
+       "pay": 0.814,
+       "margin within gaps": 0.0372,
+       "auroc within gaps": 0.5013
+      }
+     }
+    }
+   }
+  }
+ ]
+}

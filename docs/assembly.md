@@ -32,6 +32,8 @@ every part below is added to it.
 | Recent moments, back by their content | [the recall memory](#memory) | in every new brain |
 | What paid in a situation | the associative store | in every new brain |
 | A memory kept when it comes again or comes with a surprise | a memory's strength | `recall_strength=True` |
+| A memory kept because memories like it paid or hurt | a memory's importance | `recall_strength=True, recall_importance=True` |
+| What the memory is used for often, held by the cortex itself | consolidation | `recall_consolidation=2.0, recall_match=0.75` beside the two above |
 | A signal for what a moment brought that the brain did not hold | [surprise](#attention) | `surprise=True`, `brain.surprise` |
 | One place attended, drawn by surprise | the focus | `brain.focus` |
 | A sound heard alone that brings its thing back | [records of bound moments](#symbols) | `bound=4096` with `senses=` and `code=` |
@@ -163,8 +165,13 @@ A new brain holds four memories without being asked. Two more are opt-in.
 A memory's strength follows one law wherever it is set: a record told again or written at a
 moment of surprise grows deep, one deep enough is kept for good, and one never used fades
 ([a record's strength](memory.md#a-records-strength-opt-in)). It is on for the records of bound
-moments and opt-in for the others (`recall_strength=True`, `longterm_strength=True`). The
-[memory guide](memory.md#which-memory-should-i-use) says which memory serves which task.
+moments and opt-in for the others (`recall_strength=True`, `longterm_strength=True`). On the
+recall memory a moment is also written deeper by what the brain learned matters, from what its
+reads were paid (`recall_importance=True`, [a slot's importance](memory.md#a-slots-importance-opt-in)).
+What the memory is used for again and again moves into the cortex's synapses, at the moment of
+use and at rest (`recall_consolidation`,
+[consolidation](memory.md#consolidation-what-the-memory-is-used-for-often-opt-in)).
+The [memory guide](memory.md#which-memory-should-i-use) says which memory serves which task.
 
 ### Attention
 
