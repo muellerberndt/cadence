@@ -496,3 +496,66 @@ def test_saved_paid_acts_are_checked(tmp_path):
              **{name: arrays[name] for name in arrays if name.startswith("rest/")})
     with pytest.raises(ValueError, match="paid acts"):
         cd.Brain.load(tmp_path / "unnamed.npz")
+
+
+def _share_over_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarray) -> float:
+    """How often the brain gives ``act`` on ``drive`` at ``heat``, read here from the policy:
+    the product over the motor slots of each slot's probability of its choice."""
+    state = brain._qualified(drive, operation="predict")
+    p = np.asarray(brain.basal_ganglia.probabilities(state, np.asarray(heat, dtype=float)))[0]
+    return float(np.prod([p[slot, choice] for slot, choice in enumerate(act)]))
+
+
+def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
+    """A brain that answers in two motor slots keeps a paid act as a row of the slots' choices
+    with a temperature for each slot, saves and loads it, and a rest teaches it as it teaches
+    a single choice."""
+    rng = np.random.default_rng(3)
+    brain = cd.Brain.compose(WIDTH, 6, slots=(4, 2), modules=(8,), seed=5, backend="cpu",
+                             episodic=False, recall_capacity=16, recall_strength=True,
+                             recall_importance=True, recall_consolidation=1e-9,
+                             recall_match=1e-6, recall_position_reward=0.0, actor_eta=0.0,
+                             actor_eta_bias=0.0)
+    brain.retune(temperature=HEAT)
+    act: list[int] | None = None
+    for _ in range(200):  # a fact told and asked for until one act that needs the read paid twice
+        told = fact(rng, 0)
+        question, act, paid = cue(told), None, 0
+        for _ in range(100):
+            brain.act(told, greedy=True)
+            again = np.asarray(brain.step(question)).reshape(-1).tolist()
+            agent = brain.basal_ganglia
+            with_read = np.asarray(agent.probabilities(agent.state, brain._heat))[0]
+            given = float(np.prod([with_read[slot, choice] for slot, choice in enumerate(again)]))
+            alone = _share_over_slots(brain, brain._quiet, brain._heat, np.array(again))
+            pays = given - alone >= cd.Recall.USED and act in (None, again)
+            if act is None and not pays:
+                brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
+                break
+            act = again if act is None else act
+            brain.step(fact(rng, 2), reward=np.array([float(pays)]))
+            brain.act(fact(rng, 2), greedy=True)
+            paid += int(pays)
+            if paid == 2:
+                break
+        if paid == 2:
+            break
+    # the latest row is the act that paid twice: the two slots' choices, a temperature for each
+    assert act is not None and brain.paid_counts[-1] == 2
+    assert brain.paid_actions.shape == (len(brain.paid_counts), 2)
+    assert brain.paid_actions[-1].tolist() == act
+    assert brain.paid_heats[-1].tolist() == [HEAT, HEAT]
+    brain.retune(recall_consolidation=2.0)
+    loaded = cd.Brain.load(brain.save(tmp_path / "brain.npz"))
+    for name in ("paid_moments", "paid_actions", "paid_counts", "paid_drives", "paid_heats",
+                 "paid_shares"):
+        assert np.array_equal(getattr(loaded, name), getattr(brain, name))
+    drive, heat = brain.paid_drives[-1:].copy(), brain.paid_heats[-1].copy()
+    before, alone = synapses(brain), _share_over_slots(brain, drive, heat, np.array(act))
+    report = brain.rest()
+    assert report["rest_needed"] >= 1.0 and report["rest_taught"] == 1.0  # the row paid twice
+    assert not np.array_equal(synapses(brain), before)
+    # the cortex gives the act more often on the moment without the read
+    assert _share_over_slots(brain, drive, heat, np.array(act)) > alone
+    assert loaded.rest() == report  # the saved brain rests as the brain that went on
+    assert np.array_equal(synapses(loaded), synapses(brain))

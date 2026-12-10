@@ -8269,10 +8269,9 @@ class Brain:
                 at = int(same[0])
                 if np.array_equal(actions[at], action[row]):
                     count = int(counts[at]) + 1
-                moments, actions, counts, drives, heats, shares = (
-                    np.delete(held, at, axis=0)
-                    for held in (moments, actions, counts, drives, heats, shares)
-                )
+                moments, actions = np.delete(moments, at, axis=0), np.delete(actions, at, axis=0)
+                counts, drives = np.delete(counts, at, axis=0), np.delete(drives, at, axis=0)
+                heats, shares = np.delete(heats, at, axis=0), np.delete(shares, at, axis=0)
             moments = np.concatenate([moments, x[row : row + 1]])
             actions = np.concatenate([actions, np.asarray(action[row : row + 1], np.int64)])
             counts = np.append(counts, count)
@@ -8395,8 +8394,8 @@ class Brain:
         moved = ~needed
         if moved.any():
             if recall.streams == 1:  # the one stream's bank lets the moved acts' slots go
-                for row in np.flatnonzero(moved):
-                    attention = recall.attention_of(x[row : row + 1])
+                for gone in np.flatnonzero(moved):
+                    attention = recall.attention_of(x[gone : gone + 1])
                     if attention is not None:
                         recall.release(attention)
             self.paid_moments, self.paid_actions, self.paid_counts = (
