@@ -922,12 +922,13 @@ A brain's records of its bound moments (`Brain.compose(bound=records)`, `brain.b
 `store`, keyed by the brain's code of each moment's senses: its learned code (keyed again from
 each record's value whenever the code moves, `rekey(code_of, slots=None)`, and a moment told
 again only where the record holds its fields alike, `by_content`), or its fixed code with each
-sense at unit length. `complete(rows, codes)` fills the fields the rows leave silent, `recall(row, code)` gives each
-field that comes back, `say(rows, codes)` the voice's choice (`said_from`), `hear(rows, codes,
-surprise=None, acted=True)` writes the moment, fades the records a moment and returns the slots
-written (a moment `acted` at becomes the one a reward pays), and `pay(reward)` deepens that moment's records by `PAY`
-tellings a unit of reward, counted in `paid`, or refuses a said record (`refused`) at a reward of
-zero or less. `named(row, code_of)` and `salience(template, things)` give a heard
+sense at unit length. `complete(rows, codes)` fills the fields the rows leave silent,
+`recall(row, code)` gives each field that comes back, `say(rows, codes)` the voice's choice
+(`said_from`), `hear(rows, codes, surprise=None, acted=True, code_of=None)` writes the moment,
+fades the records a moment and returns the slots written (a moment `acted` at becomes the one a
+reward pays; with `code_of`, a record the moment told again is keyed by the blend it now holds),
+and `pay(reward)` deepens that moment's records by `PAY` tellings a unit of reward, counted in
+`paid`, or refuses a said record (`refused`) at a reward of zero or less. `named(row, code_of)` and `salience(template, things)` give a heard
 name's pull on the focus. The constants: `HEADS` 8, `NEAR` .7, `MATCH` .15, `AGREE` .8, `MOST`
 .3, `ANSWER` .5, `KNOWN` .5, `PAY` 4, `NAMED` 8, `REVISE` .95, `KEEP` 8. Guide:
 [records of bound moments](memory.md#records-of-bound-moments-opt-in).
