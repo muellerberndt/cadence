@@ -74,6 +74,16 @@ from .longterm import LongTermMemory
 __all__ = ["BoundRecords"]
 
 
+def _like_one(sound: np.ndarray, sounds: np.ndarray, agree: float) -> bool:
+    """Whether ``sound`` lies at cosine ``agree`` or more to one of ``sounds`` (one a row)."""
+    if not len(sounds) or not np.any(sound):
+        return False
+    units = np.asarray(sounds, dtype=np.float64)
+    units = units / np.maximum(np.linalg.norm(units, axis=1, keepdims=True), 1e-12)
+    one = _unit(np.asarray(sound, dtype=np.float64).reshape(-1))
+    return bool(float((units @ one).max()) >= agree)
+
+
 def _unit(a: np.ndarray) -> np.ndarray:
     norm = float(np.linalg.norm(a))
     return a / norm if norm > 1e-12 else a
@@ -311,9 +321,10 @@ class BoundRecords:
     def say(self, rows: np.ndarray, codes: np.ndarray) -> np.ndarray:
         """What the brain says at each row, in the format of the voice: the paid sound that
         stands for the moment (``_answer``), else the heard sound the records bring back where
-        the moment holds none, else a sound drawn from the distinct sounds the records hold
-        (``_babble``); zeros where the records hold no sound. ``said_from`` names each choice:
-        ``"said"``, ``"heard"``, ``"babble"`` or None."""
+        the moment holds none (``_agreed``), passing over sounds said at moments like this and
+        not paid (``_heard_back``), else a sound drawn from the distinct sounds the records hold
+        (``_babble``), passing over the same; zeros where the records hold no sound.
+        ``said_from`` names each choice: ``"said"``, ``"heard"``, ``"babble"`` or None."""
         assert self.voice is not None and self.heard is not None
         voice, heard = self._voice_field(), self.heard
         v0, v1 = self.fields[voice]
@@ -328,15 +339,40 @@ class BoundRecords:
             source: str | None
             if answer is not None:
                 out[i], source = answer, "said"
-            elif heard in back and not np.any(row[h0:h1]):
-                out[i], source = back[heard], "heard"
+                self.said_from.append(source)
+                continue
+            refused = None
+            sound = None
+            if heard in back and not np.any(row[h0:h1]):
+                sound = back[heard]
+                refused = self._refused_sounds(codes[i], row)
+                if _like_one(sound, refused, self.AGREE):  # refused here: the others' sound
+                    sound = self._heard_back(taking, row, heard, refused)
+            if sound is not None:
+                out[i], source = sound, "heard"
             else:
-                drawn = self._babble(self._refused_sounds(codes[i], row))
+                if refused is None:
+                    refused = self._refused_sounds(codes[i], row)
+                drawn = self._babble(refused)
                 source = None if drawn is None else "babble"
                 if drawn is not None:
                     out[i] = drawn
             self.said_from.append(source)
         return out
+
+    def _heard_back(self, taking: list[tuple[int, float]], row: np.ndarray, heard: str,
+                    avoid: np.ndarray) -> np.ndarray | None:
+        """The ``heard`` sound the reached records bring back (``_agreed``'s rule) from those
+        whose heard sound is like none in ``avoid`` (said at moments like this one and not
+        paid); None where none comes back."""
+        if not taking:
+            return None
+        h0, h1 = self.fields[heard]
+        values = np.asarray(self.store.values[[slot for slot, _ in taking], h0:h1],
+                            dtype=np.float64)
+        kept = [pair for pair, value in zip(taking, values, strict=True)
+                if np.any(value) and not _like_one(value, avoid, self.AGREE)]
+        return self._agreed(kept, row).get(heard)
 
     def _answer(self, taking: list[tuple[int, float]], row: np.ndarray) -> np.ndarray | None:
         """The said sound that stands for the moment ``row``: the paid records the read reaches
