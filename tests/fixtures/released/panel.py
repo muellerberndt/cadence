@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any
 
 import numpy as np
@@ -18,7 +19,10 @@ EAR = 16  # the width of the bound brain's heard sense and of its voice
 
 
 def version(text: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in text.split(".")[:3])
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)", text)
+    if match is None:
+        raise ValueError(f"not a Cadence release version: {text!r}")
+    return tuple(map(int, match.groups()))
 
 
 def small_map(**options: Any) -> Any:
