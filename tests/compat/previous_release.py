@@ -6,7 +6,8 @@
 ``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``)
 after its life, with each brain's continuation after a load in this version. ``load`` reads
 them under the previous release: each brain of the panel loads and continues with the same
-actions and weights to the bit. CI also reads the 0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with
+actions and weights to the bit. CI also reads the 0.106.1, 0.105.0, 0.104.4, 0.104.3 and
+0.104.2 panels with
 the current wheel. 0.104.1 to 0.104.4 read the two features introduced in 0.104.1. 0.104.0 refuses a
 brain that teaches surprise by slot by feature name, its learner by checkpoint format, and a
 brain with a sensory projection beside a learned code by its connectome. Every 0.104 release
@@ -15,7 +16,8 @@ refuses a brain with held returns (``returns``) and a brain that reads its map a
 whose actor consolidates what lessons taught (``actor_consolidation``, introduced in 0.106.0) by its
 actor config, as 0.96.1 refused a hold and an entropy. Every earlier release loads a brain whose
 map keeps its values' declared order and its last moment's reports and views (``map_order``,
-0.106.1), without them; this version checks the order comes back as declared. CI uses the NumPy
+0.106.1), without them; this version checks the order comes back as declared. Older
+releases refuse checkpoints that use the new Recall features by name. CI uses the NumPy
 loop (``CADENCE_FUSED=0``).
 """
 
@@ -37,6 +39,14 @@ _spec = importlib.util.spec_from_file_location("released_panel", PANEL)
 assert _spec is not None and _spec.loader is not None
 panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(panel)
+
+# A feature name, its compose options, and the property the current reader must restore.
+RECALL_OPTIONS = {
+    "recall_importance": ({"recall_importance": True, "recall_consolidation": 0.5}, "importance", True),
+    "recall_sense": ({"recall_sense": 4}, "sense", 4),
+    "recall_cache": ({"recall_match": 0.25}, "match", 0.25),
+}
+
 
 
 def save(directory: Path) -> None:
@@ -88,6 +98,12 @@ def save(directory: Path) -> None:
                                 backend="cpu", seed=0)
         host.space = held
         host.save(directory / "map_order.npz")  # with the map's values_order, sensed and views
+    if hasattr(cd.Brain, "rest"):
+        for name, (options, _, _) in RECALL_OPTIONS.items():
+            brain = cd.Brain.compose(6, 3, modules=(8,), recall_strength=True,
+                                     backend="cpu", seed=2, **options)
+            brain.step(np.eye(6)[[0]])
+            brain.save(directory / f"{name}.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -139,6 +155,22 @@ def load(directory: Path) -> None:
         order = list(cd.Brain.load(directory / "map_order.npz").space.settings["values"])
         if panel.version(cd.__version__) >= (0, 106, 1) and order != ["size", "hue"]:
             failures.append(f"map_order: the values' fields came back as {order}")
+    for name, (_, attribute, value) in RECALL_OPTIONS.items():
+        path = directory / f"{name}.npz"
+        if not path.exists():
+            continue
+        if hasattr(cd.Brain, "rest"):
+            brain = cd.Brain.load(path)
+            if getattr(brain.recall, attribute) != value:
+                failures.append(f"{name}: the saved setting did not come back")
+        else:
+            try:
+                cd.Brain.load(path)
+            except ValueError as error:
+                if f"feature {name!r}" not in str(error):
+                    failures.append(f"{name}: not refused by feature name: {error}")
+            else:
+                failures.append(f"{name}: previous release silently loaded the feature")
     if failures:
         raise SystemExit("\n".join(failures))
     print(

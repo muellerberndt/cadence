@@ -74,3 +74,61 @@ def test_observers_live_with_every_component(name, tmp_path):
     brain.retune(working_memory_decay=0.4)
     assert brain.act(np.eye(8)[[3]], greedy=True).shape == (1,)
 
+
+def test_saved_observer_loop_can_change_a_qualified_action(tmp_path):
+    """Isolate the feedback loop on planted weights and two recorded histories."""
+    brain = cd.Brain.compose(
+        8, 4, slots=(2, 2), modules=(8,), observers=(4,), seed=7, episodic=False,
+        backend="cpu", recall_capacity=16, recall_strength=True, recall_sense=4,
+    )
+    connectome = brain.connectome
+    populations = connectome.populations
+    answer, _, know, abstain = populations["motor"]
+    observer = populations["observer_0"][0]
+    sense = populations["recall_sense"][0]
+    association = populations["association"][0]
+
+    def edge(pre, post):
+        mask = (connectome.pre == pre) & (connectome.post == post)
+        assert np.count_nonzero(mask) == 1
+        return mask
+
+    weights = np.zeros_like(brain.brain.efficacy)
+    for pre, post, weight in (
+        (sense, observer, 0.65), (observer, know, 0.9), (know, observer, 0.9),
+        (association, observer, 0.2), (observer, association, 0.2),
+    ):
+        weights[edge(pre, post)] = weight
+    bias = np.zeros_like(brain.brain.bias)
+    bias[answer], bias[abstain] = 0.2, 0.28
+    brain.brain.efficacy = weights
+    brain.brain.bias = bias
+
+    cue = np.eye(8)[[0]]
+    for tag, history, expected in (
+        ("told", cue + np.eye(8)[[4]], 0), ("absent", np.eye(8)[[7]], 1),
+    ):
+        brain.reset(keep=())
+        brain.act(history, greedy=True)
+        brain.reset(keep=("slots",))  # the same fresh stream, with only the recorded slots kept
+        saved = brain.save(tmp_path / f"{tag}.npz")
+        action = brain.act(cue, greedy=True)
+        np.testing.assert_array_equal(action, [[0, expected]])
+        match = brain.recall.matched.copy()
+        state = brain.basal_ganglia.state.part([observer, association])
+        assert brain.last_settlement["qualified"]
+
+        for cut in (None, (sense, observer), (observer, know), (know, observer)):
+            twin = cd.Brain.load(saved)
+            if cut is not None:
+                changed = weights.copy()
+                changed[edge(*cut)] = 0.0
+                twin.brain.efficacy = changed
+            np.testing.assert_array_equal(twin.act(cue, greedy=True), [[0, expected if not cut else 1]])
+            np.testing.assert_array_equal(twin.recall.matched, match)
+            assert twin.last_settlement["qualified"]
+            if cut is None:
+                np.testing.assert_array_equal(twin.basal_ganglia.state.part([observer, association]), state)
+            elif tag == "told":
+                assert (twin.basal_ganglia.state.part([observer, association]) < state).all()
+

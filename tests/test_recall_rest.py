@@ -309,6 +309,51 @@ def test_an_act_the_cortex_gives_alone_leaves_and_its_read_is_released():
     assert (brain.recall.depth < depth).any()
 
 
+@pytest.mark.parametrize("encoding", [{"code": 24}, {"learned_code": 8}])
+def test_a_rest_releases_using_the_observations_recall_code(encoding):
+    rng = np.random.default_rng(61)
+    brain = cd.Brain.compose(
+        32, VALUES, modules=(8,), seed=5, backend="cpu", episodic=False,
+        recall_capacity=16, recall_strength=True, recall_importance=True,
+        recall_consolidation=2.0, arousal=cd.ArousalConfig(need=0.0, youth=0), **encoding,
+    )
+    x = np.pad(fact(rng, 0), ((0, 0), (0, 32 - WIDTH)))
+    next_x = np.pad(fact(rng, 1), ((0, 0), (0, 32 - WIDTH)))
+    brain.live(x)  # no recall slots can contribute to the paid action
+    brain.live(next_x, reward=np.ones(1))
+    assert brain.paid_counts.tolist() == [1]
+    recall = brain.recall
+    encoded = brain.observation_code(x)
+    assert encoded.shape[1] != x.shape[1]
+    attention = recall.attention_of(encoded)
+    assert attention is not None and attention.any()
+    depth = recall.depth.copy()
+    report = brain.rest()
+    assert brain.last_rest == report
+    assert report["rest_moved"] == 1.0 and report["rest_taught"] == 0.0
+    np.testing.assert_allclose(recall.depth, depth * (1.0 - attention))
+
+
+def test_a_saved_rest_keeps_the_episodic_vote_of_a_paid_greedy_act(tmp_path):
+    brain = cd.Brain.compose(
+        WIDTH, VALUES, modules=(8,), seed=5, backend="cpu", memory_choice=True,
+        memory_context=0.0, recall_capacity=16, recall_strength=True, recall_importance=True,
+        recall_consolidation=2.0, arousal=cd.ArousalConfig(need=0.0, youth=0),
+    )
+    rng = np.random.default_rng(62)
+    x = fact(rng, 0)
+    action = (brain.predict(x) + 1) % VALUES
+    brain.memories["episodic"].remember(x, None, action, np.array([3.0]), np.ones(1, bool))
+    np.testing.assert_array_equal(brain.live(x), action)
+    brain.live(fact(rng, 1), reward=np.ones(1))
+    assert brain.paid_counts.tolist() == [1] and brain.paid_shares.tolist() == [1.0]
+    loaded = cd.Brain.load(brain.save(tmp_path / "journal.npz"))
+    report = brain.rest()
+    assert report["rest_moved"] == 1.0 and report["rest_taught"] == 0.0
+    assert loaded.rest() == report
+    np.testing.assert_array_equal(loaded.recall.depth, brain.recall.depth)
+
+
 def test_lessons_bounds_a_rest_and_the_rows_most_paid_and_needed_take_them():
     rng = np.random.default_rng(7)
     brain = compose(consolidation=1e-9)
@@ -411,7 +456,7 @@ def test_step_rests_after_the_outcome_and_before_the_act():
     brain.retune(recall_consolidation=2.0)
     brain.step(fact(rng, 1))  # a sampled action awaits its outcome
     before = synapses(brain)
-    brain.step(fact(rng, 1), reward=np.array([0.0]), rest=1)
+    brain.step(fact(rng, 1), reward=np.array([0.0]), rest={"lessons": 1})
     assert brain.last_rest["rest_taught"] == 1.0 and brain.pending_feedback
     assert not np.array_equal(synapses(brain), before)
     brain.step(fact(rng, 1), reward=np.array([0.0]), rest=0)

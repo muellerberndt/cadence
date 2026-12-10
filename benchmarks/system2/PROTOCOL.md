@@ -182,8 +182,8 @@ With the sense's read cut the brain passes .83 or more of its offered questions 
   the offered answers are right at .91, .70, .50, .43 and .34.
 - **Without a sample** the area says `pass` at .97 (.93 to 1.00), against .05 at the shortest gap
   and .73 at the longest; System 1 alone at .56 and the observer at .78.
-- **System 1 stays as taught** in the slot's and the area's lives: no synapse outside the arm's
-  own moves, and the area's answers are right at .577 against .572 for its frozen twin. The
+- **The held System 1 synapses stay as taught** in the slot's and the area's lives. The area's
+  answers are right at .577 against .572 for its frozen twin. The
   observer's are right at .566 against .603 for its frozen twin, below it on eleven founders.
 
 **Reward only (founders 100 to 105, no bar).** No pass that reads comes about, as expected.
@@ -224,3 +224,18 @@ lines. It adds:
 - S1, S2a and S2b set no bar against a fixed threshold on the sense. The hand-set threshold is
   paid what the area is paid (.684 against .686), so these bars read that the area learns to use
   the sense and do not read that it does more than a threshold on it.
+
+### Paired checks on the raw trials
+
+On the same answers the learned observer earns more than the fixed match threshold on four
+founders, ties on one and earns less on seven. The mean pay is .68561 for the observer and
+.68353 for the threshold.
+
+The end and its three controls share the same names, gaps and pass offers in all 9,600 told
+trials. First-slot correctness changes on 313 trials under the sense read cut, 116 with shuffled
+matches and 351 under the return cut. The observer's direct return ends at the second slot, which
+feeds back into the rest of the brain. Held synapses can therefore still yield changed answers.
+To isolate the pass choices, score each control's choices using the uncut run's correctness on the
+same trials. Against never passing, the mean gain is +.104 uncut, -.023 under the read cut,
+-.001 with shuffled matches and +.004 under the return cut. The original half-gain comparisons
+still hold on eight, eleven and eight founders, respectively, when scored this way.

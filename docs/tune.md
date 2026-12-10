@@ -108,17 +108,17 @@ recursive = Brain.compose(
 assert recursive.live(observation).shape == (1,)
 ```
 
-Observers settle with the base and never override a finished answer. The wiring permits
-recursive correction without teaching it. One reader of the brain's own thinking is measured
-([the System 2 chamber](../benchmarks/system2/README.md),
-[#419](https://github.com/muellerberndt/cadence/issues/419)): an observer that reads System 1 and
-the sense of the memory's own read (`recall_sense`) and returns to a second motor slot of two
-neurons alone, taught by what the brain's answers brought. It comes to pass the questions the
-memory has given up and leaves every taught answer as it was. On the twelve founders of its
-declared gate it holds the bars against the world's readers, against the same slot on System 1
-alone and against an observer without the sense, and two of three bars on its cuts do not hold.
-The chamber sets the observer's return into System 1 to zero and freezes it
-(`learner.plastic_synapses`); `compose` has no option for a one-way observer.
+Observers contribute to the same solve that produces the action. A
+[wiring test](../tests/test_observers_compat.py) uses planted weights and paired interventions to
+show that an observer's reciprocal loop can change the settled motor choice on the same cue and
+recall read. The [confidence chamber](../benchmarks/system2/README.md) tests a learned policy
+using a specialized observer. The observer reads System 1 and the memory's own read match
+(`recall_sense`), feeds a second motor slot and is taught whether the first slot answered
+correctly. It improved abstention over controls that lacked the sense, and a fixed threshold
+given the same match scored .684 against the observer's .686. Two of three ablation gates missed,
+and the reward-only runs did not learn selective abstention. The chamber sets the observer's
+returns into the processing regions and the first slot to zero and freezes them
+(`learner.plastic_synapses`) after construction.
 
 ### Tied projections (opt-in)
 
