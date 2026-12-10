@@ -151,8 +151,9 @@ S3a 8, S3b 10 and S3c 8 of 12: S2a is then one founder short, and no other outco
 is +.104 a question; with the sense's read cut it is -.019, with the sense shuffled -.002 and with
 the return cut +.007. The two bars fail on founders 103, 105, 106 and 111. On 105 and 106 System 1
 answers .37 and .38 of its questions right at the end, a pass pays .5, and the brain with the
-sense's read cut passes .83 and .98 of its offered questions: a pass that reads nothing is paid
-there. On 111 System 1 is right at .50 and the cut brains pass .67 and .60. On 103 the uncut
+sense's read cut passes .83 and .98 of its offered questions: a pass is paid
+there whatever it reads, and with the read cut the area's passes still separate right answers
+from wrong within a gap (an AUROC of .65 and .73). On 111 System 1 is right at .50 and the cut brains pass .67 and .60. On 103 the uncut
 brain's gain is the smallest of the twelve. The bars were declared on the gain and are read as
 declared.
 
@@ -204,3 +205,22 @@ With the sense's read cut the brain passes .83 or more of its offered questions 
 expected. S2a and S2b, expected at the edge, hold on ten and eleven. S3b holds. S3a and S3c, named
 at risk, do not hold: each fails on four founders, on two of them because passing most questions
 pays in itself.
+
+### Notes of the audit before the merge
+
+An audit of this declaration and its receipt before the merge recomputed every count of the gate
+and every mean and range above from the receipt's readings, and the hash of this file's first 98
+lines. It adds:
+
+- The founders 100 to 111 are named as confirmation founders by other chambers' protocols
+  (`benchmarks/binding`). They were in no run of this chamber before the declared one.
+- The declaration was not committed before the run. The receipt holds its hash and the run's start
+  as the run wrote them.
+- Founder 111 was run a second time, and the receipt names the files of that run. On the eleven
+  other founders S1 holds on eleven, S2a on nine, S2b on ten, S3b on ten and S3a and S3c on
+  eight: S2a holds on ten of the twelve with founder 111's second run alone.
+- The readings by gap given above are read from the result files, which the receipt names by hash
+  and does not contain.
+- S1, S2a and S2b set no bar against a fixed threshold on the sense. The hand-set threshold is
+  paid what the area is paid (.684 against .686), so these bars read that the area learns to use
+  the sense and do not read that it does more than a threshold on it.

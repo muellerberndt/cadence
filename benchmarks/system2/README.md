@@ -33,11 +33,14 @@ Over the second half of a life of 1,500 questions, the mean of the twelve founde
   answers separate nothing within a gap (an AUROC of .42 to .54) and are paid .619 to .623.
 - **It adds to System 1.** A second slot on System 1 alone holds S1's bar on 5 founders of 12 and
   reaches half of the oracle's gain on 4; the area on 12 and 11.
-- **It reads the sense.** With the sense of another question the gain is gone on eleven founders,
+- **It reads the sense.** With the sense of another question less than half of the gain is left on
+  eleven founders (none in the mean of the twelve, a fifth to three fifths of it on five),
   and the answers taken stand within .07 of the offered ones on all twelve.
 - **Two cuts leave a gain on four founders.** With the sense's synapses or the area's return at
-  zero the brain passes most questions. Where System 1 is right on fewer than half of its answers
-  a pass that reads nothing is paid, and the bars on the gain fail there.
+  zero the brain passes most questions. Where System 1 is right on half of its answers
+  or fewer a pass is paid whatever it reads, and the bars on the gain fail there. With the
+  sense's read cut the area still tells right answers from wrong within a gap (an AUROC of .50
+  to .75 over the twelve founders), so that cut does not leave a pass that reads nothing.
 - **One founder was run a second time** after its control arm refused an act; S2a holds with that
   founder and falls one short without it ([the outcome](PROTOCOL.md#outcome)).
 - **Under reward alone no pass that reads comes about** (six founders, no bar). The slot is paid

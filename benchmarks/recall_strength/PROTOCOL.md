@@ -141,7 +141,7 @@ Every bar holds. The readings are the mean of the twelve founders (their range).
 | C2b the same in `shared.py` | .87 with consolidation, .87 without | 12 of 12 | holds |
 | C4a what many moments share | .97 (.88 to 1.00) | 12 of 12 | holds |
 | C4b the control | .11 (.02 to .23) | 12 of 12 | holds |
-| C4c read from the rule | rule cell dark .12 (.06 to .19), plain .12 (.03 to .20) | 12 of 12 | holds |
+| C4c read from the rule | rule cell dark .11 (.06 to .19), plain .12 (.03 to .20) | 12 of 12 | holds |
 
 C1a and C1b hold on ten founders, the bar: founders 105 and 106 answer their cold questions at
 .59 and .64. Founder 106 is also the one that loses on C2a, .70 against .80.
@@ -229,8 +229,8 @@ replays. A life takes 533 seconds against 126. The tables hold no name never tol
 A calm brain learns nothing at the moment of use, and the nights carry what its days leave: with
 a rest every 500 moments the cortex alone answers the cold questions at .66 against .36 without
 nights and .12 without consolidation. The acting brain stays below its cortex (.53). With nights
-the facts told once fall on two founders (109: .72 against .91; 111: .66 against .79) and stay
-within .05 on the others.
+the facts told once fall on three founders (108: .88 against .93; 109: .72 against .91; 111: .66
+against .79) and stay within .05 on the others.
 
 **The other arms, founders 100 to 105.** Over the last quarter of the life, the mean of the six
 founders (their range), beside the gate's two arms on the same founders:
@@ -254,3 +254,20 @@ founders (their range), beside the gate's two arms on the same founders:
 **Against the expectations.** C1 holds at the bar and below development's readings (.75 against
 .80 to .83 for the acting brain). C2b, named at risk, holds on all twelve. The readings under
 `live` reach lower than development's on single founders (.25 for the acting brain with nights).
+
+### Notes of the audit before the merge
+
+An audit of this declaration and its receipt before the merge recomputed every count of the gate
+and every mean and range above from the receipt's readings, and the hash of this file's first 117
+lines. It adds:
+
+- The founders 100 to 111 are named as confirmation founders by other chambers' protocols
+  (`benchmarks/binding`). They were in no run of this chamber before the declared one.
+- The declaration was not committed before the run. The receipt holds its hash and the run's start
+  as the run wrote them.
+- The curve of `shared.py` by lessons and the shares with the memory, given above, are read from
+  the result files, which the receipt names by hash and does not contain.
+- C4a sets its bar against the brain without consolidation (C4b) and against the rule cell dark
+  (C4c). It has no arm of a readout without a brain. The delta-rule readout answers the cold
+  questions at .65 or more on seven of the twelve founders, so C1a alone does not separate the
+  brain from it; C1b, the reading with the read cut, does.

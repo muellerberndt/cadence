@@ -80,10 +80,13 @@
   are right more often than the offered ones within every gap and above every reader of the
   world (S1, twelve founders), above the same slot on System 1 alone (S2a, ten) and above an
   observer without the sense (S2b, eleven), at .76 of an oracle's gain against .31 and .34. With
-  the sense of another question the gain is gone (S3b, eleven). The bars on the sense's read cut
-  and the return cut do not hold (S3a and S3c, eight each): where System 1 is right on fewer
-  than half of its answers a pass that reads nothing is paid. One founder was run a second time
-  after its control arm refused an act. Under the reward step alone no pass that reads comes
+  the sense of another question less than half of the gain is left (S3b, eleven): none in
+  the mean, and a fifth to three fifths of it on five founders. The bars on the sense's read cut
+  and the return cut do not hold (S3a and S3c, eight each): where System 1 is right on half of its answers or fewer a pass is paid whatever it reads,
+  and with the sense's read cut the area still tells right answers from wrong within a gap (an
+  AUROC of .50 to .75 over the twelve). One founder was run a second time
+  after its control arm refused an act: S2a holds on ten founders with that run and on nine
+  without it. Under the reward step alone no pass that reads comes
   about. No library change beside `recall_sense`: the one-way
   return is the chamber's recipe, and `tests/test_confidence_slot.py` holds the slot's.
 

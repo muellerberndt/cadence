@@ -1746,7 +1746,7 @@ alone answers the known facts at .66 with a rest every 500 moments, against .36 
 consolidation at the moment of use alone and .12 without consolidation; the acting brain at .53,
 .40 and .31. The mean of twelve founders, with no bar
 ([the outcome](../benchmarks/recall_strength/PROTOCOL.md#outcome)). With nights the facts told
-once fall on two of the twelve.
+once fall by more than .05 on three of the twelve.
 
 **What it needs and where it holds.** It needs `recall_consolidation` above 0 and holds where
 that holds. A rest judges and teaches on each paid moment without the recall memory's read, as
@@ -1842,7 +1842,8 @@ question for half pay. An observer region that reads the sense and returns to a 
 alone comes to pass the questions the memory has given up: the answers it takes are right at .89
 to .94 where all the offered answers are right at .34 to .91, and it reaches .76 of an oracle's
 gain against .31 for the same slot on System 1 alone, the mean of the twelve founders of the
-declared gate. With the sense of another question the gain is gone. Two of the gate's six bars do
+declared gate. With the sense of another question less than half of the
+gain is left on eleven founders, and none in the mean. Two of the gate's six bars do
 not hold ([the protocol and its outcome](../benchmarks/system2/PROTOCOL.md#outcome)). The chamber
 builds the one-way return by its own recipe; `compose` has no option for it.
 

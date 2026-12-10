@@ -280,7 +280,7 @@ that no development run touched. The mean of the twelve founders (their range):
 | C2a | facts told once, `hierarchy.py` | .84 (.68 to .97) | .82 (.58 to .95) | 11 |
 | C2b | facts told once, `shared.py` | .87 (.78 to .97) | .87 (.77 to .96) | 12 |
 | C4a, C4b | names of a rule no life told, the cortex alone | .97 (.88 to 1.00) | .11 (.02 to .23) | 12, 12 |
-| C4c | the same names with the rule cell dark; plain names never told | .12 (.06 to .19); .12 (.03 to .20) | | 12 |
+| C4c | the same names with the rule cell dark; plain names never told | .11 (.06 to .19); .12 (.03 to .20) | | 12 |
 
 - **What is used often becomes the cortex's own.** Long after a known fact's last telling has left
   the bank the acting brain answers it at .75, and the cortex alone, which reads no memory, at
@@ -305,8 +305,8 @@ that no development run touched. The mean of the twelve founders (their range):
 **Under `live`, with reward only (C5, no bar).** A calm brain answers by its best guess and learns
 nothing at the moment of use. The acting brain answers the cold questions at .31 without
 consolidation, .40 with it and .53 with a rest every 500 moments; the cortex alone at .12, .36 and
-.66. The nights give 300 lessons a life beside 74 by day. With nights the facts told once fall on
-two founders of twelve, by .19 and .13.
+.66. The nights give 300 lessons a life beside 74 by day. With nights the facts told once fall by
+more than .05 on three founders of twelve, by .055, .19 and .13.
 
 **The other arms (founders 100 to 105, no bar).** On these six founders consolidation answers the
 cold questions at .78 and its cortex alone at .89.
