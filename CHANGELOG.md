@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.107.1 - 2026-12-11
+
+### Fixed
+
+- `brain.say` passes over a heard sound said at moments like this one and refused. Where no paid
+  group answers, the voice says the heard sound the nearest records hold alike; that sound was
+  said again at every such moment however often it was refused, so where a thing was named "cup"
+  three times and "white" once since, "cup" kept coming back and "white" was never tried. Now the
+  sound the rest of those nearest records hold alike is said, else a babble, which already passed
+  over refused sounds. A brain whose heard sound was never refused says what it said before.
+
 ## 0.107.0 - 2026-12-10
 
 ### Fixed

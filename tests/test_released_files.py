@@ -55,8 +55,9 @@ def _load(path: Path) -> cd.Brain:
 def test_the_fixtures_cover_every_released_version_from_0_99_0():
     # 0.103.2 has no fixture: its file formats and features are those of 0.103.1; 0.104.1 to
     # 0.104.3 have none: the panel saves in them as in 0.104.0 and 0.104.4. 0.105.0 saves the
-    # panel in 0.104.4's formats and features, with its continuations; 0.106.0 and 0.106.1 have
-    # none: they save the panel as 0.105.0 does, formats, features, continuations and weights
+    # panel in 0.104.4's formats and features, with its continuations; 0.106.0, 0.106.1 and
+    # 0.107.0 have none: they save the panel as 0.105.0 does, formats, features, continuations
+    # and weights
     assert set(RELEASED) == {
         "0.99.0", "0.99.1", "0.100.0", "0.101.0", "0.102.0", "0.103.0", "0.103.1", "0.104.0",
         "0.104.4", PREVIOUS

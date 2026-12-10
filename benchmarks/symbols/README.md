@@ -257,7 +257,9 @@ Without a bar: Y1h .80 to .95.
 a refused record refused its sound's group wherever it held the group's shared fields like the
 moment on average. Since 0.107.0 it refuses only where it holds each of them alike (cosine .8),
 so a refusal at one thing no longer holds the word back at a thing that differs in a field the
-word stands for. S4 and S5 have not been read again under it.
+word stands for. S4 and S5 have not been read again under it. Nor have S4 and S6 under 0.107.1's
+heard sound, which gives way where it was said at moments like this one and refused; S5's moments
+hold the question in the ear, so the change reaches S5 only through the brain S4 leaves.
 
 ### The senses beside the code (0.102.0)
 

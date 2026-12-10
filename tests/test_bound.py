@@ -127,6 +127,44 @@ def test_the_voice_says_the_name_heard_with_a_thing_and_babbles_otherwise():
     assert brain.bound.said_from == ["heard"]
 
 
+def test_a_heard_sound_refused_here_gives_way_to_the_next_one_heard():
+    rng = np.random.default_rng(13)
+    brain = speaker()
+    named(brain, rng)  # "cup" heard with the cup three times
+    brain.act({"eyes": eyes(CUP, 0.2), "ear": sound("white", rng)}, greedy=True)  # "white" once
+    seen = {"eyes": eyes(CUP, 0.2)}
+    said = brain.say(seen)
+    assert heard_as(said) == "cup" and brain.bound.said_from == ["heard"]
+    brain.live({**seen, "voice": said})
+    brain.live(seen, reward=[0.0])  # said of the cup and not paid
+    again = brain.say(seen)
+    assert heard_as(again) == "white" and brain.bound.said_from == ["heard"]
+
+
+def test_a_heard_sound_refused_where_no_other_was_heard_with_the_thing_gives_way_to_a_babble():
+    rng = np.random.default_rng(13)
+    brain = speaker()
+    named(brain, rng)  # "cup" with the cup, "apple" with the apple, three times each
+    seen = {"eyes": eyes(CUP, 0.2)}
+    said = brain.say(seen)
+    assert heard_as(said) == "cup" and brain.bound.said_from == ["heard"]
+    brain.live({**seen, "voice": said})
+    brain.live(seen, reward=[0.0])
+    again = brain.say(seen)  # the apple's records lie too far to speak for the cup: a babble
+    assert brain.bound.said_from == ["babble"] and heard_as(again) == "apple"
+
+
+def test_a_heard_sound_refused_at_one_thing_is_still_said_at_another_it_was_heard_with():
+    rng = np.random.default_rng(13)
+    brain = speaker()
+    named(brain, rng)
+    seen = {"eyes": eyes(CUP, 0.2)}
+    brain.live({**seen, "voice": brain.say(seen)})
+    brain.live(seen, reward=[0.0])  # "cup" refused at the cup
+    other = {"eyes": eyes({"hue": 0.45, "shape": CUP["shape"]}, -0.8)}  # a cup of another colour
+    assert heard_as(brain.say(other)) == "cup" and brain.bound.said_from == ["heard"]
+
+
 def test_a_reward_makes_what_was_said_the_answer_and_no_reward_refuses_it():
     rng = np.random.default_rng(4)
     brain = speaker()

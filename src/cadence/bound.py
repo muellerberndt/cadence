@@ -43,7 +43,8 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   more, above every other sound's; a refused record of that sound that holds each of those
   fields as this moment does refuses it), else the heard sound the records bring back where the
   moment holds none, else a sound drawn from the distinct sounds the records hold, each one
-  chance, passing over sounds refused at moments like this one (a babble). A moment like
+  chance (a babble). Both pass over sounds refused at moments like this one: a heard sound
+  refused gives way to the one the rest of the records it was read from hold alike. A moment like
   another holds more than half of the other's fields alike. What it says joins the moment under
   the sense ``voice`` when the caller passes it back, so the moment's record binds it and a
   reward that follows pays it.
@@ -72,6 +73,16 @@ import numpy as np
 from .longterm import LongTermMemory
 
 __all__ = ["BoundRecords"]
+
+
+def _like_one(sound: np.ndarray, sounds: np.ndarray, agree: float) -> bool:
+    """Whether ``sound`` lies at cosine ``agree`` or more to one of ``sounds`` (one a row)."""
+    if not len(sounds) or not np.any(sound):
+        return False
+    units = np.asarray(sounds, dtype=np.float64)
+    units = units / np.maximum(np.linalg.norm(units, axis=1, keepdims=True), 1e-12)
+    one = _unit(np.asarray(sound, dtype=np.float64).reshape(-1))
+    return bool(float((units @ one).max()) >= agree)
 
 
 def _unit(a: np.ndarray) -> np.ndarray:
@@ -311,9 +322,10 @@ class BoundRecords:
     def say(self, rows: np.ndarray, codes: np.ndarray) -> np.ndarray:
         """What the brain says at each row, in the format of the voice: the paid sound that
         stands for the moment (``_answer``), else the heard sound the records bring back where
-        the moment holds none, else a sound drawn from the distinct sounds the records hold
-        (``_babble``); zeros where the records hold no sound. ``said_from`` names each choice:
-        ``"said"``, ``"heard"``, ``"babble"`` or None."""
+        the moment holds none (``_agreed``), passing over sounds said at moments like this and
+        not paid (``_heard_back``), else a sound drawn from the distinct sounds the records hold
+        (``_babble``), passing over the same; zeros where the records hold no sound.
+        ``said_from`` names each choice: ``"said"``, ``"heard"``, ``"babble"`` or None."""
         assert self.voice is not None and self.heard is not None
         voice, heard = self._voice_field(), self.heard
         v0, v1 = self.fields[voice]
@@ -328,15 +340,48 @@ class BoundRecords:
             source: str | None
             if answer is not None:
                 out[i], source = answer, "said"
-            elif heard in back and not np.any(row[h0:h1]):
-                out[i], source = back[heard], "heard"
+                self.said_from.append(source)
+                continue
+            refused = None
+            sound = None
+            if heard in back and not np.any(row[h0:h1]):
+                sound = back[heard]
+                refused = self._refused_sounds(codes[i], row, taking)  # (the row holds: the read)
+                if _like_one(sound, refused, self.AGREE):  # refused here: the others' sound
+                    sound = self._heard_back(taking, row, heard, refused)
+            if sound is not None:
+                out[i], source = sound, "heard"
             else:
-                drawn = self._babble(self._refused_sounds(codes[i], row))
+                if refused is None:
+                    refused = self._refused_sounds(codes[i], row)
+                drawn = self._babble(refused)
                 source = None if drawn is None else "babble"
                 if drawn is not None:
                     out[i] = drawn
             self.said_from.append(source)
         return out
+
+    def _heard_back(self, taking: list[tuple[int, float]], row: np.ndarray, heard: str,
+                    avoid: np.ndarray) -> np.ndarray | None:
+        """The ``heard`` sound the rest of the records ``_agreed`` reads it from bring back: of
+        the ``HEADS`` nearest reached records that hold it, those within ``NEAR`` of the
+        nearest's cosine, the ones whose heard sound is like none in ``avoid`` (said at moments
+        like this one and not paid), read by ``_agreed``'s rule; None where none comes back or
+        what comes back is itself like one in ``avoid``."""
+        h0, h1 = self.fields[heard]
+        values = np.asarray(self.store.values[[slot for slot, _ in taking], h0:h1],
+                            dtype=np.float64)
+        holding = sorted((k for k in range(len(taking)) if np.any(values[k])),
+                         key=lambda k: -taking[k][1])[: self.HEADS]
+        if not holding:
+            return None
+        near = self.NEAR * taking[holding[0]][1]
+        kept = [taking[k] for k in holding
+                if taking[k][1] >= near and not _like_one(values[k], avoid, self.AGREE)]
+        sound = self._agreed(kept, row).get(heard)
+        if sound is None or _like_one(sound, avoid, self.AGREE):
+            return None
+        return sound
 
     def _answer(self, taking: list[tuple[int, float]], row: np.ndarray) -> np.ndarray | None:
         """The said sound that stands for the moment ``row``: the paid records the read reaches
@@ -412,13 +457,15 @@ class BoundRecords:
                  for a, b in (self.fields[f] for f in held)]
         return float(np.mean(alike)) > 0.5
 
-    def _refused_sounds(self, code: np.ndarray, row: np.ndarray) -> np.ndarray:
+    def _refused_sounds(self, code: np.ndarray, row: np.ndarray,
+                        taking: list[tuple[int, float]] | None = None) -> np.ndarray:
         """The sounds said and not paid at moments like ``row`` (the refused records the read of
-        ``code`` reaches that are of moments like it), one row each."""
+        ``code`` reaches that are of moments like it; ``taking``, where given, is that read),
+        one row each."""
         assert self.voice is not None
         first, last = self.fields[self._voice_field()]
         values = self.store.values
-        slots = [slot for slot, _ in self._taking(code)
+        slots = [slot for slot, _ in (self._taking(code) if taking is None else taking)
                  if self.refused[slot] and self._like(np.asarray(values[slot]), row)]
         return np.asarray(values[slots, first:last], dtype=np.float64).reshape(
             len(slots), last - first)
