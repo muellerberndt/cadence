@@ -52,9 +52,9 @@ Over the second half of a life of 1,500 questions, the mean of the twelve founde
   The comparison supports learned use of the match in this chamber. A benefit from recursive
   observation beyond what this signal supplies remains open.
 
-The [receipt](results/declared.json) holds every reading by founder and arm; `confidence.py
---results` prints the bars from a run's result files. The declared run used the chamber source
-in [the original merge](https://github.com/muellerberndt/cadence/commit/a3b694f84c5b5dcc398f555e15c17a879b12e0f6).
+The [receipt](results/declared.json) holds the summary readings by founder and arm. Use
+`confidence.py --results` to print the bars from a run's raw result files. The declared run's
+chamber and library sources match [the initial chamber commit](https://github.com/muellerberndt/cadence/commit/3816d505).
 The current chamber records a refused act on its phase while preserving results from complete
 phases. A refused area end makes the corresponding gain comparisons unavailable and counts toward
 the denominator. A refused control end leaves the comparisons of completed lives available.
