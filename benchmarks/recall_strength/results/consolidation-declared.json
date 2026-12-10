@@ -1,0 +1,4750 @@
+{
+ "declared": "2026-12-09",
+ "started": "2026-12-09T16:52:04Z",
+ "manifest_sha256": "0c64e75edd4dafea4b486d6c39f946c7a602ed2b13948a6c8eb5f18218209f39",
+ "gate": "Consolidation (#420): C1, C2 and C4",
+ "protocol": "benchmarks/recall_strength/PROTOCOL.md",
+ "bars": {
+  "C1a": "10 of 12",
+  "C1b": "10 of 12",
+  "C1c": "12 of 12",
+  "C1d": "12 of 12",
+  "C2a": "11 of 12",
+  "C4a": "12 of 12",
+  "C4b": "12 of 12",
+  "C4c": "12 of 12",
+  "C2b": "12 of 12"
+ },
+ "sources": {
+  "benchmarks/recall_strength/PROTOCOL.md": "53cb0bc368733a02117be55268b4a026924e973d1f926fd32257df8235ca63f0",
+  "benchmarks/recall_strength/README.md": "9367caef2e725a62ad8dc4c248dcfe8e1c4bc206f97342794a11224c847dbc17",
+  "benchmarks/recall_strength/consolidate.py": "9d5a4431b1360a0b60c6fd3e9679c10c2ed56e4f770f48cf0d5d339abdead98b",
+  "benchmarks/recall_strength/hierarchy.py": "2da19b43faa2a37e21612ed6f14ae7d126fc983cc5690c97a29c5fb89efdcb54",
+  "benchmarks/recall_strength/keep.py": "171011966d7789dcb88226e5b89e1ab885182c7dfbc731c36947d8817a798bd5",
+  "benchmarks/recall_strength/shared.py": "d6595fc14925f842d5065fd843df2dd93270a5ced0f9913c387bb181fefe2e4d",
+  "benchmarks/recall_strength/strength.py": "c6c69ecc1dcafd14b381007deb0e74cab8ec0da920a5778b467c147d5ea49556",
+  "benchmarks/recall_strength/test_recall_strength_chamber.py": "8154044d6ac4cce767944f328a06d5541265b3284cea94c07f96e5f967175d83",
+  "src/cadence/__init__.py": "546813009744b35f0931b9615a7f69eef6c989236518f00fa03972ff2ae71728",
+  "src/cadence/_configuration.py": "25856f316d3303f3b3c29f297c9a4ea3572b18014af0c67b6c518dbdce0885ae",
+  "src/cadence/_credit.py": "b660981022197b87db6d37cc33f3b8a8778a58348ebf5b4b5f32e65ccf569d45",
+  "src/cadence/_moment.py": "dec139893a2a13776dcbdd9821d3e5344dbdbfb6ac2680d2e6c4756599f41c11",
+  "src/cadence/_wasm.py": "6a392b5ab1230b98b0c7e697ad7706d98aa12321ff1349501a71e5a056abdf1c",
+  "src/cadence/arousal.py": "b8698dbb101e527be26d0b8a441a050e8df360f5eab2cf20fa1a9f2883414431",
+  "src/cadence/blocks.py": "4938cdf29dc837d5c679909f459e19579bf8a1ddd0035884bb2a949308ce0299",
+  "src/cadence/bound.py": "079ebd20f6e0e5bf07f7679214efb4bd26d350887749145e3755499427585fef",
+  "src/cadence/brain.py": "bb892a870307dccaa0d27c1c6271943bc746be3e0bb99c8754ae63fc7add3563",
+  "src/cadence/certificate.py": "ade91d5ea1f6e119c8ec29edfe533b409d9b7caaa4c192212c13ba7d03ae10fb",
+  "src/cadence/checkpoint.py": "1794985bef0e135c3a92a96a5e0d410cd72a5b8532c6d0804771807489ae15d0",
+  "src/cadence/code.py": "aa6caa4ff6ecf3e24ff091410196e860ba1bba298cd3fb3743db20d6b6b201c1",
+  "src/cadence/compiled.py": "a4beefb8f7d225503991ad49c418ddab98e16c9214394edef30854ec00bb10ef",
+  "src/cadence/connectome.py": "fdc13d240db56ebd80d8ad2b0c1cddce24007ae8147c2315de8c11394105c51f",
+  "src/cadence/fields.py": "86116e2d0552969ed94f0a113c9720464948025d179e97e937616302564536a7",
+  "src/cadence/fused.py": "310baab43564c8949dc0573877e5e01105e786db69c3ecc60f2463259d5747fd",
+  "src/cadence/generic.py": "9aab6c5ab45b18ceb012533d4542afa7bb421557676f6dbf35b074d9489b8879",
+  "src/cadence/genome.py": "241fd0070585e80733c5f00d463cfbe287fd937a094f6a95d68c9105b16a746a",
+  "src/cadence/learning.py": "4673caea10291d24b5a98d09207ac288491ef4bc9d74ebd61ed9b632b86789b8",
+  "src/cadence/lives.py": "1e46ae305b53398a21701c511338d40b20375c46d8a5bfb432b22af6ee1a1eac",
+  "src/cadence/longterm.py": "34fd3118f3a4e58f3c4be05b784fc7412e009d96a3945c4c67f13eb72a8a2ca0",
+  "src/cadence/memories.py": "f8d45cdba69efeef6c352a09c2fdc87aec7277e7fe0fe101bc18f2dc29ba7a4f",
+  "src/cadence/memory.py": "c147aeeac2dcdf4ccb36348c8c8930abf0c7952726b3f9007b3e04cbd3278c85",
+  "src/cadence/modules/__init__.py": "9f46dcd53776c7da5a6984d638a1d98919dede105e2742a87f7e470a2e098ea0",
+  "src/cadence/modules/place.npz": "8b26fcd674282ffa03f2b52233e8968003b9ce9dd7c1a75885726dec2b402397",
+  "src/cadence/neuron.py": "443dda78969d6d32ca10649d43a1a7ea7fe9de18b04d82c289abfcc6ee46dff8",
+  "src/cadence/plasticity.py": "bd6aa30d43bd5c353b95447d0efb012afa3b895bceeff3565513b2a0abe694d8",
+  "src/cadence/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/cadence/receipts.py": "75b7f4bd0b3d1248aa130cff13dc7f31f88345f63400322e60d01f4c7130b276",
+  "src/cadence/record_heads.py": "2cb354a4e10c6cd3267cedba04fbbfb40b9f44c7ccf5e3ec8df721ca8419554e",
+  "src/cadence/recording.py": "ba4dc25bd568d3d995b283da2fafe73744d57bf81084754482fe9f0f7197b74d",
+  "src/cadence/reference.py": "005abc3edffdb55d750241582f213f82d8cc53a02eecca3d5826983603c0c0ce",
+  "src/cadence/regions.py": "36218a821405c2f2fb43bc448247771987c9b2d6b5f13e62b3c608e45e332ee4",
+  "src/cadence/resident.py": "fa7b1ec8467fffc0a71d25dbdab83963b16a1e1c4de71f5d6ae3d9620d75c976",
+  "src/cadence/senses.py": "f06c988879e1b9fec3aa25d77241b84658448859caa5a22d626f45cbc2391e35",
+  "src/cadence/space/__init__.py": "139377ff7d2fa26b4f438c38da576b58c8f68ed30b459597962894bbe1d63edd",
+  "src/cadence/space/map.py": "aec6140c68546d599b8c84e2e8850760e2e0268fc36cd40fdbde4bb5b4d9d616",
+  "src/cadence/space/physics.py": "e18784ada312a6e742e62b0cdd1d4a6dd3c4eda7b683939aadee8dc0f43a408a",
+  "src/cadence/space/place.py": "b004032a86b71a710516df7c6de784edd7f05a23028dd8e79d3a845b1980284c",
+  "src/cadence/sparse.py": "1ada55e8fc711460292e31ae3185ea32fc0aa3da42f64e7196719718295fd516",
+  "src/cadence/speech/__init__.py": "73a66b1f838c1821eac9d219bcb8be535f06cc34313d0beb7497254c0f48e15b",
+  "src/cadence/speech/align.py": "720e6fdafd85f2aadad2f393c8ff3f2e8019c2b73c436b97456cd62b847d72d3",
+  "src/cadence/speech/correct.py": "44aceb9eb8f82e4363dc578dd406ebf9173776bdd2bc75c255c66f72c4a30389",
+  "src/cadence/speech/decode.py": "ffc4c9ea3d639a62dd94e9e1019de01291445e173bf0b75165f5ee1ab81ed4c7",
+  "src/cadence/speech/frontend.py": "348a7e9ddc9055573b639d46ca01b08457afed1bd73110dde7de7a7a91e1c151",
+  "src/cadence/speech/stream.py": "26fe515ccf099cec155ba3cc347dedc2da1942eed707ede7e5a0ce4f3e3741a9",
+  "src/cadence/stream.py": "03d80bf246a205d7e1d1c397ada4537594c7ce2ce669e67922f1b56c2c4fb174",
+  "src/cadence/surprise.py": "500458cdf456b0d725f1a131093a5f992ee6cd219c1f0773514d949eb6e1d0ce",
+  "src/cadence/tuning.py": "16786f6a7bfe6d6f2d9eb6e140c2df55bb29f5974276940080fa8ea3a1fed202"
+ },
+ "results": {
+  "h.100.json": "a0cde71b3d8bd4fcbbf714d484238b0873b385c5835274f93cf7f1b797c2a80d",
+  "h.101.json": "7acb8bcbb40805c75a6fd1bca4b11399bec3697140be72b4b86dae44ef3f9aa0",
+  "h.102.json": "355a7b52479442274849bab0255da22624267c265fbf0dfc673172355f4f3930",
+  "h.103.json": "c37b4b4a17cccafe7d91d65bbcecbaaa036d720d5bb054ad2daa8ae85d275c71",
+  "h.104.json": "0e0bb78b6ef8d84de45e3f8099d8c02f0708373cb8d1e0b7d4f2ce404d06fad0",
+  "h.105.json": "9b97638626462689b4d337788227135bd46dc95d8b23ab4682abf8e6be0616b5",
+  "h.106.json": "87c696bf74600007ff526bfb6539f07f407ef03979635d84b2707726dced5fae",
+  "h.107.json": "9f8cf1122b81c8dd8dfc07cad9d9645df218bcec47443f3803a6f40249e48151",
+  "h.108.json": "8b0ac500d64e48cae2fc5ebdf487c7387ac4d77e36199c78bea0b68e1e5ad85f",
+  "h.109.json": "3dab7c5a634c45351435c2ec3d051d040f1a811583fd7e7c397ce5a216717284",
+  "h.110.json": "a6c930ab643e48e886cbf77038eca623ec9e9705a063159837fb81ca26ac5ce1",
+  "h.111.json": "5f99552a1afca9944946cca9551c46b0ad803c844bb57713785fbcfbc0136b6b",
+  "hl.100.json": "8a8bd20b16b691f24c09fc082c15fb4be8417ab39a7bf0f1badb748e6b7f2dac",
+  "hl.101.json": "1c052d2beab7f4b8f5085cf185ec07c8036e67d9f64cf3f0af799b83ddc91d6f",
+  "hl.102.json": "363c1e6657ae147072408c8c1937cb4881677520fbd18dc28cffb145cbe1fe7a",
+  "hl.103.json": "c6defa2cdf798b5ba1e96f1585c8b9f5aa8a7a4ba9519b83e8a1b71fb6a9b19e",
+  "hl.104.json": "421ffad1ce39121c41fdd46519f165a8c832b0a6d1ffa637c5157ceb28d19d92",
+  "hl.105.json": "9a687c573e72c711113426e8c7fa78077e18adda7ae35768188ca412d964049a",
+  "hl.106.json": "5221506f5078732ce4185ccb62fb790df139db3faf61fad486de662bf9a438da",
+  "hl.107.json": "b7eecc4f4da81ded2044bf7d85c0148d72113a94788410d20f2a37de2caaedd8",
+  "hl.108.json": "f78b927b690e446b74c5081423cb2bf2f81d35b62cf886e987d132a12c975f6b",
+  "hl.109.json": "fc6e42a12f9d82227d10487b816c2367e6414519ec3f6723ac97c0eaf6f3b1f2",
+  "hl.110.json": "95b9cbb136dc9fd6a417067c7a413723adb5b898736a222e56993510429abfcb",
+  "hl.111.json": "297d3d60e580e6ff3a8c12037a374d680d5b985dc743142c45b11002ce96b91a",
+  "hx.100.json": "e2737472561ba68a6c5a454c1498d813a1b6f6e477a8793259256f36ac73a440",
+  "hx.101.json": "4f734d93c9dfd6cc49d1759f76d9daa831d6431a64d030575575a91171f5f9f2",
+  "hx.102.json": "fadbd07110767c909e2d64d617d1fb51ef9e38f3f2700f1036274b501993b951",
+  "hx.103.json": "5cc1e28148a2dce0e48e35aa4c5d3625d1be7bbd8f8eaab6412e133bf3979e38",
+  "hx.104.json": "5db6b52c3fae2256622dc8ce0617d060b827a34e085c9c50ffbcc42406df2c35",
+  "hx.105.json": "8fb3fe20143c803d1f346c2bf6f3ed3ea298cd41e1a7bbd5c6388b747888f07e",
+  "c.f100.jsonl": "91a57a219bc9a6d3039bacc9d4759e3f1b14d7104f8e2bf09ec6905e4f893af9",
+  "c.f101.jsonl": "a729627d34bd907820ecf9bf45ae99ef8f55f76e2532bd731297fac9c0d0981f",
+  "c.f102.jsonl": "80688930b2bdc326ca442588d91e1a8de5ff7ba5676320f19d09508540e8bf1d",
+  "c.f103.jsonl": "1305c2dabaa8330dc904dd2399d932a58845fad0d7299a88fc00a4cfd1ad9fb5",
+  "c.f104.jsonl": "2f82cea886f916f15cc4e1aee8e4dafbe632b3ab375e9c2172d592a9ed1c4125",
+  "c.f105.jsonl": "52c3a599e03b7eb5279dd0fd172eccb2491d904a1774b07e39559b9bbfe8d8bb",
+  "c.f106.jsonl": "d00911470f0166489400c9ec6b9a047f6d68388d8b04c7a672d1e783044a2f99",
+  "c.f107.jsonl": "40ddc455bc281a6730f73536b99309a871b727d5f5a8c8515951261b83138e25",
+  "c.f108.jsonl": "e6a2851c29121e53f1b7f2a70370b62ae63e842b2f3eb33cd381af7d67a28267",
+  "c.f109.jsonl": "10968f6ecafeafc8a2aa997e71960f0bb01f7929e12c94a29f57eb8ebe4fab7b",
+  "c.f110.jsonl": "d031097cd9d8b434cbfde91fbf71785f6c5dbdfa76d4132b3c4abc38f74bf1ee",
+  "c.f111.jsonl": "06dac60c83fe410f27bd17ee674db205c57de41642f39939d4351f81d2684cd2"
+ },
+ "hierarchy": [
+  {
+   "founder": 100,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3795,
+      "of its acts, read cut": 0.1298,
+      "best guess, read cut": 0.1436,
+      "cortex alone": 0.1287,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4356
+     },
+     "once": {
+      "acting": 0.9525,
+      "table": 1.0,
+      "readout": 0.1135
+     },
+     "twice, second": {
+      "acting": 0.1429,
+      "of its acts, read cut": 0.148
+     },
+     "late": {
+      "0.5": 0.8788,
+      "0.75": 0.3191,
+      "1": 0.2222,
+      "1.5": 0.25,
+      "2": 0.129
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 12.0,
+      "known questions": 46.0,
+      "known facts held": 12.0,
+      "known depth": 30.5346
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 147.7
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.8894,
+      "of its acts, read cut": 0.8858,
+      "best guess, read cut": 0.934,
+      "cortex alone": 0.9472,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.7195
+     },
+     "once": {
+      "acting": 0.9499,
+      "table": 1.0,
+      "readout": 0.1293
+     },
+     "twice, second": {
+      "acting": 0.1654,
+      "of its acts, read cut": 0.1389
+     },
+     "late": {
+      "0.5": 0.9394,
+      "0.75": 0.383,
+      "1": 0.3333,
+      "1.5": 0.1389,
+      "2": 0.1613
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 46.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 4452.0,
+      "needed": 2247.3737,
+      "taught": 885.0,
+      "rehearsed": 885.0,
+      "nights": 0.0
+     },
+     "seconds": 505.5
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.764,
+      "of its acts, read cut": 0.7701,
+      "best guess, read cut": 0.8251,
+      "cortex alone": 0.8333,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.7277
+     },
+     "once": {
+      "acting": 0.6623,
+      "table": 1.0,
+      "readout": 0.1346
+     },
+     "twice, second": {
+      "acting": 0.1353,
+      "of its acts, read cut": 0.1345
+     },
+     "late": {
+      "0.5": 0.6061,
+      "0.75": 0.3191,
+      "1": 0.2,
+      "1.5": 0.2778,
+      "2": 0.129
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 4.0,
+      "known questions": 46.0,
+      "known facts held": 4.0,
+      "known depth": 30.6237
+     },
+     "work": {
+      "paid": 3461.0,
+      "needed": 1542.3922,
+      "taught": 615.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 170.5
+    }
+   }
+  },
+  {
+   "founder": 101,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2593,
+      "of its acts, read cut": 0.125,
+      "best guess, read cut": 0.1192,
+      "cortex alone": 0.0954,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4322
+     },
+     "once": {
+      "acting": 0.8608,
+      "table": 1.0,
+      "readout": 0.1263
+     },
+     "twice, second": {
+      "acting": 0.1575,
+      "of its acts, read cut": 0.1656
+     },
+     "late": {
+      "0.5": 0.8966,
+      "0.75": 0.359,
+      "1": 0.1282,
+      "1.5": 0.1842,
+      "2": 0.0732
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 6.0,
+      "known questions": 53.0,
+      "known facts held": 6.0,
+      "known depth": 26.0807
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 144.3
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.8092,
+      "of its acts, read cut": 0.8252,
+      "best guess, read cut": 0.8718,
+      "cortex alone": 0.8808,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.7392
+     },
+     "once": {
+      "acting": 0.8686,
+      "table": 1.0,
+      "readout": 0.1443
+     },
+     "twice, second": {
+      "acting": 0.1496,
+      "of its acts, read cut": 0.1244
+     },
+     "late": {
+      "0.5": 0.7931,
+      "0.75": 0.5385,
+      "1": 0.4359,
+      "1.5": 0.2632,
+      "2": 0.1463
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 53.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 4119.0,
+      "needed": 1992.5444,
+      "taught": 750.0,
+      "rehearsed": 750.0,
+      "nights": 0.0
+     },
+     "seconds": 437.7
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.7258,
+      "of its acts, read cut": 0.7303,
+      "best guess, read cut": 0.8048,
+      "cortex alone": 0.8197,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.7049
+     },
+     "once": {
+      "acting": 0.8222,
+      "table": 1.0,
+      "readout": 0.1546
+     },
+     "twice, second": {
+      "acting": 0.1417,
+      "of its acts, read cut": 0.1142
+     },
+     "late": {
+      "0.5": 0.8276,
+      "0.75": 0.4359,
+      "1": 0.4359,
+      "1.5": 0.2105,
+      "2": 0.1951
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 53.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3797.0,
+      "needed": 1824.4992,
+      "taught": 668.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 164.4
+    }
+   }
+  },
+  {
+   "founder": 102,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2285,
+      "of its acts, read cut": 0.1264,
+      "best guess, read cut": 0.1058,
+      "cortex alone": 0.0567,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3666
+     },
+     "once": {
+      "acting": 0.7345,
+      "table": 1.0,
+      "readout": 0.1191
+     },
+     "twice, second": {
+      "acting": 0.1508,
+      "of its acts, read cut": 0.1084
+     },
+     "late": {
+      "0.5": 0.8718,
+      "0.75": 0.2963,
+      "1": 0.2105,
+      "1.5": 0.1778,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 7.0,
+      "known questions": 45.0,
+      "known facts held": 7.0,
+      "known depth": 26.1667
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 141.0
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.8113,
+      "of its acts, read cut": 0.812,
+      "best guess, read cut": 0.911,
+      "cortex alone": 0.9387,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.7316
+     },
+     "once": {
+      "acting": 0.727,
+      "table": 1.0,
+      "readout": 0.1315
+     },
+     "twice, second": {
+      "acting": 0.127,
+      "of its acts, read cut": 0.0966
+     },
+     "late": {
+      "0.5": 0.8462,
+      "0.75": 0.3704,
+      "1": 0.3158,
+      "1.5": 0.3111,
+      "2": 0.2059
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 47.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3778.0,
+      "needed": 1597.9752,
+      "taught": 656.0,
+      "rehearsed": 656.0,
+      "nights": 0.0
+     },
+     "seconds": 401.8
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.273,
+      "of its acts, read cut": 0.2686,
+      "best guess, read cut": 0.2761,
+      "cortex alone": 0.2868,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3006
+     },
+     "once": {
+      "acting": 0.2531,
+      "table": 1.0,
+      "readout": 0.1315
+     },
+     "twice, second": {
+      "acting": 0.2381,
+      "of its acts, read cut": 0.1513
+     },
+     "late": {
+      "0.5": 0.3077,
+      "0.75": 0.2593,
+      "1": 0.1842,
+      "1.5": 0.2667,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 4.0,
+      "known questions": 46.0,
+      "known facts held": 4.0,
+      "known depth": 24.9695
+     },
+     "work": {
+      "paid": 1449.0,
+      "needed": 498.818,
+      "taught": 174.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 151.1
+    }
+   }
+  },
+  {
+   "founder": 103,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3579,
+      "of its acts, read cut": 0.1217,
+      "best guess, read cut": 0.1204,
+      "cortex alone": 0.1445,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4559
+     },
+     "once": {
+      "acting": 0.9309,
+      "table": 1.0,
+      "readout": 0.1688
+     },
+     "twice, second": {
+      "acting": 0.1407,
+      "of its acts, read cut": 0.1333
+     },
+     "late": {
+      "0.5": 0.8378,
+      "0.75": 0.2683,
+      "1": 0.1707,
+      "1.5": 0.0357,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 10.0,
+      "known questions": 45.0,
+      "known facts held": 10.0,
+      "known depth": 21.614
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 147.3
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.8138,
+      "of its acts, read cut": 0.8943,
+      "best guess, read cut": 0.9583,
+      "cortex alone": 0.9535,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6774
+     },
+     "once": {
+      "acting": 0.9591,
+      "table": 1.0,
+      "readout": 0.1816
+     },
+     "twice, second": {
+      "acting": 0.1778,
+      "of its acts, read cut": 0.1551
+     },
+     "late": {
+      "0.5": 0.7838,
+      "0.75": 0.5854,
+      "1": 0.439,
+      "1.5": 0.1071,
+      "2": 0.1176
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 45.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 4396.0,
+      "needed": 2287.8611,
+      "taught": 873.0,
+      "rehearsed": 873.0,
+      "nights": 0.0
+     },
+     "seconds": 493.9
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.809,
+      "of its acts, read cut": 0.8501,
+      "best guess, read cut": 0.9181,
+      "cortex alone": 0.9438,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.703
+     },
+     "once": {
+      "acting": 0.8133,
+      "table": 1.0,
+      "readout": 0.1637
+     },
+     "twice, second": {
+      "acting": 0.2,
+      "of its acts, read cut": 0.1743
+     },
+     "late": {
+      "0.5": 0.8378,
+      "0.75": 0.4878,
+      "1": 0.2683,
+      "1.5": 0.1429,
+      "2": 0.2059
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 46.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 4166.0,
+      "needed": 2089.8156,
+      "taught": 838.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 171.6
+    }
+   }
+  },
+  {
+   "founder": 104,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2612,
+      "of its acts, read cut": 0.1333,
+      "best guess, read cut": 0.1455,
+      "cortex alone": 0.2198,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4959
+     },
+     "once": {
+      "acting": 0.5833,
+      "table": 1.0,
+      "readout": 0.1446
+     },
+     "twice, second": {
+      "acting": 0.1353,
+      "of its acts, read cut": 0.131
+     },
+     "late": {
+      "0.5": 0.5102,
+      "0.75": 0.25,
+      "1": 0.2,
+      "1.5": 0.1935,
+      "2": 0.1622
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 9.0,
+      "known questions": 44.0,
+      "known facts held": 9.0,
+      "known depth": 30.6306
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 141.0
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.7388,
+      "of its acts, read cut": 0.7382,
+      "best guess, read cut": 0.8347,
+      "cortex alone": 0.9008,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6694
+     },
+     "once": {
+      "acting": 0.7696,
+      "table": 1.0,
+      "readout": 0.1176
+     },
+     "twice, second": {
+      "acting": 0.1729,
+      "of its acts, read cut": 0.1442
+     },
+     "late": {
+      "0.5": 0.6939,
+      "0.75": 0.4688,
+      "1": 0.3429,
+      "1.5": 0.3871,
+      "2": 0.1622
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 40.0,
+      "known facts held": 1.0,
+      "known depth": 12.4575
+     },
+     "work": {
+      "paid": 3780.0,
+      "needed": 1572.6692,
+      "taught": 591.0,
+      "rehearsed": 591.0,
+      "nights": 0.0
+     },
+     "seconds": 378.4
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.7025,
+      "of its acts, read cut": 0.7098,
+      "best guess, read cut": 0.7322,
+      "cortex alone": 0.7339,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5934
+     },
+     "once": {
+      "acting": 0.6275,
+      "table": 1.0,
+      "readout": 0.1201
+     },
+     "twice, second": {
+      "acting": 0.1955,
+      "of its acts, read cut": 0.1512
+     },
+     "late": {
+      "0.5": 0.6735,
+      "0.75": 0.4062,
+      "1": 0.3143,
+      "1.5": 0.3548,
+      "2": 0.0811
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 40.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3326.0,
+      "needed": 1200.0525,
+      "taught": 528.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 161.8
+    }
+   }
+  },
+  {
+   "founder": 105,
+   "holds": [
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2006,
+      "of its acts, read cut": 0.12,
+      "best guess, read cut": 0.0819,
+      "cortex alone": 0.0803,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.2713
+     },
+     "once": {
+      "acting": 0.7373,
+      "table": 1.0,
+      "readout": 0.1367
+     },
+     "twice, second": {
+      "acting": 0.1594,
+      "of its acts, read cut": 0.1174
+     },
+     "late": {
+      "0.5": 0.814,
+      "0.75": 0.2581,
+      "1": 0.1515,
+      "1.5": 0.1538,
+      "2": 0.1951
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 8.0,
+      "known questions": 44.0,
+      "known facts held": 8.0,
+      "known depth": 29.0859
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 140.7
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.5923,
+      "of its acts, read cut": 0.5895,
+      "best guess, read cut": 0.6469,
+      "cortex alone": 0.7014,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5425
+     },
+     "once": {
+      "acting": 0.7534,
+      "table": 1.0,
+      "readout": 0.1314
+     },
+     "twice, second": {
+      "acting": 0.1812,
+      "of its acts, read cut": 0.1381
+     },
+     "late": {
+      "0.5": 0.8372,
+      "0.75": 0.5806,
+      "1": 0.3636,
+      "1.5": 0.2821,
+      "2": 0.0732
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 2.0,
+      "known questions": 43.0,
+      "known facts held": 2.0,
+      "known depth": 28.746
+     },
+     "work": {
+      "paid": 3455.0,
+      "needed": 1631.2683,
+      "taught": 638.0,
+      "rehearsed": 638.0,
+      "nights": 0.0
+     },
+     "seconds": 396.0
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.6276,
+      "of its acts, read cut": 0.6602,
+      "best guess, read cut": 0.7143,
+      "cortex alone": 0.7303,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5859
+     },
+     "once": {
+      "acting": 0.504,
+      "table": 1.0,
+      "readout": 0.1314
+     },
+     "twice, second": {
+      "acting": 0.1449,
+      "of its acts, read cut": 0.112
+     },
+     "late": {
+      "0.5": 0.4884,
+      "0.75": 0.2258,
+      "1": 0.4242,
+      "1.5": 0.2308,
+      "2": 0.1707
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 2.0,
+      "known questions": 44.0,
+      "known facts held": 2.0,
+      "known depth": 29.8091
+     },
+     "work": {
+      "paid": 3031.0,
+      "needed": 1250.7117,
+      "taught": 602.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 163.0
+    }
+   }
+  },
+  {
+   "founder": 106,
+   "holds": [
+    "C1c",
+    "C1d"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2464,
+      "of its acts, read cut": 0.1461,
+      "best guess, read cut": 0.1248,
+      "cortex alone": 0.1137,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3586
+     },
+     "once": {
+      "acting": 0.8,
+      "table": 1.0,
+      "readout": 0.1162
+     },
+     "twice, second": {
+      "acting": 0.1395,
+      "of its acts, read cut": 0.1181
+     },
+     "late": {
+      "0.5": 0.7778,
+      "0.75": 0.2326,
+      "1": 0.1333,
+      "1.5": 0.1579,
+      "2": 0.1429
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 6.0,
+      "known questions": 38.0,
+      "known facts held": 6.0,
+      "known depth": 34.5028
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 145.7
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.643,
+      "of its acts, read cut": 0.6068,
+      "best guess, read cut": 0.722,
+      "cortex alone": 0.7836,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6319
+     },
+     "once": {
+      "acting": 0.6973,
+      "table": 1.0,
+      "readout": 0.1
+     },
+     "twice, second": {
+      "acting": 0.1163,
+      "of its acts, read cut": 0.138
+     },
+     "late": {
+      "0.5": 0.8222,
+      "0.75": 0.3256,
+      "1": 0.1667,
+      "1.5": 0.0789,
+      "2": 0.1667
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 41.0,
+      "known facts held": 1.0,
+      "known depth": 37.3872
+     },
+     "work": {
+      "paid": 3465.0,
+      "needed": 1510.6002,
+      "taught": 680.0,
+      "rehearsed": 680.0,
+      "nights": 0.0
+     },
+     "seconds": 418.8
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.5782,
+      "of its acts, read cut": 0.5928,
+      "best guess, read cut": 0.6445,
+      "cortex alone": 0.6967,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.515
+     },
+     "once": {
+      "acting": 0.5189,
+      "table": 1.0,
+      "readout": 0.0892
+     },
+     "twice, second": {
+      "acting": 0.1395,
+      "of its acts, read cut": 0.13
+     },
+     "late": {
+      "0.5": 0.5556,
+      "0.75": 0.3023,
+      "1": 0.2667,
+      "1.5": 0.1316,
+      "2": 0.2143
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 39.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3135.0,
+      "needed": 1366.6859,
+      "taught": 672.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 164.2
+    }
+   }
+  },
+  {
+   "founder": 107,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3652,
+      "of its acts, read cut": 0.1765,
+      "best guess, read cut": 0.1724,
+      "cortex alone": 0.2163,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4075
+     },
+     "once": {
+      "acting": 0.9058,
+      "table": 1.0,
+      "readout": 0.1204
+     },
+     "twice, second": {
+      "acting": 0.1293,
+      "of its acts, read cut": 0.1485
+     },
+     "late": {
+      "0.5": 0.973,
+      "0.75": 0.2917,
+      "1": 0.225,
+      "1.5": 0.0857,
+      "2": 0.22
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 10.0,
+      "known questions": 45.0,
+      "known facts held": 10.0,
+      "known depth": 27.3744
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 151.9
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.7461,
+      "of its acts, read cut": 0.7427,
+      "best guess, read cut": 0.815,
+      "cortex alone": 0.8433,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6458
+     },
+     "once": {
+      "acting": 0.9241,
+      "table": 1.0,
+      "readout": 0.1414
+     },
+     "twice, second": {
+      "acting": 0.1638,
+      "of its acts, read cut": 0.1603
+     },
+     "late": {
+      "0.5": 0.973,
+      "0.75": 0.4583,
+      "1": 0.4,
+      "1.5": 0.2286,
+      "2": 0.18
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 46.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 4261.0,
+      "needed": 2384.5847,
+      "taught": 957.0,
+      "rehearsed": 957.0,
+      "nights": 0.0
+     },
+     "seconds": 531.9
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.6975,
+      "of its acts, read cut": 0.7017,
+      "best guess, read cut": 0.7994,
+      "cortex alone": 0.837,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6536
+     },
+     "once": {
+      "acting": 0.7775,
+      "table": 1.0,
+      "readout": 0.1518
+     },
+     "twice, second": {
+      "acting": 0.1466,
+      "of its acts, read cut": 0.1393
+     },
+     "late": {
+      "0.5": 0.8378,
+      "0.75": 0.25,
+      "1": 0.35,
+      "1.5": 0.1429,
+      "2": 0.18
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 46.0,
+      "known facts held": 1.0,
+      "known depth": 47.3839
+     },
+     "work": {
+      "paid": 3920.0,
+      "needed": 2033.4234,
+      "taught": 844.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 170.1
+    }
+   }
+  },
+  {
+   "founder": 108,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.295,
+      "of its acts, read cut": 0.114,
+      "best guess, read cut": 0.1196,
+      "cortex alone": 0.1273,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3525
+     },
+     "once": {
+      "acting": 0.8895,
+      "table": 1.0,
+      "readout": 0.0988
+     },
+     "twice, second": {
+      "acting": 0.1613,
+      "of its acts, read cut": 0.1437
+     },
+     "late": {
+      "0.5": 0.9444,
+      "0.75": 0.3182,
+      "1": 0.5,
+      "1.5": 0.2,
+      "2": 0.1176
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 8.0,
+      "known questions": 46.0,
+      "known facts held": 8.0,
+      "known depth": 23.7523
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 152.6
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.7966,
+      "of its acts, read cut": 0.8203,
+      "best guess, read cut": 0.8758,
+      "cortex alone": 0.8835,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6289
+     },
+     "once": {
+      "acting": 0.9738,
+      "table": 1.0,
+      "readout": 0.1076
+     },
+     "twice, second": {
+      "acting": 0.129,
+      "of its acts, read cut": 0.1061
+     },
+     "late": {
+      "0.5": 0.9722,
+      "0.75": 0.5909,
+      "1": 0.4231,
+      "1.5": 0.3714,
+      "2": 0.2059
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 45.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 4383.0,
+      "needed": 2330.1035,
+      "taught": 864.0,
+      "rehearsed": 864.0,
+      "nights": 0.0
+     },
+     "seconds": 503.1
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.7205,
+      "of its acts, read cut": 0.725,
+      "best guess, read cut": 0.7981,
+      "cortex alone": 0.8012,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6227
+     },
+     "once": {
+      "acting": 0.7674,
+      "table": 1.0,
+      "readout": 0.1279
+     },
+     "twice, second": {
+      "acting": 0.1129,
+      "of its acts, read cut": 0.12
+     },
+     "late": {
+      "0.5": 0.75,
+      "0.75": 0.2955,
+      "1": 0.3846,
+      "1.5": 0.3143,
+      "2": 0.2353
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 45.0,
+      "known facts held": 1.0,
+      "known depth": 27.5585
+     },
+     "work": {
+      "paid": 3777.0,
+      "needed": 1869.6266,
+      "taught": 731.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 170.9
+    }
+   }
+  },
+  {
+   "founder": 109,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.4009,
+      "of its acts, read cut": 0.1496,
+      "best guess, read cut": 0.1429,
+      "cortex alone": 0.1181,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4796
+     },
+     "once": {
+      "acting": 0.8338,
+      "table": 1.0,
+      "readout": 0.1314
+     },
+     "twice, second": {
+      "acting": 0.084,
+      "of its acts, read cut": 0.112
+     },
+     "late": {
+      "0.5": 0.8571,
+      "0.75": 0.2571,
+      "1": 0.2857,
+      "1.5": 0.1111,
+      "2": 0.2059
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 11.0,
+      "known questions": 48.0,
+      "known facts held": 11.0,
+      "known depth": 31.7117
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 148.7
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.7318,
+      "of its acts, read cut": 0.7294,
+      "best guess, read cut": 0.7828,
+      "cortex alone": 0.8017,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6603
+     },
+     "once": {
+      "acting": 0.8097,
+      "table": 1.0,
+      "readout": 0.1367
+     },
+     "twice, second": {
+      "acting": 0.0763,
+      "of its acts, read cut": 0.0784
+     },
+     "late": {
+      "0.5": 0.7619,
+      "0.75": 0.3429,
+      "1": 0.3429,
+      "1.5": 0.1481,
+      "2": 0.0882
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 47.0,
+      "known facts held": 1.0,
+      "known depth": 30.1637
+     },
+     "work": {
+      "paid": 3823.0,
+      "needed": 1711.9919,
+      "taught": 750.0,
+      "rehearsed": 750.0,
+      "nights": 0.0
+     },
+     "seconds": 453.4
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.6458,
+      "of its acts, read cut": 0.6208,
+      "best guess, read cut": 0.7303,
+      "cortex alone": 0.7362,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6516
+     },
+     "once": {
+      "acting": 0.4075,
+      "table": 1.0,
+      "readout": 0.1153
+     },
+     "twice, second": {
+      "acting": 0.1145,
+      "of its acts, read cut": 0.0959
+     },
+     "late": {
+      "0.5": 0.4524,
+      "0.75": 0.1429,
+      "1": 0.2286,
+      "1.5": 0.1111,
+      "2": 0.2059
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 45.0,
+      "known facts held": 1.0,
+      "known depth": 30.1637
+     },
+     "work": {
+      "paid": 3091.0,
+      "needed": 1198.6357,
+      "taught": 735.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 168.8
+    }
+   }
+  },
+  {
+   "founder": 110,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.4095,
+      "of its acts, read cut": 0.1212,
+      "best guess, read cut": 0.1181,
+      "cortex alone": 0.0721,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4877
+     },
+     "once": {
+      "acting": 0.9174,
+      "table": 1.0,
+      "readout": 0.1425
+     },
+     "twice, second": {
+      "acting": 0.1419,
+      "of its acts, read cut": 0.1369
+     },
+     "late": {
+      "0.5": 0.8846,
+      "0.75": 0.1562,
+      "1": 0.25,
+      "1.5": 0.1471,
+      "2": 0.0256
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 13.0,
+      "known questions": 45.0,
+      "known facts held": 13.0,
+      "known depth": 31.5907
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 150.3
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.7071,
+      "of its acts, read cut": 0.7085,
+      "best guess, read cut": 0.8282,
+      "cortex alone": 0.8206,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6518
+     },
+     "once": {
+      "acting": 0.9259,
+      "table": 1.0,
+      "readout": 0.114
+     },
+     "twice, second": {
+      "acting": 0.1032,
+      "of its acts, read cut": 0.127
+     },
+     "late": {
+      "0.5": 0.9231,
+      "0.75": 0.6875,
+      "1": 0.3611,
+      "1.5": 0.2647,
+      "2": 0.1538
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 45.0,
+      "known facts held": 1.0,
+      "known depth": 34.6531
+     },
+     "work": {
+      "paid": 4290.0,
+      "needed": 2304.9273,
+      "taught": 863.0,
+      "rehearsed": 863.0,
+      "nights": 0.0
+     },
+     "seconds": 494.4
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.7255,
+      "of its acts, read cut": 0.7672,
+      "best guess, read cut": 0.8221,
+      "cortex alone": 0.8282,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6902
+     },
+     "once": {
+      "acting": 0.7835,
+      "table": 1.0,
+      "readout": 0.114
+     },
+     "twice, second": {
+      "acting": 0.129,
+      "of its acts, read cut": 0.1155
+     },
+     "late": {
+      "0.5": 0.7115,
+      "0.75": 0.625,
+      "1": 0.3611,
+      "1.5": 0.3235,
+      "2": 0.2308
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 44.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3985.0,
+      "needed": 1982.7386,
+      "taught": 761.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 170.6
+    }
+   }
+  },
+  {
+   "founder": 111,
+   "holds": [
+    "C1a",
+    "C1b",
+    "C1c",
+    "C1d",
+    "C2a"
+   ],
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2755,
+      "of its acts, read cut": 0.1081,
+      "best guess, read cut": 0.0956,
+      "cortex alone": 0.0211,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3695
+     },
+     "once": {
+      "acting": 0.6602,
+      "table": 1.0,
+      "readout": 0.116
+     },
+     "twice, second": {
+      "acting": 0.1339,
+      "of its acts, read cut": 0.1315
+     },
+     "late": {
+      "0.5": 0.7879,
+      "0.75": 0.2927,
+      "1": 0.2857,
+      "1.5": 0.2308,
+      "2": 0.093
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 9.0,
+      "known questions": 48.0,
+      "known facts held": 9.0,
+      "known depth": 23.1605
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 147.8
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.6629,
+      "of its acts, read cut": 0.6792,
+      "best guess, read cut": 0.8314,
+      "cortex alone": 0.8493,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6418
+     },
+     "once": {
+      "acting": 0.6823,
+      "table": 1.0,
+      "readout": 0.1188
+     },
+     "twice, second": {
+      "acting": 0.1496,
+      "of its acts, read cut": 0.1114
+     },
+     "late": {
+      "0.5": 0.7273,
+      "0.75": 0.5122,
+      "1": 0.2,
+      "1.5": 0.2051,
+      "2": 0.1628
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 47.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3486.0,
+      "needed": 1436.7158,
+      "taught": 636.0,
+      "rehearsed": 636.0,
+      "nights": 0.0
+     },
+     "seconds": 402.5
+    },
+    "consolidation, no rehearsal": {
+     "cold": {
+      "acting": 0.7261,
+      "of its acts, read cut": 0.724,
+      "best guess, read cut": 0.7747,
+      "cortex alone": 0.7796,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6677
+     },
+     "once": {
+      "acting": 0.6271,
+      "table": 1.0,
+      "readout": 0.1271
+     },
+     "twice, second": {
+      "acting": 0.1575,
+      "of its acts, read cut": 0.1279
+     },
+     "late": {
+      "0.5": 0.5758,
+      "0.75": 0.3415,
+      "1": 0.3429,
+      "1.5": 0.3077,
+      "2": 0.1628
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 46.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3229.0,
+      "needed": 1235.0354,
+      "taught": 571.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 164.4
+    }
+   }
+  }
+ ],
+ "hierarchy, live": [
+  {
+   "founder": 100,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.4241,
+      "of its acts, read cut": 0.1354,
+      "best guess, read cut": 0.1502,
+      "cortex alone": 0.1287,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.434
+     },
+     "once": {
+      "acting": 0.971,
+      "table": 1.0,
+      "readout": 0.1161
+     },
+     "twice, second": {
+      "acting": 0.188,
+      "of its acts, read cut": 0.1547
+     },
+     "late": {
+      "0.5": 0.9091,
+      "0.75": 0.234,
+      "1": 0.2,
+      "1.5": 0.25,
+      "2": 0.129
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 12.0,
+      "known questions": 46.0,
+      "known facts held": 12.0,
+      "known depth": 29.3033
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 114.4
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.5462,
+      "of its acts, read cut": 0.3173,
+      "best guess, read cut": 0.4274,
+      "cortex alone": 0.4125,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5248
+     },
+     "once": {
+      "acting": 0.9499,
+      "table": 1.0,
+      "readout": 0.1082
+     },
+     "twice, second": {
+      "acting": 0.1504,
+      "of its acts, read cut": 0.1282
+     },
+     "late": {
+      "0.5": 0.8788,
+      "0.75": 0.1702,
+      "1": 0.2,
+      "1.5": 0.1389,
+      "2": 0.2903
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 11.0,
+      "known questions": 46.0,
+      "known facts held": 11.0,
+      "known depth": 30.3417
+     },
+     "work": {
+      "paid": 524.0,
+      "needed": 391.435,
+      "taught": 163.0,
+      "rehearsed": 163.0,
+      "nights": 0.0
+     },
+     "seconds": 184.6
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.5462,
+      "of its acts, read cut": 0.2772,
+      "best guess, read cut": 0.5875,
+      "cortex alone": 0.6782,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5792
+     },
+     "once": {
+      "acting": 0.9367,
+      "table": 1.0,
+      "readout": 0.1161
+     },
+     "twice, second": {
+      "acting": 0.2331,
+      "of its acts, read cut": 0.1265
+     },
+     "late": {
+      "0.5": 0.9394,
+      "0.75": 0.2979,
+      "1": 0.3556,
+      "1.5": 0.1667,
+      "2": 0.0968
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 39.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 472.0,
+      "needed": 347.8132,
+      "taught": 89.0,
+      "rehearsed": 89.0,
+      "nights": 294.0
+     },
+     "seconds": 282.2
+    }
+   }
+  },
+  {
+   "founder": 101,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2668,
+      "of its acts, read cut": 0.1115,
+      "best guess, read cut": 0.1133,
+      "cortex alone": 0.0954,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3905
+     },
+     "once": {
+      "acting": 0.8918,
+      "table": 1.0,
+      "readout": 0.1186
+     },
+     "twice, second": {
+      "acting": 0.189,
+      "of its acts, read cut": 0.1436
+     },
+     "late": {
+      "0.5": 0.931,
+      "0.75": 0.359,
+      "1": 0.1795,
+      "1.5": 0.1579,
+      "2": 0.0732
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 6.0,
+      "known questions": 52.0,
+      "known facts held": 6.0,
+      "known depth": 26.0497
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 117.5
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.3383,
+      "of its acts, read cut": 0.2727,
+      "best guess, read cut": 0.2996,
+      "cortex alone": 0.313,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3934
+     },
+     "once": {
+      "acting": 0.8969,
+      "table": 1.0,
+      "readout": 0.1237
+     },
+     "twice, second": {
+      "acting": 0.2126,
+      "of its acts, read cut": 0.1237
+     },
+     "late": {
+      "0.5": 0.9655,
+      "0.75": 0.3846,
+      "1": 0.3333,
+      "1.5": 0.1842,
+      "2": 0.122
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 3.0,
+      "known questions": 50.0,
+      "known facts held": 3.0,
+      "known depth": 25.5876
+     },
+     "work": {
+      "paid": 719.0,
+      "needed": 493.3229,
+      "taught": 169.0,
+      "rehearsed": 169.0,
+      "nights": 0.0
+     },
+     "seconds": 194.6
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.6066,
+      "of its acts, read cut": 0.3251,
+      "best guess, read cut": 0.6557,
+      "cortex alone": 0.6617,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.617
+     },
+     "once": {
+      "acting": 0.8866,
+      "table": 1.0,
+      "readout": 0.1031
+     },
+     "twice, second": {
+      "acting": 0.1575,
+      "of its acts, read cut": 0.1219
+     },
+     "late": {
+      "0.5": 0.931,
+      "0.75": 0.3077,
+      "1": 0.2051,
+      "1.5": 0.2368,
+      "2": 0.1707
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 53.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 434.0,
+      "needed": 283.6528,
+      "taught": 109.0,
+      "rehearsed": 109.0,
+      "nights": 320.0
+     },
+     "seconds": 305.8
+    }
+   }
+  },
+  {
+   "founder": 102,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.1994,
+      "of its acts, read cut": 0.1279,
+      "best guess, read cut": 0.1166,
+      "cortex alone": 0.0567,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3405
+     },
+     "once": {
+      "acting": 0.8015,
+      "table": 1.0,
+      "readout": 0.0893
+     },
+     "twice, second": {
+      "acting": 0.1984,
+      "of its acts, read cut": 0.1081
+     },
+     "late": {
+      "0.5": 0.8974,
+      "0.75": 0.3704,
+      "1": 0.2895,
+      "1.5": 0.1333,
+      "2": 0.1471
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 45.0,
+      "known facts held": 5.0,
+      "known depth": 28.0422
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 120.4
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.2776,
+      "of its acts, read cut": 0.1854,
+      "best guess, read cut": 0.2561,
+      "cortex alone": 0.2761,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3742
+     },
+     "once": {
+      "acting": 0.7469,
+      "table": 1.0,
+      "readout": 0.129
+     },
+     "twice, second": {
+      "acting": 0.1349,
+      "of its acts, read cut": 0.1351
+     },
+     "late": {
+      "0.5": 0.8718,
+      "0.75": 0.3704,
+      "1": 0.3684,
+      "1.5": 0.2889,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 2.0,
+      "known questions": 44.0,
+      "known facts held": 2.0,
+      "known depth": 17.1751
+     },
+     "work": {
+      "paid": 836.0,
+      "needed": 476.0813,
+      "taught": 155.0,
+      "rehearsed": 155.0,
+      "nights": 0.0
+     },
+     "seconds": 197.5
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.6258,
+      "of its acts, read cut": 0.3167,
+      "best guess, read cut": 0.7423,
+      "cortex alone": 0.796,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6273
+     },
+     "once": {
+      "acting": 0.8288,
+      "table": 1.0,
+      "readout": 0.1414
+     },
+     "twice, second": {
+      "acting": 0.1905,
+      "of its acts, read cut": 0.1182
+     },
+     "late": {
+      "0.5": 0.8462,
+      "0.75": 0.3333,
+      "1": 0.3158,
+      "1.5": 0.2444,
+      "2": 0.1176
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 43.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 487.0,
+      "needed": 232.995,
+      "taught": 73.0,
+      "rehearsed": 73.0,
+      "nights": 286.0
+     },
+     "seconds": 274.4
+    }
+   }
+  },
+  {
+   "founder": 103,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3178,
+      "of its acts, read cut": 0.1201,
+      "best guess, read cut": 0.1188,
+      "cortex alone": 0.1445,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4318
+     },
+     "once": {
+      "acting": 0.954,
+      "table": 1.0,
+      "readout": 0.1509
+     },
+     "twice, second": {
+      "acting": 0.1852,
+      "of its acts, read cut": 0.1306
+     },
+     "late": {
+      "0.5": 0.8919,
+      "0.75": 0.4146,
+      "1": 0.3171,
+      "1.5": 0.2143,
+      "2": 0.0882
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 10.0,
+      "known questions": 40.0,
+      "known facts held": 10.0,
+      "known depth": 21.0967
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 109.0
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.3226,
+      "of its acts, read cut": 0.2117,
+      "best guess, read cut": 0.252,
+      "cortex alone": 0.2456,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4077
+     },
+     "once": {
+      "acting": 0.954,
+      "table": 1.0,
+      "readout": 0.1228
+     },
+     "twice, second": {
+      "acting": 0.163,
+      "of its acts, read cut": 0.1281
+     },
+     "late": {
+      "0.5": 0.9189,
+      "0.75": 0.4634,
+      "1": 0.2439,
+      "1.5": 0.1429,
+      "2": 0.2353
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 7.0,
+      "known questions": 41.0,
+      "known facts held": 7.0,
+      "known depth": 19.7442
+     },
+     "work": {
+      "paid": 590.0,
+      "needed": 452.6768,
+      "taught": 127.0,
+      "rehearsed": 127.0,
+      "nights": 0.0
+     },
+     "seconds": 171.4
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.5778,
+      "of its acts, read cut": 0.2939,
+      "best guess, read cut": 0.6404,
+      "cortex alone": 0.6453,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6051
+     },
+     "once": {
+      "acting": 0.9616,
+      "table": 1.0,
+      "readout": 0.156
+     },
+     "twice, second": {
+      "acting": 0.2444,
+      "of its acts, read cut": 0.1279
+     },
+     "late": {
+      "0.5": 0.973,
+      "0.75": 0.439,
+      "1": 0.2195,
+      "1.5": 0.0714,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 39.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 341.0,
+      "needed": 246.629,
+      "taught": 57.0,
+      "rehearsed": 57.0,
+      "nights": 288.0
+     },
+     "seconds": 258.5
+    }
+   }
+  },
+  {
+   "founder": 104,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3025,
+      "of its acts, read cut": 0.1399,
+      "best guess, read cut": 0.1719,
+      "cortex alone": 0.2198,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4612
+     },
+     "once": {
+      "acting": 0.8113,
+      "table": 1.0,
+      "readout": 0.1471
+     },
+     "twice, second": {
+      "acting": 0.1955,
+      "of its acts, read cut": 0.1288
+     },
+     "late": {
+      "0.5": 0.7959,
+      "0.75": 0.3125,
+      "1": 0.2286,
+      "1.5": 0.1613,
+      "2": 0.2162
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 8.0,
+      "known questions": 38.0,
+      "known facts held": 8.0,
+      "known depth": 33.0096
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 120.1
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.5421,
+      "of its acts, read cut": 0.3692,
+      "best guess, read cut": 0.4678,
+      "cortex alone": 0.5074,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5752
+     },
+     "once": {
+      "acting": 0.8603,
+      "table": 1.0,
+      "readout": 0.1103
+     },
+     "twice, second": {
+      "acting": 0.1805,
+      "of its acts, read cut": 0.1585
+     },
+     "late": {
+      "0.5": 0.8367,
+      "0.75": 0.3438,
+      "1": 0.2,
+      "1.5": 0.2258,
+      "2": 0.1081
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 32.0,
+      "known facts held": 5.0,
+      "known depth": 27.2497
+     },
+     "work": {
+      "paid": 559.0,
+      "needed": 266.8437,
+      "taught": 109.0,
+      "rehearsed": 109.0,
+      "nights": 0.0
+     },
+     "seconds": 167.1
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.7041,
+      "of its acts, read cut": 0.444,
+      "best guess, read cut": 0.7669,
+      "cortex alone": 0.8099,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6083
+     },
+     "once": {
+      "acting": 0.8554,
+      "table": 1.0,
+      "readout": 0.1397
+     },
+     "twice, second": {
+      "acting": 0.1955,
+      "of its acts, read cut": 0.131
+     },
+     "late": {
+      "0.5": 0.8163,
+      "0.75": 0.4062,
+      "1": 0.2857,
+      "1.5": 0.2903,
+      "2": 0.2432
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 29.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 472.0,
+      "needed": 196.3579,
+      "taught": 64.0,
+      "rehearsed": 64.0,
+      "nights": 217.0
+     },
+     "seconds": 235.1
+    }
+   }
+  },
+  {
+   "founder": 105,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2327,
+      "of its acts, read cut": 0.12,
+      "best guess, read cut": 0.0803,
+      "cortex alone": 0.0803,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.26
+     },
+     "once": {
+      "acting": 0.8177,
+      "table": 1.0,
+      "readout": 0.1233
+     },
+     "twice, second": {
+      "acting": 0.1594,
+      "of its acts, read cut": 0.1134
+     },
+     "late": {
+      "0.5": 0.8372,
+      "0.75": 0.2581,
+      "1": 0.303,
+      "1.5": 0.3333,
+      "2": 0.2195
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 8.0,
+      "known questions": 39.0,
+      "known facts held": 8.0,
+      "known depth": 26.91
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 120.1
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.3563,
+      "of its acts, read cut": 0.2451,
+      "best guess, read cut": 0.3178,
+      "cortex alone": 0.305,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4077
+     },
+     "once": {
+      "acting": 0.8472,
+      "table": 1.0,
+      "readout": 0.1206
+     },
+     "twice, second": {
+      "acting": 0.2101,
+      "of its acts, read cut": 0.1365
+     },
+     "late": {
+      "0.5": 0.7674,
+      "0.75": 0.3871,
+      "1": 0.2424,
+      "1.5": 0.2051,
+      "2": 0.0976
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 38.0,
+      "known facts held": 5.0,
+      "known depth": 27.4828
+     },
+     "work": {
+      "paid": 714.0,
+      "needed": 434.3541,
+      "taught": 163.0,
+      "rehearsed": 163.0,
+      "nights": 0.0
+     },
+     "seconds": 186.5
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.4703,
+      "of its acts, read cut": 0.264,
+      "best guess, read cut": 0.6437,
+      "cortex alone": 0.6324,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5281
+     },
+     "once": {
+      "acting": 0.8257,
+      "table": 1.0,
+      "readout": 0.1314
+     },
+     "twice, second": {
+      "acting": 0.2391,
+      "of its acts, read cut": 0.1244
+     },
+     "late": {
+      "0.5": 0.814,
+      "0.75": 0.3548,
+      "1": 0.303,
+      "1.5": 0.1538,
+      "2": 0.3171
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 36.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 553.0,
+      "needed": 285.1577,
+      "taught": 88.0,
+      "rehearsed": 88.0,
+      "nights": 318.0
+     },
+     "seconds": 294.5
+    }
+   }
+  },
+  {
+   "founder": 106,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.2733,
+      "of its acts, read cut": 0.1529,
+      "best guess, read cut": 0.1295,
+      "cortex alone": 0.1137,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3254
+     },
+     "once": {
+      "acting": 0.8568,
+      "table": 1.0,
+      "readout": 0.1135
+     },
+     "twice, second": {
+      "acting": 0.1705,
+      "of its acts, read cut": 0.1326
+     },
+     "late": {
+      "0.5": 0.8444,
+      "0.75": 0.3488,
+      "1": 0.3333,
+      "1.5": 0.3158,
+      "2": 0.1905
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 35.0,
+      "known facts held": 5.0,
+      "known depth": 33.0951
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 116.0
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.4123,
+      "of its acts, read cut": 0.2683,
+      "best guess, read cut": 0.3791,
+      "cortex alone": 0.4013,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4487
+     },
+     "once": {
+      "acting": 0.7838,
+      "table": 1.0,
+      "readout": 0.0838
+     },
+     "twice, second": {
+      "acting": 0.155,
+      "of its acts, read cut": 0.124
+     },
+     "late": {
+      "0.5": 0.8,
+      "0.75": 0.2558,
+      "1": 0.1667,
+      "1.5": 0.1316,
+      "2": 0.1905
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 3.0,
+      "known questions": 35.0,
+      "known facts held": 3.0,
+      "known depth": 34.3421
+     },
+     "work": {
+      "paid": 692.0,
+      "needed": 412.1686,
+      "taught": 135.0,
+      "rehearsed": 135.0,
+      "nights": 0.0
+     },
+     "seconds": 171.6
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.6967,
+      "of its acts, read cut": 0.43,
+      "best guess, read cut": 0.7488,
+      "cortex alone": 0.763,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6303
+     },
+     "once": {
+      "acting": 0.8946,
+      "table": 1.0,
+      "readout": 0.0946
+     },
+     "twice, second": {
+      "acting": 0.1628,
+      "of its acts, read cut": 0.1249
+     },
+     "late": {
+      "0.5": 0.9111,
+      "0.75": 0.3256,
+      "1": 0.2333,
+      "1.5": 0.1842,
+      "2": 0.1905
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 31.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 400.0,
+      "needed": 214.0905,
+      "taught": 65.0,
+      "rehearsed": 65.0,
+      "nights": 290.0
+     },
+     "seconds": 261.7
+    }
+   }
+  },
+  {
+   "founder": 107,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3762,
+      "of its acts, read cut": 0.1802,
+      "best guess, read cut": 0.1787,
+      "cortex alone": 0.2163,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.384
+     },
+     "once": {
+      "acting": 0.9293,
+      "table": 1.0,
+      "readout": 0.1257
+     },
+     "twice, second": {
+      "acting": 0.1983,
+      "of its acts, read cut": 0.1527
+     },
+     "late": {
+      "0.5": 0.9459,
+      "0.75": 0.3542,
+      "1": 0.3,
+      "1.5": 0.1143,
+      "2": 0.24
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 10.0,
+      "known questions": 42.0,
+      "known facts held": 10.0,
+      "known depth": 27.5903
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 109.5
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.3997,
+      "of its acts, read cut": 0.2713,
+      "best guess, read cut": 0.3292,
+      "cortex alone": 0.431,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4138
+     },
+     "once": {
+      "acting": 0.9241,
+      "table": 1.0,
+      "readout": 0.1571
+     },
+     "twice, second": {
+      "acting": 0.1983,
+      "of its acts, read cut": 0.1199
+     },
+     "late": {
+      "0.5": 1.0,
+      "0.75": 0.3542,
+      "1": 0.15,
+      "1.5": 0.1429,
+      "2": 0.18
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 43.0,
+      "known facts held": 5.0,
+      "known depth": 23.6876
+     },
+     "work": {
+      "paid": 649.0,
+      "needed": 467.1123,
+      "taught": 150.0,
+      "rehearsed": 150.0,
+      "nights": 0.0
+     },
+     "seconds": 179.7
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.4812,
+      "of its acts, read cut": 0.2214,
+      "best guess, read cut": 0.5799,
+      "cortex alone": 0.6395,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5674
+     },
+     "once": {
+      "acting": 0.9031,
+      "table": 1.0,
+      "readout": 0.144
+     },
+     "twice, second": {
+      "acting": 0.1983,
+      "of its acts, read cut": 0.1282
+     },
+     "late": {
+      "0.5": 0.9459,
+      "0.75": 0.3542,
+      "1": 0.2,
+      "1.5": 0.1143,
+      "2": 0.22
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 44.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 499.0,
+      "needed": 353.6745,
+      "taught": 76.0,
+      "rehearsed": 76.0,
+      "nights": 328.0
+     },
+     "seconds": 271.0
+    }
+   }
+  },
+  {
+   "founder": 108,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3028,
+      "of its acts, read cut": 0.1019,
+      "best guess, read cut": 0.1009,
+      "cortex alone": 0.1273,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.368
+     },
+     "once": {
+      "acting": 0.9302,
+      "table": 1.0,
+      "readout": 0.1221
+     },
+     "twice, second": {
+      "acting": 0.1694,
+      "of its acts, read cut": 0.1522
+     },
+     "late": {
+      "0.5": 0.9722,
+      "0.75": 0.4545,
+      "1": 0.4231,
+      "1.5": 0.1429,
+      "2": 0.0882
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 8.0,
+      "known questions": 37.0,
+      "known facts held": 8.0,
+      "known depth": 25.2589
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 108.9
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.3401,
+      "of its acts, read cut": 0.17,
+      "best guess, read cut": 0.2236,
+      "cortex alone": 0.2578,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3975
+     },
+     "once": {
+      "acting": 0.9244,
+      "table": 1.0,
+      "readout": 0.1134
+     },
+     "twice, second": {
+      "acting": 0.1371,
+      "of its acts, read cut": 0.1274
+     },
+     "late": {
+      "0.5": 0.9722,
+      "0.75": 0.3864,
+      "1": 0.4231,
+      "1.5": 0.2571,
+      "2": 0.1471
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 6.0,
+      "known questions": 41.0,
+      "known facts held": 6.0,
+      "known depth": 23.808
+     },
+     "work": {
+      "paid": 780.0,
+      "needed": 589.889,
+      "taught": 183.0,
+      "rehearsed": 183.0,
+      "nights": 0.0
+     },
+     "seconds": 197.9
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.2547,
+      "of its acts, read cut": 0.1669,
+      "best guess, read cut": 0.382,
+      "cortex alone": 0.4208,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3975
+     },
+     "once": {
+      "acting": 0.875,
+      "table": 1.0,
+      "readout": 0.1105
+     },
+     "twice, second": {
+      "acting": 0.2097,
+      "of its acts, read cut": 0.1334
+     },
+     "late": {
+      "0.5": 0.8611,
+      "0.75": 0.6136,
+      "1": 0.3077,
+      "1.5": 0.2,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 36.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 748.0,
+      "needed": 544.4373,
+      "taught": 69.0,
+      "rehearsed": 69.0,
+      "nights": 374.0
+     },
+     "seconds": 283.4
+    }
+   }
+  },
+  {
+   "founder": 109,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3717,
+      "of its acts, read cut": 0.1471,
+      "best guess, read cut": 0.1224,
+      "cortex alone": 0.1181,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4402
+     },
+     "once": {
+      "acting": 0.9062,
+      "table": 1.0,
+      "readout": 0.1367
+     },
+     "twice, second": {
+      "acting": 0.1374,
+      "of its acts, read cut": 0.1114
+     },
+     "late": {
+      "0.5": 0.9048,
+      "0.75": 0.2857,
+      "1": 0.3429,
+      "1.5": 0.2593,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 10.0,
+      "known questions": 48.0,
+      "known facts held": 10.0,
+      "known depth": 31.8705
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 107.7
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.414,
+      "of its acts, read cut": 0.3103,
+      "best guess, read cut": 0.3528,
+      "cortex alone": 0.3615,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4636
+     },
+     "once": {
+      "acting": 0.8177,
+      "table": 1.0,
+      "readout": 0.1394
+     },
+     "twice, second": {
+      "acting": 0.1679,
+      "of its acts, read cut": 0.1034
+     },
+     "late": {
+      "0.5": 0.8095,
+      "0.75": 0.2286,
+      "1": 0.3143,
+      "1.5": 0.1111,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 4.0,
+      "known questions": 43.0,
+      "known facts held": 4.0,
+      "known depth": 36.1834
+     },
+     "work": {
+      "paid": 767.0,
+      "needed": 452.4176,
+      "taught": 176.0,
+      "rehearsed": 176.0,
+      "nights": 0.0
+     },
+     "seconds": 193.6
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.4111,
+      "of its acts, read cut": 0.1922,
+      "best guess, read cut": 0.5525,
+      "cortex alone": 0.5598,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5131
+     },
+     "once": {
+      "acting": 0.7158,
+      "table": 1.0,
+      "readout": 0.1233
+     },
+     "twice, second": {
+      "acting": 0.1603,
+      "of its acts, read cut": 0.1154
+     },
+     "late": {
+      "0.5": 0.7619,
+      "0.75": 0.2857,
+      "1": 0.3714,
+      "1.5": 0.3333,
+      "2": 0.3824
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 46.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 606.0,
+      "needed": 328.4313,
+      "taught": 69.0,
+      "rehearsed": 69.0,
+      "nights": 290.0
+     },
+     "seconds": 243.8
+    }
+   }
+  },
+  {
+   "founder": 110,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.3896,
+      "of its acts, read cut": 0.1137,
+      "best guess, read cut": 0.1196,
+      "cortex alone": 0.0721,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4509
+     },
+     "once": {
+      "acting": 0.9316,
+      "table": 1.0,
+      "readout": 0.1197
+     },
+     "twice, second": {
+      "acting": 0.2,
+      "of its acts, read cut": 0.1415
+     },
+     "late": {
+      "0.5": 0.9038,
+      "0.75": 0.25,
+      "1": 0.0833,
+      "1.5": 0.1471,
+      "2": 0.1538
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 11.0,
+      "known questions": 44.0,
+      "known facts held": 11.0,
+      "known depth": 31.7292
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 109.1
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.4601,
+      "of its acts, read cut": 0.2683,
+      "best guess, read cut": 0.3558,
+      "cortex alone": 0.3497,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5046
+     },
+     "once": {
+      "acting": 0.9031,
+      "table": 1.0,
+      "readout": 0.1225
+     },
+     "twice, second": {
+      "acting": 0.2194,
+      "of its acts, read cut": 0.1223
+     },
+     "late": {
+      "0.5": 0.9231,
+      "0.75": 0.2812,
+      "1": 0.2778,
+      "1.5": 0.2647,
+      "2": 0.1538
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 6.0,
+      "known questions": 45.0,
+      "known facts held": 6.0,
+      "known depth": 33.6991
+     },
+     "work": {
+      "paid": 515.0,
+      "needed": 376.7603,
+      "taught": 130.0,
+      "rehearsed": 130.0,
+      "nights": 0.0
+     },
+     "seconds": 154.2
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.6166,
+      "of its acts, read cut": 0.2311,
+      "best guess, read cut": 0.727,
+      "cortex alone": 0.7592,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6212
+     },
+     "once": {
+      "acting": 0.9459,
+      "table": 1.0,
+      "readout": 0.0912
+     },
+     "twice, second": {
+      "acting": 0.1742,
+      "of its acts, read cut": 0.1224
+     },
+     "late": {
+      "0.5": 0.9423,
+      "0.75": 0.2812,
+      "1": 0.1667,
+      "1.5": 0.1471,
+      "2": 0.1538
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 47.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 408.0,
+      "needed": 307.4746,
+      "taught": 70.0,
+      "rehearsed": 70.0,
+      "nights": 343.0
+     },
+     "seconds": 258.3
+    }
+   }
+  },
+  {
+   "founder": 111,
+   "arms": {
+    "no consolidation": {
+     "cold": {
+      "acting": 0.248,
+      "of its acts, read cut": 0.1077,
+      "best guess, read cut": 0.0859,
+      "cortex alone": 0.0211,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3533
+     },
+     "once": {
+      "acting": 0.7901,
+      "table": 1.0,
+      "readout": 0.1381
+     },
+     "twice, second": {
+      "acting": 0.0945,
+      "of its acts, read cut": 0.1202
+     },
+     "late": {
+      "0.5": 0.8182,
+      "0.75": 0.3902,
+      "1": 0.2571,
+      "1.5": 0.1795,
+      "2": 0.1395
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 8.0,
+      "known questions": 45.0,
+      "known facts held": 8.0,
+      "known depth": 24.2631
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 123.2
+    },
+    "consolidation": {
+     "cold": {
+      "acting": 0.4263,
+      "of its acts, read cut": 0.3081,
+      "best guess, read cut": 0.4084,
+      "cortex alone": 0.436,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4473
+     },
+     "once": {
+      "acting": 0.8287,
+      "table": 1.0,
+      "readout": 0.1077
+     },
+     "twice, second": {
+      "acting": 0.1575,
+      "of its acts, read cut": 0.1189
+     },
+     "late": {
+      "0.5": 0.7879,
+      "0.75": 0.3659,
+      "1": 0.3143,
+      "1.5": 0.2821,
+      "2": 0.2558
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 47.0,
+      "known facts held": 5.0,
+      "known depth": 25.5832
+     },
+     "work": {
+      "paid": 640.0,
+      "needed": 369.5011,
+      "taught": 129.0,
+      "rehearsed": 129.0,
+      "nights": 0.0
+     },
+     "seconds": 156.1
+    },
+    "consolidation, nights": {
+     "cold": {
+      "acting": 0.3323,
+      "of its acts, read cut": 0.2763,
+      "best guess, read cut": 0.4408,
+      "cortex alone": 0.5089,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4959
+     },
+     "once": {
+      "acting": 0.6602,
+      "table": 1.0,
+      "readout": 0.1133
+     },
+     "twice, second": {
+      "acting": 0.126,
+      "of its acts, read cut": 0.1071
+     },
+     "late": {
+      "0.5": 0.6667,
+      "0.75": 0.2195,
+      "1": 0.2286,
+      "1.5": 0.2308,
+      "2": 0.2558
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 44.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 704.0,
+      "needed": 307.2395,
+      "taught": 62.0,
+      "rehearsed": 62.0,
+      "nights": 253.0
+     },
+     "seconds": 229.4
+    }
+   }
+  }
+ ],
+ "hierarchy, other arms": [
+  {
+   "founder": 100,
+   "arms": {
+    "consolidation, the founder's read": {
+     "cold": {
+      "acting": 0.3894,
+      "of its acts, read cut": 0.7723,
+      "best guess, read cut": 0.8498,
+      "cortex alone": 0.8828,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5743
+     },
+     "once": {
+      "acting": 0.7467,
+      "table": 1.0,
+      "readout": 0.1451
+     },
+     "twice, second": {
+      "acting": 0.2105,
+      "of its acts, read cut": 0.122
+     },
+     "late": {
+      "0.5": 0.697,
+      "0.75": 0.4255,
+      "1": 0.4444,
+      "1.5": 0.25,
+      "2": 0.2903
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 18.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3561.0,
+      "needed": 2083.2688,
+      "taught": 846.0,
+      "rehearsed": 846.0,
+      "nights": 0.0
+     },
+     "seconds": 543.0
+    },
+    "consolidation at a quarter of the rate": {
+     "cold": {
+      "acting": 0.6749,
+      "of its acts, read cut": 0.6159,
+      "best guess, read cut": 0.7376,
+      "cortex alone": 0.7937,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6403
+     },
+     "once": {
+      "acting": 0.9789,
+      "table": 1.0,
+      "readout": 0.1346
+     },
+     "twice, second": {
+      "acting": 0.1729,
+      "of its acts, read cut": 0.1404
+     },
+     "late": {
+      "0.5": 0.8788,
+      "0.75": 0.383,
+      "1": 0.3556,
+      "1.5": 0.1667,
+      "2": 0.129
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 3.0,
+      "known questions": 46.0,
+      "known facts held": 3.0,
+      "known depth": 31.9345
+     },
+     "work": {
+      "paid": 4251.0,
+      "needed": 2686.462,
+      "taught": 1356.0,
+      "rehearsed": 1356.0,
+      "nights": 0.0
+     },
+     "seconds": 711.9
+    },
+    "no consolidation, 4x": {
+     "cold": {
+      "acting": 0.4109,
+      "of its acts, read cut": 0.1386,
+      "best guess, read cut": 0.1271,
+      "cortex alone": 0.1287,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5792
+     },
+     "once": {
+      "acting": 0.4485,
+      "table": 1.0,
+      "readout": 0.1346
+     },
+     "twice, second": {
+      "acting": 0.3158,
+      "of its acts, read cut": 0.132
+     },
+     "late": {
+      "0.5": 0.5152,
+      "0.75": 0.3191,
+      "1": 0.4,
+      "1.5": 0.2778,
+      "2": 0.5161
+     },
+     "bank": {
+      "slots": 512.0,
+      "known tellings": 36.0,
+      "known questions": 78.0,
+      "known facts held": 36.0,
+      "known depth": 36.0717
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 146.9
+    }
+   }
+  },
+  {
+   "founder": 101,
+   "arms": {
+    "consolidation, the founder's read": {
+     "cold": {
+      "acting": 0.1371,
+      "of its acts, read cut": 0.5437,
+      "best guess, read cut": 0.7556,
+      "cortex alone": 0.8048,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4337
+     },
+     "once": {
+      "acting": 0.6443,
+      "table": 1.0,
+      "readout": 0.1572
+     },
+     "twice, second": {
+      "acting": 0.1417,
+      "of its acts, read cut": 0.1407
+     },
+     "late": {
+      "0.5": 0.6552,
+      "0.75": 0.4359,
+      "1": 0.4359,
+      "1.5": 0.4211,
+      "2": 0.122
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 41.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 2676.0,
+      "needed": 1405.3515,
+      "taught": 578.0,
+      "rehearsed": 578.0,
+      "nights": 0.0
+     },
+     "seconds": 429.0
+    },
+    "consolidation at a quarter of the rate": {
+     "cold": {
+      "acting": 0.5246,
+      "of its acts, read cut": 0.5259,
+      "best guess, read cut": 0.6349,
+      "cortex alone": 0.6498,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5887
+     },
+     "once": {
+      "acting": 0.9149,
+      "table": 1.0,
+      "readout": 0.1392
+     },
+     "twice, second": {
+      "acting": 0.1496,
+      "of its acts, read cut": 0.1175
+     },
+     "late": {
+      "0.5": 0.931,
+      "0.75": 0.5641,
+      "1": 0.3333,
+      "1.5": 0.2105,
+      "2": 0.2439
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 53.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 3862.0,
+      "needed": 2361.5256,
+      "taught": 1012.0,
+      "rehearsed": 1012.0,
+      "nights": 0.0
+     },
+     "seconds": 573.0
+    },
+    "no consolidation, 4x": {
+     "cold": {
+      "acting": 0.7526,
+      "of its acts, read cut": 0.1491,
+      "best guess, read cut": 0.1624,
+      "cortex alone": 0.1684,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6006
+     },
+     "once": {
+      "acting": 0.8247,
+      "table": 1.0,
+      "readout": 0.1289
+     },
+     "twice, second": {
+      "acting": 0.6378,
+      "of its acts, read cut": 0.1494
+     },
+     "late": {
+      "0.5": 0.8276,
+      "0.75": 0.8205,
+      "1": 0.8974,
+      "1.5": 0.9737,
+      "2": 0.8293
+     },
+     "bank": {
+      "slots": 512.0,
+      "known tellings": 36.0,
+      "known questions": 85.0,
+      "known facts held": 36.0,
+      "known depth": 33.7675
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 152.3
+    }
+   }
+  },
+  {
+   "founder": 102,
+   "arms": {
+    "consolidation, the founder's read": {
+     "cold": {
+      "acting": 0.184,
+      "of its acts, read cut": 0.5436,
+      "best guess, read cut": 0.8113,
+      "cortex alone": 0.8466,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4494
+     },
+     "once": {
+      "acting": 0.5757,
+      "table": 1.0,
+      "readout": 0.1166
+     },
+     "twice, second": {
+      "acting": 0.2222,
+      "of its acts, read cut": 0.1113
+     },
+     "late": {
+      "0.5": 0.6667,
+      "0.75": 0.2963,
+      "1": 0.3158,
+      "1.5": 0.3333,
+      "2": 0.2647
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 0.0,
+      "known questions": 31.0,
+      "known facts held": 0.0,
+      "known depth": 0.0
+     },
+     "work": {
+      "paid": 2658.0,
+      "needed": 1372.6812,
+      "taught": 592.0,
+      "rehearsed": 592.0,
+      "nights": 0.0
+     },
+     "seconds": 394.3
+    },
+    "consolidation at a quarter of the rate": {
+     "cold": {
+      "acting": 0.5015,
+      "of its acts, read cut": 0.4871,
+      "best guess, read cut": 0.6503,
+      "cortex alone": 0.7316,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5552
+     },
+     "once": {
+      "acting": 0.8387,
+      "table": 1.0,
+      "readout": 0.1191
+     },
+     "twice, second": {
+      "acting": 0.1587,
+      "of its acts, read cut": 0.1275
+     },
+     "late": {
+      "0.5": 0.9231,
+      "0.75": 0.4444,
+      "1": 0.2895,
+      "1.5": 0.2444,
+      "2": 0.2353
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 46.0,
+      "known facts held": 1.0,
+      "known depth": 34.2853
+     },
+     "work": {
+      "paid": 3464.0,
+      "needed": 1988.6018,
+      "taught": 960.0,
+      "rehearsed": 960.0,
+      "nights": 0.0
+     },
+     "seconds": 538.0
+    },
+    "no consolidation, 4x": {
+     "cold": {
+      "acting": 0.7914,
+      "of its acts, read cut": 0.1439,
+      "best guess, read cut": 0.1442,
+      "cortex alone": 0.1948,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.638
+     },
+     "once": {
+      "acting": 0.8462,
+      "table": 1.0,
+      "readout": 0.0993
+     },
+     "twice, second": {
+      "acting": 0.6825,
+      "of its acts, read cut": 0.135
+     },
+     "late": {
+      "0.5": 0.8974,
+      "0.75": 0.8148,
+      "1": 0.8158,
+      "1.5": 0.8667,
+      "2": 0.8235
+     },
+     "bank": {
+      "slots": 512.0,
+      "known tellings": 36.0,
+      "known questions": 89.0,
+      "known facts held": 36.0,
+      "known depth": 34.6742
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 152.3
+    }
+   }
+  },
+  {
+   "founder": 103,
+   "arms": {
+    "consolidation, the founder's read": {
+     "cold": {
+      "acting": 0.2713,
+      "of its acts, read cut": 0.7053,
+      "best guess, read cut": 0.8411,
+      "cortex alone": 0.8299,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4655
+     },
+     "once": {
+      "acting": 0.8389,
+      "table": 1.0,
+      "readout": 0.1662
+     },
+     "twice, second": {
+      "acting": 0.1333,
+      "of its acts, read cut": 0.1382
+     },
+     "late": {
+      "0.5": 0.7568,
+      "0.75": 0.6341,
+      "1": 0.4634,
+      "1.5": 0.3929,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 22.0,
+      "known facts held": 1.0,
+      "known depth": 28.1398
+     },
+     "work": {
+      "paid": 3407.0,
+      "needed": 2068.2139,
+      "taught": 834.0,
+      "rehearsed": 834.0,
+      "nights": 0.0
+     },
+     "seconds": 494.6
+    },
+    "consolidation at a quarter of the rate": {
+     "cold": {
+      "acting": 0.6244,
+      "of its acts, read cut": 0.5967,
+      "best guess, read cut": 0.7705,
+      "cortex alone": 0.8138,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6453
+     },
+     "once": {
+      "acting": 0.9437,
+      "table": 1.0,
+      "readout": 0.1611
+     },
+     "twice, second": {
+      "acting": 0.1556,
+      "of its acts, read cut": 0.1524
+     },
+     "late": {
+      "0.5": 0.8378,
+      "0.75": 0.4634,
+      "1": 0.2195,
+      "1.5": 0.1071,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 2.0,
+      "known questions": 47.0,
+      "known facts held": 2.0,
+      "known depth": 8.6776
+     },
+     "work": {
+      "paid": 4197.0,
+      "needed": 2768.3912,
+      "taught": 1372.0,
+      "rehearsed": 1372.0,
+      "nights": 0.0
+     },
+     "seconds": 700.4
+    },
+    "no consolidation, 4x": {
+     "cold": {
+      "acting": 0.1846,
+      "of its acts, read cut": 0.1146,
+      "best guess, read cut": 0.0947,
+      "cortex alone": 0.0482,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4799
+     },
+     "once": {
+      "acting": 0.2506,
+      "table": 1.0,
+      "readout": 0.1509
+     },
+     "twice, second": {
+      "acting": 0.2222,
+      "of its acts, read cut": 0.1283
+     },
+     "late": {
+      "0.5": 0.2703,
+      "0.75": 0.3415,
+      "1": 0.1463,
+      "1.5": 0.1071,
+      "2": 0.1765
+     },
+     "bank": {
+      "slots": 512.0,
+      "known tellings": 36.0,
+      "known questions": 65.0,
+      "known facts held": 36.0,
+      "known depth": 32.6138
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 113.3
+    }
+   }
+  },
+  {
+   "founder": 104,
+   "arms": {
+    "consolidation, the founder's read": {
+     "cold": {
+      "acting": 0.1835,
+      "of its acts, read cut": 0.4287,
+      "best guess, read cut": 0.5835,
+      "cortex alone": 0.7256,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4149
+     },
+     "once": {
+      "acting": 0.6029,
+      "table": 1.0,
+      "readout": 0.1397
+     },
+     "twice, second": {
+      "acting": 0.1504,
+      "of its acts, read cut": 0.1379
+     },
+     "late": {
+      "0.5": 0.551,
+      "0.75": 0.375,
+      "1": 0.3143,
+      "1.5": 0.1935,
+      "2": 0.2432
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 1.0,
+      "known questions": 25.0,
+      "known facts held": 1.0,
+      "known depth": 14.0591
+     },
+     "work": {
+      "paid": 2477.0,
+      "needed": 1110.7955,
+      "taught": 519.0,
+      "rehearsed": 519.0,
+      "nights": 0.0
+     },
+     "seconds": 368.5
+    },
+    "consolidation at a quarter of the rate": {
+     "cold": {
+      "acting": 0.5967,
+      "of its acts, read cut": 0.5403,
+      "best guess, read cut": 0.6843,
+      "cortex alone": 0.7174,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.5983
+     },
+     "once": {
+      "acting": 0.7034,
+      "table": 1.0,
+      "readout": 0.125
+     },
+     "twice, second": {
+      "acting": 0.1429,
+      "of its acts, read cut": 0.137
+     },
+     "late": {
+      "0.5": 0.6939,
+      "0.75": 0.4062,
+      "1": 0.3714,
+      "1.5": 0.2581,
+      "2": 0.1622
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 2.0,
+      "known questions": 39.0,
+      "known facts held": 2.0,
+      "known depth": 26.3075
+     },
+     "work": {
+      "paid": 3287.0,
+      "needed": 1455.4563,
+      "taught": 806.0,
+      "rehearsed": 806.0,
+      "nights": 0.0
+     },
+     "seconds": 480.2
+    },
+    "no consolidation, 4x": {
+     "cold": {
+      "acting": 0.9339,
+      "of its acts, read cut": 0.1496,
+      "best guess, read cut": 0.1785,
+      "cortex alone": 0.238,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.6149
+     },
+     "once": {
+      "acting": 0.924,
+      "table": 1.0,
+      "readout": 0.1127
+     },
+     "twice, second": {
+      "acting": 0.7368,
+      "of its acts, read cut": 0.1222
+     },
+     "late": {
+      "0.5": 0.8776,
+      "0.75": 0.875,
+      "1": 0.9429,
+      "1.5": 0.9032,
+      "2": 0.8919
+     },
+     "bank": {
+      "slots": 512.0,
+      "known tellings": 36.0,
+      "known questions": 71.0,
+      "known facts held": 36.0,
+      "known depth": 33.2918
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 158.2
+    }
+   }
+  },
+  {
+   "founder": 105,
+   "arms": {
+    "consolidation, the founder's read": {
+     "cold": {
+      "acting": 0.1701,
+      "of its acts, read cut": 0.3276,
+      "best guess, read cut": 0.5233,
+      "cortex alone": 0.573,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.3981
+     },
+     "once": {
+      "acting": 0.4879,
+      "table": 1.0,
+      "readout": 0.1126
+     },
+     "twice, second": {
+      "acting": 0.1594,
+      "of its acts, read cut": 0.1242
+     },
+     "late": {
+      "0.5": 0.5581,
+      "0.75": 0.1935,
+      "1": 0.2121,
+      "1.5": 0.1282,
+      "2": 0.1463
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 3.0,
+      "known questions": 37.0,
+      "known facts held": 3.0,
+      "known depth": 22.7874
+     },
+     "work": {
+      "paid": 2114.0,
+      "needed": 923.6209,
+      "taught": 524.0,
+      "rehearsed": 524.0,
+      "nights": 0.0
+     },
+     "seconds": 367.3
+    },
+    "consolidation at a quarter of the rate": {
+     "cold": {
+      "acting": 0.4045,
+      "of its acts, read cut": 0.3789,
+      "best guess, read cut": 0.4944,
+      "cortex alone": 0.5217,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.4302
+     },
+     "once": {
+      "acting": 0.7158,
+      "table": 1.0,
+      "readout": 0.1233
+     },
+     "twice, second": {
+      "acting": 0.1377,
+      "of its acts, read cut": 0.1098
+     },
+     "late": {
+      "0.5": 0.6744,
+      "0.75": 0.2903,
+      "1": 0.303,
+      "1.5": 0.2051,
+      "2": 0.2195
+     },
+     "bank": {
+      "slots": 128.0,
+      "known tellings": 5.0,
+      "known questions": 44.0,
+      "known facts held": 5.0,
+      "known depth": 22.9809
+     },
+     "work": {
+      "paid": 3102.0,
+      "needed": 1716.5819,
+      "taught": 866.0,
+      "rehearsed": 866.0,
+      "nights": 0.0
+     },
+     "seconds": 499.2
+    },
+    "no consolidation, 4x": {
+     "cold": {
+      "acting": 0.5441,
+      "of its acts, read cut": 0.1187,
+      "best guess, read cut": 0.0706,
+      "cortex alone": 0.0803,
+      "table": 0.0,
+      "table 4x": 0.0,
+      "readout": 0.512
+     },
+     "once": {
+      "acting": 0.5442,
+      "table": 1.0,
+      "readout": 0.1367
+     },
+     "twice, second": {
+      "acting": 0.4855,
+      "of its acts, read cut": 0.1283
+     },
+     "late": {
+      "0.5": 0.6047,
+      "0.75": 0.5484,
+      "1": 0.5455,
+      "1.5": 0.5128,
+      "2": 0.5122
+     },
+     "bank": {
+      "slots": 512.0,
+      "known tellings": 36.0,
+      "known questions": 75.0,
+      "known facts held": 36.0,
+      "known depth": 33.2086
+     },
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0,
+      "nights": 0.0
+     },
+     "seconds": 152.9
+    }
+   }
+  }
+ ],
+ "shared": [
+  {
+   "founder": 100,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 822.0,
+      "ruled": 0.9896,
+      "never told": 1.0,
+      "rule cell": 1.0,
+      "rule off": 0.0938,
+      "plain": 0.2031,
+      "known": 1.0
+     },
+     "once, second half": 0.9707,
+     "work": {
+      "paid": 5270.0,
+      "needed": 1463.9077,
+      "taught": 822.0,
+      "rehearsed": 822.0
+     },
+     "seconds": 442.8
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.0833,
+      "never told": 0.1406,
+      "rule cell": 0.125,
+      "rule off": 0.1406,
+      "plain": 0.1875,
+      "known": 0.0833
+     },
+     "once, second half": 0.9629,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 103.9
+    }
+   }
+  },
+  {
+   "founder": 101,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 709.0,
+      "ruled": 1.0,
+      "never told": 1.0,
+      "rule cell": 1.0,
+      "rule off": 0.1719,
+      "plain": 0.0781,
+      "known": 1.0
+     },
+     "once, second half": 0.918,
+     "work": {
+      "paid": 5098.0,
+      "needed": 1232.1823,
+      "taught": 709.0,
+      "rehearsed": 709.0
+     },
+     "seconds": 471.1
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.0677,
+      "never told": 0.0156,
+      "rule cell": 0.125,
+      "rule off": 0.1094,
+      "plain": 0.1719,
+      "known": 0.0833
+     },
+     "once, second half": 0.85,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 136.3
+    }
+   }
+  },
+  {
+   "founder": 102,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 747.0,
+      "ruled": 0.9948,
+      "never told": 0.875,
+      "rule cell": 1.0,
+      "rule off": 0.0938,
+      "plain": 0.0312,
+      "known": 1.0
+     },
+     "once, second half": 0.8604,
+     "work": {
+      "paid": 5161.0,
+      "needed": 1223.2061,
+      "taught": 747.0,
+      "rehearsed": 747.0
+     },
+     "seconds": 487.7
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.1302,
+      "never told": 0.1875,
+      "rule cell": 0.125,
+      "rule off": 0.125,
+      "plain": 0.125,
+      "known": 0.0
+     },
+     "once, second half": 0.9083,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 136.4
+    }
+   }
+  },
+  {
+   "founder": 103,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 889.0,
+      "ruled": 0.9896,
+      "never told": 0.9844,
+      "rule cell": 1.0,
+      "rule off": 0.125,
+      "plain": 0.125,
+      "known": 1.0
+     },
+     "once, second half": 0.8695,
+     "work": {
+      "paid": 5236.0,
+      "needed": 1445.6705,
+      "taught": 889.0,
+      "rehearsed": 889.0
+     },
+     "seconds": 611.7
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.2292,
+      "never told": 0.2344,
+      "rule cell": 0.25,
+      "rule off": 0.1562,
+      "plain": 0.1719,
+      "known": 0.0833
+     },
+     "once, second half": 0.9056,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 135.5
+    }
+   }
+  },
+  {
+   "founder": 104,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 670.0,
+      "ruled": 1.0,
+      "never told": 0.9531,
+      "rule cell": 1.0,
+      "rule off": 0.0625,
+      "plain": 0.0625,
+      "known": 1.0
+     },
+     "once, second half": 0.8316,
+     "work": {
+      "paid": 4765.0,
+      "needed": 1072.8328,
+      "taught": 670.0,
+      "rehearsed": 670.0
+     },
+     "seconds": 490.6
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.1354,
+      "never told": 0.0938,
+      "rule cell": 0.0,
+      "rule off": 0.0938,
+      "plain": 0.1406,
+      "known": 0.0833
+     },
+     "once, second half": 0.8607,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 132.1
+    }
+   }
+  },
+  {
+   "founder": 105,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 1051.0,
+      "ruled": 0.9948,
+      "never told": 0.9531,
+      "rule cell": 1.0,
+      "rule off": 0.1562,
+      "plain": 0.125,
+      "known": 1.0
+     },
+     "once, second half": 0.9328,
+     "work": {
+      "paid": 5155.0,
+      "needed": 1542.1151,
+      "taught": 1051.0,
+      "rehearsed": 1051.0
+     },
+     "seconds": 695.5
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.099,
+      "never told": 0.125,
+      "rule cell": 0.0,
+      "rule off": 0.1406,
+      "plain": 0.0781,
+      "known": 0.0
+     },
+     "once, second half": 0.9572,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 126.7
+    }
+   }
+  },
+  {
+   "founder": 106,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 704.0,
+      "ruled": 0.9844,
+      "never told": 0.9375,
+      "rule cell": 1.0,
+      "rule off": 0.125,
+      "plain": 0.0469,
+      "known": 1.0
+     },
+     "once, second half": 0.8188,
+     "work": {
+      "paid": 4886.0,
+      "needed": 1135.9955,
+      "taught": 704.0,
+      "rehearsed": 704.0
+     },
+     "seconds": 516.6
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.1302,
+      "never told": 0.0938,
+      "rule cell": 0.25,
+      "rule off": 0.1094,
+      "plain": 0.1875,
+      "known": 0.0833
+     },
+     "once, second half": 0.7783,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 133.9
+    }
+   }
+  },
+  {
+   "founder": 107,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 871.0,
+      "ruled": 0.9896,
+      "never told": 0.9844,
+      "rule cell": 1.0,
+      "rule off": 0.0781,
+      "plain": 0.1719,
+      "known": 1.0
+     },
+     "once, second half": 0.9106,
+     "work": {
+      "paid": 5249.0,
+      "needed": 1336.2758,
+      "taught": 871.0,
+      "rehearsed": 871.0
+     },
+     "seconds": 606.1
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.0833,
+      "never told": 0.0469,
+      "rule cell": 0.125,
+      "rule off": 0.0469,
+      "plain": 0.1562,
+      "known": 0.1667
+     },
+     "once, second half": 0.9064,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 124.9
+    }
+   }
+  },
+  {
+   "founder": 108,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 864.0,
+      "ruled": 0.9948,
+      "never told": 0.9844,
+      "rule cell": 1.0,
+      "rule off": 0.1094,
+      "plain": 0.1875,
+      "known": 1.0
+     },
+     "once, second half": 0.805,
+     "work": {
+      "paid": 4874.0,
+      "needed": 1153.4486,
+      "taught": 864.0,
+      "rehearsed": 864.0
+     },
+     "seconds": 570.6
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.0417,
+      "never told": 0.0781,
+      "rule cell": 0.0,
+      "rule off": 0.1562,
+      "plain": 0.1094,
+      "known": 0.0
+     },
+     "once, second half": 0.8344,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 121.1
+    }
+   }
+  },
+  {
+   "founder": 109,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 726.0,
+      "ruled": 0.9948,
+      "never told": 0.9844,
+      "rule cell": 1.0,
+      "rule off": 0.0781,
+      "plain": 0.1406,
+      "known": 1.0
+     },
+     "once, second half": 0.7916,
+     "work": {
+      "paid": 5023.0,
+      "needed": 1111.7638,
+      "taught": 726.0,
+      "rehearsed": 726.0
+     },
+     "seconds": 501.0
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.1406,
+      "never told": 0.0625,
+      "rule cell": 0.25,
+      "rule off": 0.0625,
+      "plain": 0.1094,
+      "known": 0.25
+     },
+     "once, second half": 0.8253,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 118.2
+    }
+   }
+  },
+  {
+   "founder": 110,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 732.0,
+      "ruled": 0.9896,
+      "never told": 0.9844,
+      "rule cell": 1.0,
+      "rule off": 0.1875,
+      "plain": 0.1094,
+      "known": 1.0
+     },
+     "once, second half": 0.9048,
+     "work": {
+      "paid": 5217.0,
+      "needed": 1310.2873,
+      "taught": 732.0,
+      "rehearsed": 732.0
+     },
+     "seconds": 492.7
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.0938,
+      "never told": 0.1562,
+      "rule cell": 0.125,
+      "rule off": 0.1719,
+      "plain": 0.1406,
+      "known": 0.1667
+     },
+     "once, second half": 0.9275,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 122.4
+    }
+   }
+  },
+  {
+   "founder": 111,
+   "holds": [
+    "C2b",
+    "C4a",
+    "C4b",
+    "C4c"
+   ],
+   "lives": {
+    "consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 767.0,
+      "ruled": 0.9948,
+      "never told": 0.9688,
+      "rule cell": 1.0,
+      "rule off": 0.0938,
+      "plain": 0.1562,
+      "known": 1.0
+     },
+     "once, second half": 0.7821,
+     "work": {
+      "paid": 5060.0,
+      "needed": 1185.286,
+      "taught": 767.0,
+      "rehearsed": 767.0
+     },
+     "seconds": 511.9
+    },
+    "no consolidation": {
+     "cortex alone at the end": {
+      "t": 12000.0,
+      "lessons": 0.0,
+      "ruled": 0.1198,
+      "never told": 0.0625,
+      "rule cell": 0.125,
+      "rule off": 0.125,
+      "plain": 0.1094,
+      "known": 0.0833
+     },
+     "once, second half": 0.7671,
+     "work": {
+      "paid": 0.0,
+      "needed": 0.0,
+      "taught": 0.0,
+      "rehearsed": 0.0
+     },
+     "seconds": 119.2
+    }
+   }
+  }
+ ]
+}

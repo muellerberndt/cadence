@@ -1406,6 +1406,69 @@ class Recall:
     ``strength``; ``heads`` above 1, ``window`` above 1, ``action`` and ``when`` are refused
     beside it, and its bank stays on the host, outside the compiled moment.
 
+    **A slot's importance (``importance``, with ``strength``).** The memory learns which moments
+    matter from what its reads were paid. Each read keeps its attention over the held slots'
+    keys at unit length (``sum_i p_i k_i / |k_i|``, one row per stream); the brain marks the read
+    of an act that awaits its outcome (``mark``), and when the outcome comes (``paid``) the
+    memory's worth (``worth``, one number per key coordinate) gains each stream's marked read
+    times the outcome's salience, its absolute reward unless one is given. A read of an act that
+    was paid or hurt leaves its keys worth more; a read whose outcome was zero, and a slot no
+    paid read attended, leave the worth as it was. Each written moment first keeps the worth at
+    ``1 - 1 / (HOLD * capacity)``, as a depth below ``kept`` is kept, so what paid long ago
+    weighs less; then scores the moment's key at unit length against it; then folds the score
+    into the running mean and mean square of the written moments' scores (``worth_stats``: the
+    count, the mean and the mean square, each moment weighing ``1 / count`` and at least
+    ``1 / (HOLD * capacity)``). The moment's importance is how far its score stands above that
+    mean in standard deviations, from 0 to ``importance_most`` tellings, and its slot is written
+    ``1 + surprise + importance`` deep. A full bank then gives up the slot of least depth as
+    ``strength`` does: what the brain learned matters outlasts what it did not. A memory whose
+    worth is zero writes every moment as ``strength`` alone writes it.
+
+    **Consolidation (``consolidation``, with ``importance``, cadence#420).** The memory is a
+    cache: what it is used for often becomes the synapses' own. At a paid outcome the brain
+    judges the act it was paid for against what it does on the same moment without this
+    memory's read: the settle of the act's own drive with the read at zero (``silenced``), the
+    senses, the working trace, the heard history and the copy of the last command as the act
+    had them. The read's need is how much more often the brain gives the paid act with the
+    read than without it, for acts drawn as the paid act was: the probability its policy gave
+    the act on the act's own settle less the probability it gives the act there, at the act's
+    temperature, never below zero (for a best guess one or zero: with the read its most
+    active motor neurons are the act and without it another). The read earns its worth by
+    that need (``paid`` is given the salience times it). Where the need is below ``USED`` the
+    brain gives the act without the read: the slots the read attended give up their depth by
+    their share of it (``release``), so a full bank lets them go first. Where the need is
+    ``USED`` or more, the brain notes the act in its journal of paid acts, and from the second
+    time the act pays on that observation the cortex takes one lesson of it on the moment
+    without the read, at ``consolidation`` times a lesson's step times the need; with
+    ``learning_rehearsal`` a replay of earlier lessons' rows follows. An act that paid once
+    moves nothing; what is used again and again comes to be answered without the read.
+
+    **The read's match (``sense``, with ``strength``, cadence#419).** The read's attention sums
+    to one over the held slots whatever the moment brings, so the ports cannot say whether the
+    memory holds the moment or the read fell on the nearest thing. With ``sense`` the memory
+    reads that itself: each read's match is the cosine of the moment's key to each held slot's
+    key, never below zero, weighed by the read's attention (``matched``, one number per stream
+    from 0 to 1; 0 for a stream that holds no slot). ``stimulate`` holds it on a region of
+    ``sense`` neurons (``recall_sense``) as a thermometer: neuron ``j`` holds ``amplitude *
+    clip(sense * match - j, 0, 1)``, so a higher match lights more neurons and a threshold on
+    the match is one synapse's weight. Nothing else of the read changes. A brain gives the
+    region to its observer regions where it has them and to the association otherwise, through
+    synapses that start at zero.
+
+    **A cache's read (``match``, with ``strength``, cadence#420).** A read takes its whole
+    mass from the slots held, so a moment the memory holds nothing of reads the nearest slot at
+    full strength, and a question asked before reads its own earlier asking, which returns the
+    question. A memory that serves as a cache of what was told reads only what answers the
+    moment. With ``match`` above 0 a read takes only from the slots whose key is alike the
+    moment's at ``match`` or more (the cosine of ``sense``) and below ``again``: the slots the
+    moment tells again (the strength law's own reading of one telling repeated) hold what the
+    moment brings itself and are left out. The attention sums to one over the slots that are
+    left, and a moment with none reads silence on every port: then the brain acts on what its
+    cortex holds, which is what consolidation teaches it. The address lesson, the position
+    lesson and the reward's step read the same slots. A memory that reads what followed a
+    moment like the present one (a sequence, the ``next`` port) keeps ``match`` at 0: that
+    read is the slot the moment tells again.
+
     A retired setting (``RETIRED``) is refused at construction, under
     ``Brain.retune`` and on load with one sentence naming the release that retired it and what
     the memory does instead (``removed``); a saved memory loads where it carries the one value the
@@ -1478,6 +1541,21 @@ class Recall:
     # and the depth at or past which a slot is kept whole
     again: float = 0.95
     kept: float = 8.0
+    # with ``strength``: a moment is also written deeper by what the memory learned matters, by
+    # at most ``importance_most`` tellings (the class's text gives the law)
+    importance: bool = False
+    importance_most: float = 6.0
+    # with ``importance``: the share of a lesson's step the cortex takes of a paid act the
+    # brain does not give without the read, 0 for none (``consolidation``, the class's text
+    # gives the law)
+    consolidation: float = 0.0
+    # with ``strength``: the neurons of a region that holds how alike the moment is to what
+    # its read found, 0 for none (``sense``, the class's text gives the law)
+    sense: int = 0
+    # with ``strength``: a read takes only from the slots whose key is alike the moment's at
+    # ``match`` or more and below ``again``, 0 for every held slot (the class's text gives the
+    # law)
+    match: float = 0.0
     keys: np.ndarray = field(init=False, repr=False)
     values: np.ndarray = field(init=False, repr=False)
     nexts: np.ndarray = field(init=False, repr=False)
@@ -1485,6 +1563,10 @@ class Recall:
     previous: np.ndarray = field(init=False, repr=False)
     # with ``strength`` each slot's depth, ``(streams, slots)``; None without
     depth: np.ndarray | None = field(init=False, repr=False)
+    # with ``importance``: the worth of each key coordinate, ``(address_width,)``, and the
+    # written moments' scores' running count, mean and mean square, ``(3,)``; None without
+    worth: np.ndarray | None = field(init=False, repr=False)
+    worth_stats: np.ndarray | None = field(init=False, repr=False)
 
     # the constants of the memory: settings of 0.92.1 that every reading took at one value,
     # retired as genes in 0.93.0 (``RETIRED`` refuses the names and keeps the saved values)
@@ -1507,10 +1589,12 @@ class Recall:
         "position_rate", "boundary", "tokens", "action", "anchor",
         "relative", "slope", "when", "gain", "grid", "drive_gain", "cortex_norm",
         "gain_after", "gain_next", "strength", "again", "kept", "key_norm",
+        "importance", "importance_most", "consolidation", "sense", "match",
     )
     CONSTRUCTION_OPTIONS = ("window", "heads", "position", "tokens", "action", "anchor",
                             "relative", "slope", "when", "gain", "grid", "drive_gain",
-                            "cortex_norm", "gain_after", "gain_next", "strength", "key_norm")
+                            "cortex_norm", "gain_after", "gain_next", "strength", "key_norm",
+                            "importance", "sense")
     # what ``Brain.compose(..., recall=True)`` gives a new brain's memory over the founders above,
     # ordinary settings a caller's value overrides. The founder stays what a saved memory without
     # the setting means, so a saved brain keeps the values it was saved with
@@ -1538,6 +1622,10 @@ class Recall:
     # no drop reaches
     HOLD = 8.0
     PROTECT = 0.5
+    # consolidation: the need of a paid read below which the act did not use it (the cortex
+    # takes no lesson, and the read's slots are released)
+    USED = 0.05
+    SENSE = "recall_sense"  # the region that holds the read's match with ``sense``
     # the kinds of a head's maps beside its address map (``map_names``), in the order a
     # checkpoint keeps them, each kept with its option, and the per-stream state each reads,
     # kept before its maps: the reads' focus for the relative maps, the moments told for the
@@ -1628,18 +1716,20 @@ class Recall:
             return number
         if name in (
             "next", "boundary", "action", "anchor", "relative", "when", "drive_gain",
-            "cortex_norm", "strength", "key_norm",
+            "cortex_norm", "strength", "key_norm", "importance",
         ):
             if not isinstance(value, bool):
                 raise ValueError(f"{name} must be boolean")
             return value
-        if name == "again":
+        if name in ("again", "match"):
             return real(name, value, low=0, high=1)
         if name == "kept":
             number = real(name, value, low=0)
             if number <= 0:
                 raise ValueError("kept must be positive: the depth at which a slot is kept whole")
             return number
+        if name in ("importance_most", "consolidation"):
+            return real(name, value, low=0)
         if name == "gain_after":
             if (
                 isinstance(value, (bool, np.bool_))
@@ -1647,6 +1737,17 @@ class Recall:
                 or value < 0
             ):
                 raise ValueError("gain_after must be a nonnegative integer: lessons")
+            return int(value)
+        if name == "sense":
+            if (
+                isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, np.integer))
+                or value < 0
+            ):
+                raise ValueError(
+                    "sense must be a nonnegative integer: the neurons that hold the read's "
+                    "match, 0 for none"
+                )
             return int(value)
         if name in ("capacity", "window", "heads", "position"):
             low = 0 if name == "position" else 1  # no position term at 0
@@ -1790,13 +1891,50 @@ class Recall:
             )
 
     @staticmethod
-    def _law(strength: bool, again: float, kept: float) -> None:
+    def _law(
+        strength: bool, again: float, kept: float, importance: bool = False,
+        most: float | None = None, consolidation: float = 0.0, sense: int = 0,
+        match: float = 0.0,
+    ) -> None:
         """``again`` and ``kept`` are the strength law's numbers: away from their founders they
-        need ``strength``. Refused at construction and by ``Brain.retune``."""
+        need ``strength``; ``importance``, ``sense`` and ``match`` need ``strength``, and
+        ``importance_most`` away from its founder needs ``importance``. With ``match`` a read
+        takes from the slots alike the moment from ``match`` to below ``again``, so ``match``
+        lies below ``again``. Refused at construction and by ``Brain.retune``."""
         founders = Recall.options()
         if not strength and (again != founders["again"] or kept != founders["kept"]):
             raise ValueError(
                 "again and kept are the numbers of a slot's strength: they need strength"
+            )
+        if importance and not strength:
+            raise ValueError(
+                "importance writes a moment deeper by what the memory learned matters, and a "
+                "full bank gives up its least deep slot only with strength: it needs strength"
+            )
+        if most is not None and not importance and most != founders["importance_most"]:
+            raise ValueError(
+                "importance_most is the most tellings a slot's importance adds: it needs "
+                "importance"
+            )
+        if consolidation and not importance:
+            raise ValueError(
+                "consolidation teaches the cortex the paid acts a read was needed for, and "
+                "releases the reads it was not: it needs importance"
+            )
+        if sense and not strength:
+            raise ValueError(
+                "sense holds how alike the moment is to the slots its read found, read on the "
+                "bank a slot's strength keeps: it needs strength"
+            )
+        if match and not strength:
+            raise ValueError(
+                "match chooses the slots a read takes from by how alike their keys are to the "
+                "moment's, the reading a slot's strength keeps: it needs strength"
+            )
+        if match and match >= again:
+            raise ValueError(
+                "with match a read takes from the slots alike the moment at match or more and "
+                "below again: match must be below again"
             )
 
     def __post_init__(self) -> None:
@@ -1806,7 +1944,16 @@ class Recall:
         self._actor: Any = None  # the actor that keeps the read's eligibility
         for name in (*self.RUNTIME, *self.CONSTRUCTION, *self.OPTIONS):
             setattr(self, name, self.setting(name, getattr(self, name)))
-        self._law(self.strength, self.again, self.kept)
+        self._law(self.strength, self.again, self.kept, self.importance, self.importance_most,
+                  self.consolidation, self.sense, self.match)
+        # with ``importance``: the latest read's attention over the held slots' unit keys, and
+        # the read of the act whose outcome is awaited (``mark``, ``paid``)
+        self._read_credit: np.ndarray | None = None
+        self._acted_credit: np.ndarray | None = None
+        # and the same reads' attention over the slots as they stand (carried through each
+        # write): what ``paid`` releases where the read was not needed (``consolidation``)
+        self._read_attention: np.ndarray | None = None
+        self._acted_attention: np.ndarray | None = None
         if self.key_norm and self.action:
             raise ValueError("key_norm reads observations and their windows without recall_action")
         for name, given in (("heads", self.heads > 1), ("window", self.window > 1),
@@ -1872,6 +2019,9 @@ class Recall:
             self._port_neurons("next", width) if self.next else np.zeros(0, np.int64)
         )
         self.address_width = self.window * width + self.command_width  # the window's k events
+        # with ``importance`` the memory's worth starts at zero: no moment is worth more yet
+        self.worth = np.zeros(self.address_width) if self.importance else None
+        self.worth_stats = np.zeros(3) if self.importance else None
         # the maps read the event, and with ``action`` the command of the moment before
         self.map_width = width + self.command_width
         # every head's address map ``(w_x, w_c, b)``, head 0's first
@@ -1911,6 +2061,18 @@ class Recall:
                     f"the {name} region needs one neuron per feature of when ({self.when_width})"
                 )
             self._whens.append((neurons, columns(neurons), self._synapses(neurons)))
+        # with ``sense`` the region that holds the read's match, its neurons and columns, and
+        # the latest read's match per stream
+        self._sense: tuple[np.ndarray, Any] | None = None
+        if self.sense:
+            held = np.asarray(populations.get(self.SENSE, ()), dtype=np.int64)
+            if len(held) != self.sense:
+                raise ValueError(
+                    f"a recall memory with sense needs a population named {self.SENSE!r} of "
+                    f"its {self.sense} neurons"
+                )
+            self._sense = (held, columns(held))
+        self.matched: np.ndarray | None = None
         # every neuron the read drives, the route of ``drive_gain``, and what they held at the
         # latest read (another batch's reads silence)
         self.port_neurons: np.ndarray = np.concatenate(
@@ -2067,10 +2229,11 @@ class Recall:
     @property
     def neurons(self) -> int:
         """The neurons the memory drives: every head's recall region, and next region with
-        ``next``, and with ``when`` its when region."""
+        ``next``, with ``when`` its when region and with ``sense`` the region of the match."""
         return int(
             sum(len(r) + len(n) for r, n in self._heads)
             + sum(len(neurons) for neurons, _, _ in self._whens)
+            + self.sense
         )
 
     @property
@@ -2321,6 +2484,9 @@ class Recall:
         self.focus = np.full(batch, -1, dtype=np.int64)
         # the window's previous events per stream, the latest first; none: zeros
         self.past = np.zeros((0, self.window - 1, self.key_width))
+        self._read_credit = self._acted_credit = None  # another batch reads and acts afresh
+        self._read_attention = self._acted_attention = None
+        self.matched = None
         self._unread()
 
     def reset(self, batch: int, rows: np.ndarray | None = None) -> None:
@@ -2455,6 +2621,9 @@ class Recall:
             state = getattr(self, name)
             if len(state):  # the window's events and the command may hold no stream
                 setattr(self, name, state[rows])
+        for name in ("_read_credit", "_acted_credit", "_read_attention", "_acted_attention"):
+            if getattr(self, name, None) is not None:
+                setattr(self, name, getattr(self, name)[rows])
         self._unread()
 
     def _states(self) -> tuple[str, ...]:
@@ -2469,7 +2638,12 @@ class Recall:
         if held is not None:
             return held.snapshot()
         self._rooms = {}
-        return {name: getattr(self, name) for name in self._states()}
+        out = {name: getattr(self, name) for name in self._states()}
+        if self.importance:  # the learned worth and the read of the act awaiting its outcome
+            out.update(worth=self.worth, worth_stats=self.worth_stats,
+                       _acted_credit=self._acted_credit,
+                       _acted_attention=self._acted_attention)
+        return out
 
     def restore(self, snapshot: dict[str, Any]) -> None:
         """Return to a ``snapshot``; the next moment is addressed afresh. A snapshot of the host's
@@ -2480,7 +2654,7 @@ class Recall:
             return
         self.leave_device()
         for name, value in snapshot.items():
-            if not isinstance(value, np.ndarray):
+            if value is not None and not isinstance(value, np.ndarray):
                 # a device snapshot comes home as ``leave_device`` brings its arrays: the episodes'
                 # counts and the reads' focus as integers
                 value = _host_array(value)
@@ -2581,6 +2755,14 @@ class Recall:
             out["gains"] = self.gains
         if self.depth is not None:  # each slot's depth, saved only with ``strength``
             out["depth"] = self.depth
+        if self.importance:  # the learned worth and its scores' statistics, with ``importance``
+            assert self.worth is not None and self.worth_stats is not None
+            out["worth"] = self.worth
+            out["worth_stats"] = self.worth_stats
+            if self._acted_credit is not None:  # the read an awaited outcome will pay
+                out["mark"] = self._acted_credit
+                if self._acted_attention is not None:  # and its attention over the slots
+                    out["mark_attention"] = self._acted_attention
         return out
 
     @staticmethod
@@ -2715,21 +2897,27 @@ class Recall:
             self._contents.append((bits.copy(), product))
         return np.asarray(product / self.temperature)
 
-    def weights(self, address: np.ndarray, position: np.ndarray | None = None) -> np.ndarray | None:
+    def weights(
+        self, address: np.ndarray, position: np.ndarray | None = None,
+        held: np.ndarray | None = None,
+    ) -> np.ndarray | None:
         """``p`` over each stream's slots for the ``(batch, key)`` addresses, or None when the
         streams hold no slot or are another batch. ``position`` is a head's position term at
         every slot (``position_term``); without it the attention is the content's and the
         recency's alone, which is what the read used only where the memory has no position
-        term."""
+        term. ``held`` names the slots the read may take from (``_readable``), every held slot
+        without it."""
         if not self.slots or self.streams != len(address):
             return None
-        if self.held.all():
+        if held is None:
+            held = self.held
+        if held.all():
             logits = self._attention(address, self.keys, None, position)
             p = np.exp(logits - logits.max(axis=1, keepdims=True))
             return np.asarray(p / p.sum(axis=1, keepdims=True))
-        # a stream that began since holds fewer slots; one that holds none reads silence
-        logits = self._attention(address, self.keys, self.held, position)
-        empty = ~self.held.any(axis=1)
+        # a stream that began since holds fewer slots; one with no slot to read reads silence
+        logits = self._attention(address, self.keys, held, position)
+        empty = ~held.any(axis=1)
         top = np.where(empty, 0.0, logits.max(axis=1))
         p = np.exp(logits - top[:, None])
         total = p.sum(axis=1, keepdims=True)
@@ -2768,6 +2956,15 @@ class Recall:
         if self.gain:  # every port's read of a token, through the port's gain, into the motor
             out[:, self._motor_columns] += self._gain_drive(out)
         self._attended = attended[0]  # the attention this read uses, kept past the write
+        if self._sense is not None:  # how alike the moment is to what the read found
+            self.matched = self._matched(moment.key, attended[0])
+            out[:, self._sense[1]] = self.amplitude * self._thermometer(self.matched)
+        if self.importance:  # what a paid outcome of an act on this read would credit
+            self._read_credit = self._credit_of(attended[0])
+            self._read_attention = (
+                None if attended[0] is None or not self.slots
+                else np.asarray(attended[0]) * self.held
+            )
         # with several heads, every head's address and attention, and the writes the bank had
         self._head_reads = (
             (tuple(addresses), tuple(attended), self.writes) if self.heads > 1 else None
@@ -2987,12 +3184,13 @@ class Recall:
         taking of every slot at most the share the heads before it left (``_share``)."""
         attended: list[np.ndarray | None] = []
         left: np.ndarray | None = None  # each slot's share the heads before have left
+        readable = self._readable(moment.key) if self.slots else self.held
         for h, address in enumerate(addresses):
             position = self.position_term(h, moment.inputs, moment.cortex)
-            p = self.weights(address, position)
+            p = self.weights(address, position, readable)
             if p is not None and self.heads > 1:
                 if left is not None:
-                    held = None if self.held.all() else self.held
+                    held = None if readable.all() else readable
                     logits = self._attention(address, self.keys, held, position)
                     p = _share(logits, left, p.sum(axis=1))
                 left = _left(p) if left is None else _left(p, left)
@@ -3162,6 +3360,8 @@ class Recall:
         if self.depth is not None:
             self.depth = self._deepened(key)
             born = np.ones(len(key)) if surprise is None else 1.0 + surprise
+            if self.importance:  # and by what the memory learned matters
+                born = born + self._importance_of(key)
         slots = self.slots
         gone = self._append(key, np.ones(len(key), dtype=bool), value, successor, born)
         self.told = self.told + 1
@@ -3199,6 +3399,140 @@ class Recall:
             deepest = np.argmax(np.where(told[rows], depth[rows], -np.inf), axis=1)
             depth[rows, deepest] += 1.0
         return depth
+
+    def _alike(self, key: np.ndarray) -> np.ndarray:
+        """The cosine of each stream's ``key`` to each of its held slots' keys, never below
+        zero, ``(streams, slots)``; zero at a slot the stream does not hold and for a key or a
+        slot of no length."""
+        lengths = np.sqrt(_einsum("bmk,bmk->bm", self.keys, self.keys))
+        lengths = lengths * np.linalg.norm(key, axis=1)[:, None]
+        alike = np.maximum(_einsum("bk,bmk->bm", key, self.keys), 0.0)
+        alike = alike / np.where(lengths > 0, lengths, 1.0)
+        return np.asarray(np.where(self.held & (lengths > 0), np.minimum(alike, 1.0), 0.0))
+
+    def _readable(self, key: np.ndarray, rows: np.ndarray | None = None) -> np.ndarray:
+        """The slots a read of a moment of ``key`` may take from, ``(streams, slots)``, or of
+        the streams ``rows`` with the keys of those streams: the slots held, with ``match``
+        those whose key is alike the moment's at ``match`` or more and that the moment does
+        not tell again (alike below ``again``)."""
+        held = self.held if rows is None else self.held[rows]
+        if not self.match or len(key) != self.streams:
+            return held
+        alike = self._alike(key)
+        if rows is not None:
+            alike = alike[rows]
+        return np.asarray(held & (alike >= self.match) & (alike < self.again))
+
+    def silenced(self, drive: np.ndarray) -> np.ndarray:
+        """``drive`` without this memory's read, a copy: the ports of every head (with ``when``
+        its regions) and the region of ``sense`` at zero and, with ``gain``, the motor drive
+        less the ports' share of it. What the drive holds beside the read (the senses, the
+        working trace, the heard history, the copy of the last command) stays as it is."""
+        out = np.array(_on_host(drive), dtype=float)
+        if self.gain:
+            out[:, self._motor_columns] -= self._gain_drive(out)
+        out[:, self._port_columns] = 0.0
+        if self._sense is not None:
+            out[:, self._sense[1]] = 0.0
+        return out
+
+    def _matched(self, key: np.ndarray, attention: np.ndarray | None) -> np.ndarray:
+        """With ``sense``, each stream's match at a read of ``attention`` for a moment of
+        ``key``: the cosine of the key to each held slot's key by the read's attention
+        (``_alike``), from 0 to 1; 0 for a read of no slot."""
+        if attention is None or not self.slots or attention.shape != self.held.shape:
+            return np.zeros(len(key))
+        return np.asarray(_einsum("bm,bm->b", np.asarray(attention), self._alike(key)))
+
+    def _thermometer(self, match: np.ndarray) -> np.ndarray:
+        """A match per stream on the ``sense`` neurons, ``(streams, sense)``: neuron ``j``
+        holds ``clip(sense * match - j, 0, 1)``."""
+        steps = self.sense * np.asarray(match, dtype=float)[:, None] - np.arange(self.sense)
+        return np.asarray(np.clip(steps, 0.0, 1.0))
+
+    def attention_of(self, observations: np.ndarray) -> np.ndarray | None:
+        """The attention a read of ``observations`` would give the slots held now, the first
+        head's, ``(streams, slots)``; None where the streams hold no slot or are another
+        batch. Pure: no read is kept and nothing of the memory changes."""
+        x = self._port(observations)
+        if not self.slots or self.streams != len(x):
+            return None
+        moment = self._moment(x)
+        return self._read([moment.address], moment)[0]
+
+    def release(self, attention: np.ndarray, rows: np.ndarray | None = None) -> None:
+        """With ``strength``: the slots give up their depth by their share of ``attention``
+        (``(streams, slots)``, over the slots held now), ``depth * (1 - attention)``, on every
+        stream or on the streams ``rows`` marks: what a read the brain did not need lets go,
+        so a full bank gives those slots up first."""
+        if self.depth is None or attention.shape != self.depth.shape:
+            return
+        released = self.depth * (1.0 - np.asarray(attention) * self.held)
+        if rows is None:
+            self.depth = released
+        else:
+            self.depth = np.where(np.asarray(rows, dtype=bool)[:, None], released, self.depth)
+
+    def _credit_of(self, attention: np.ndarray | None) -> np.ndarray | None:
+        """With ``importance``, each stream's read as a paid outcome credits it: the read's
+        attention over the held slots' keys at unit length, ``(streams, address_width)``; None
+        for a read of no slot."""
+        if attention is None or not self.slots:
+            return None
+        lengths = np.linalg.norm(self.keys, axis=2, keepdims=True)
+        unit = self.keys / np.where(lengths > 0, lengths, 1.0)
+        return np.asarray(_einsum("bm,bmk->bk", np.asarray(attention) * self.held, unit))
+
+    def mark(self, awaits: bool) -> None:
+        """With ``importance``: the brain acted on the latest read, and the act ``awaits`` its
+        outcome (an act that awaits none clears the mark). ``paid`` credits the marked read."""
+        if not self.importance:
+            return
+        held, attention = self._read_credit, self._read_attention
+        self._acted_credit = None if not awaits or held is None else held.copy()
+        self._acted_attention = (
+            None if self._acted_credit is None or attention is None else attention.copy()
+        )
+
+    def paid(self, salience: np.ndarray, released: np.ndarray | None = None) -> None:
+        """With ``importance``: the outcome of the act ``mark`` marked came, of ``salience``
+        per stream (0 or more, the outcome's absolute reward unless one is given). The worth
+        gains each stream's marked read times its salience, as a new array. ``released``
+        (``consolidation``) marks the streams whose read the act did not need: the slots that
+        read attended give up their depth by their share of it, ``depth * (1 - p)``, as a new
+        array. The mark is spent."""
+        if not self.importance or self._acted_credit is None:
+            return
+        credit, self._acted_credit = self._acted_credit, None
+        attention, self._acted_attention = self._acted_attention, None
+        weight = np.asarray(salience, dtype=float)
+        if credit.shape[0] != len(weight):  # another batch since the act: nothing to credit
+            return
+        assert self.worth is not None and self.depth is not None
+        self.worth = self.worth + weight @ credit
+        if released is not None and attention is not None and attention.shape == self.depth.shape:
+            self.release(attention, released)
+
+    def _importance_of(self, key: np.ndarray) -> np.ndarray:
+        """With ``importance``, the tellings each stream's moment of ``key`` is written deeper
+        (the class's text gives the law), as new arrays of the worth and its statistics."""
+        assert self.worth is not None and self.worth_stats is not None
+        rate = 1.0 / (self.HOLD * self.capacity)
+        self.worth = self.worth * (1.0 - rate)
+        lengths = np.linalg.norm(key, axis=1)
+        scores = (key @ self.worth) / np.where(lengths > 0, lengths, 1.0)
+        count, mean, square = (float(v) for v in self.worth_stats)
+        out = np.zeros(len(key))
+        for b, score in enumerate(scores):
+            count += 1.0
+            weight = max(1.0 / count, rate)
+            mean += weight * (score - mean)
+            square += weight * (score * score - square)
+            spread = np.sqrt(max(square - mean * mean, 0.0))
+            if spread > 1e-12:
+                out[b] = min(max((score - mean) / spread, 0.0), self.importance_most)
+        self.worth_stats = np.array([count, mean, square])
+        return out
 
     def _weakest(self) -> np.ndarray | None:
         """With ``strength``, the slot each stream of a full bank gives up: the one of least
@@ -3299,6 +3633,19 @@ class Recall:
                 self.depth = np.concatenate(
                     [np.take_along_axis(self.depth, order, axis=1), deep], axis=1
                 )
+            if self.importance:  # the reads' attention follows its slots; the new slot has none
+                for name in ("_read_attention", "_acted_attention"):
+                    attention = getattr(self, name)
+                    if attention is None:
+                        continue
+                    if attention.shape != (len(key), kept):  # a read of other slots: no mark
+                        setattr(self, name, None)
+                        continue
+                    past = (
+                        attention[:, drop:] if gone is None
+                        else np.take_along_axis(attention, order, axis=1)
+                    )
+                    setattr(self, name, np.concatenate([past, np.zeros((len(key), 1))], axis=1))
         if gone is not None:
             nexts = self._without("nexts", self.nexts, gone, None)
             if successor is not None:
@@ -3670,10 +4017,11 @@ class Recall:
         (``_lesson_reads``), and it is the prior; a row it read nothing at does not move. None when
         no row moves. The arithmetic is unchecked: a caller checks what it keeps."""
         if len(rows) == len(self.keys):  # every stream, in order: the slots themselves
-            values, nexts, keys, held = self.values, self.nexts, self.keys, self.held
+            values, nexts, keys = self.values, self.nexts, self.keys
+            held = self._readable(moment.key)
         else:
             values, nexts, keys = self.values[rows], self.nexts[rows], self.keys[rows]
-            held = self.held[rows]
+            held = self._readable(moment.key, rows)
         masked = not held.all()
         score = _einsum("bc,bmc->bm", d_value, values)
         norm = np.sum(d_value * d_value, axis=1)
