@@ -40,12 +40,13 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
 - **A voice** (``voice=sense``): ``Brain.say`` gives, in that sense's format, the paid sound
   whose moments share fields nearest the moment's (the paid records with one sound stand for the
   fields all of them hold alike, a field where they differ left out; a match of ``ANSWER`` or
-  more, above every other sound's; a refused record of that sound at a moment like this one
-  refuses it), else the heard sound the records bring back where the moment holds none, else a
-  sound drawn from the distinct sounds the records hold, each one chance, passing over sounds
-  refused at moments like this one (a babble). A moment like another holds more than half of the
-  other's fields alike. What it says joins the moment under the sense ``voice`` when the caller
-  passes it back, so the moment's record binds it and a reward that follows pays it.
+  more, above every other sound's; a refused record of that sound that holds each of those
+  fields as this moment does refuses it), else the heard sound the records bring back where the
+  moment holds none, else a sound drawn from the distinct sounds the records hold, each one
+  chance, passing over sounds refused at moments like this one (a babble). A moment like
+  another holds more than half of the other's fields alike. What it says joins the moment under
+  the sense ``voice`` when the caller passes it back, so the moment's record binds it and a
+  reward that follows pays it.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
@@ -343,9 +344,11 @@ class BoundRecords:
         moments share: the fields every one of its records holds alike. Its match to the moment
         is the mean cosine, over those fields the moment holds, of the moment's field to the
         group's mean, a field where its records differ (a place) left out; a refused record
-        whose sound the group holds and which holds those fields as the moment does (``AGREE``)
-        refuses the group for it. The best group answers where its match is ``ANSWER`` or more
-        and above every other's; None where none does."""
+        whose sound the group holds and which holds each of those fields as the moment does
+        (cosine ``AGREE``) refuses the group for it: one said of a thing that differs in a
+        field the group shares (another colour) leaves the group to answer. The best group
+        answers where its match is ``ANSWER`` or more and above every other's; None where none
+        does."""
         assert self.voice is not None
         store = self.store
         v0, v1 = self.fields[self._voice_field()]
@@ -387,7 +390,7 @@ class BoundRecords:
                     continue
                 same = [float(_unit(values[k, self.fields[f][0]:self.fields[f][1]])
                               @ _unit(row[self.fields[f][0]:self.fields[f][1]])) for f in shared]
-                if np.mean(same) >= self.AGREE:
+                if min(same) >= self.AGREE:
                     match = -1.0  # said here and not paid
                     break
             if match > best_match:

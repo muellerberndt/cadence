@@ -9,6 +9,10 @@
   credit from harmful outcomes in mixed batches, and reports direct calls through `last_rest`.
 - Run the saved-brain compatibility panel in both directions with 0.106.1. Earlier readers
   refuse the new Recall features by name.
+- A sound said and not paid refuses its group's answer only at a moment that holds each of the
+  fields the group shares as the refused record does (cosine .8). Before, the mean over those
+  fields decided, so "red" said of a yellow cup and refused kept "red" from answering for red
+  things of the same size asked the same question.
 
 ### Added
 
