@@ -22,8 +22,8 @@ Arms, each a copy of one taught brain:
 - ``everything learns``: every synapse takes the second slot's lessons;
 - ``the slot learns``: only the synapses and biases of the second slot's two neurons learn
   (``learner.synapse_rate``, ``learner.plastic_neurons``); the read's maps and the carried gains
-  are held (``recall_address=0``, no position step, ``hearing.rate=0``). System 1 stays as taught,
-  and the slot reads its settled state and returns into the same settle. This is the issue's arm
+  are held (``recall_address=0``, no position step, ``hearing.rate=0``). The slot reads the base
+  and returns into the same settle, where it can influence the first slot. This is the issue's arm
   "System 1 alone, the pass act on its ordinary motor slots";
 - ``the slot, reward only``: the same synapses, and no lesson. At a question the brain's act is
   sampled (the answer slot at ``TEMPERATURES[0]``, where it answers as it does greedily, the
