@@ -10,9 +10,8 @@ actions and weights to the bit. CI also reads the 0.107.0, 0.106.1, 0.105.0, 0.1
 and 0.104.2 panels with the current wheel. 0.104.1 to 0.104.4 read the two features introduced
 in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
 by checkpoint format, and a brain with a sensory projection beside a learned code by its
-connectome. Every 0.104 release
-refuses a brain with held returns (``returns``) and a brain that reads its map as a sense
-(``map_read``), both introduced in 0.105.0, by feature name. 0.105.0 and earlier refuse a brain
+connectome. Every 0.104 release refuses a brain with held returns (``returns``) and a brain
+that reads its map as a sense (``map_read``), both introduced in 0.105.0, by feature name. 0.105.0 and earlier refuse a brain
 whose actor consolidates what lessons taught (``actor_consolidation``, introduced in 0.106.0) by its
 actor config, as 0.96.1 refused a hold and an entropy. Every earlier release loads a brain whose
 map keeps its values' declared order and its last moment's reports and views (``map_order``,

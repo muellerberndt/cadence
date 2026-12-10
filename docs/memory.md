@@ -2509,8 +2509,8 @@ shares as that record does (cosine .8): "red" said of a yellow cup and refused s
 a red ball of the cup's size asked the same question, since the colour differs. Where no group
 answers and the moment holds no sound, the heard sound the nearest records hold alike is said
 (`"heard"`), passing over sounds said at moments like this one and not paid: where the sound
-they hold alike was refused here, the sound the rest of them hold alike is said, so a told word
-comes back once the word heard more often was refused. Else a sound drawn from the distinct
+they hold alike was refused here, the sound the rest of them hold alike is said, so a word heard
+with a thing less often comes back once the word heard more often was refused. Else a sound drawn from the distinct
 sounds the records hold, passing over the same (`"babble"`); zeros where no record holds a sound. A
 moment like another is one where more than half of the fields it holds are held alike.
 `brain.bound.said_from` names each choice. Pass the sound back under `"voice"` at the moment it

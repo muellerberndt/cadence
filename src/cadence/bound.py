@@ -346,7 +346,7 @@ class BoundRecords:
             sound = None
             if heard in back and not np.any(row[h0:h1]):
                 sound = back[heard]
-                refused = self._refused_sounds(codes[i], row)
+                refused = self._refused_sounds(codes[i], row, taking)  # (the row holds: the read)
                 if _like_one(sound, refused, self.AGREE):  # refused here: the others' sound
                     sound = self._heard_back(taking, row, heard, refused)
             if sound is not None:
@@ -457,13 +457,15 @@ class BoundRecords:
                  for a, b in (self.fields[f] for f in held)]
         return float(np.mean(alike)) > 0.5
 
-    def _refused_sounds(self, code: np.ndarray, row: np.ndarray) -> np.ndarray:
+    def _refused_sounds(self, code: np.ndarray, row: np.ndarray,
+                        taking: list[tuple[int, float]] | None = None) -> np.ndarray:
         """The sounds said and not paid at moments like ``row`` (the refused records the read of
-        ``code`` reaches that are of moments like it), one row each."""
+        ``code`` reaches that are of moments like it; ``taking``, where given, is that read),
+        one row each."""
         assert self.voice is not None
         first, last = self.fields[self._voice_field()]
         values = self.store.values
-        slots = [slot for slot, _ in self._taking(code)
+        slots = [slot for slot, _ in (self._taking(code) if taking is None else taking)
                  if self.refused[slot] and self._like(np.asarray(values[slot]), row)]
         return np.asarray(values[slots, first:last], dtype=np.float64).reshape(
             len(slots), last - first)
