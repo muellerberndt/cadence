@@ -1848,8 +1848,10 @@ to .94 where all the offered answers are right at .34 to .91, and it reaches .76
 gain against .31 for the same slot on System 1 alone, the mean of the twelve founders of the
 declared gate. With the sense of another question less than half of the
 gain is left on eleven founders, and none in the mean. Two of the gate's six bars do
-not hold ([the protocol and its outcome](../benchmarks/system2/PROTOCOL.md#outcome)). The chamber
-builds the one-way return by its own recipe; `compose` has no option for it.
+not hold. On the same answers, a fixed threshold given the match earns .684 per question,
+against the observer's .686 ([the protocol and its outcome](../benchmarks/system2/PROTOCOL.md#outcome)).
+The chamber builds the one-way return by setting and freezing the relevant synapses after
+composition.
 
 **What it needs and where it holds.** It needs `recall_strength` and holds where that holds: one
 head over single events, on the host. It is a construction setting: the region is part of the

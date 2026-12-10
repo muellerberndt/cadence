@@ -31,8 +31,9 @@ Over the second half of a life of 1,500 questions, the mean of the twelve founde
 - **The area reads whether the brain knows.** Within a gap the answers it takes are right at .89
   to .94, where all the offered answers are right at .34 to .91. The world's readers on the same
   answers separate nothing within a gap (an AUROC of .42 to .54) and are paid .619 to .623.
-- **It adds to System 1.** A second slot on System 1 alone holds S1's bar on 5 founders of 12 and
-  reaches half of the oracle's gain on 4; the area on 12 and 11.
+- **The observer with the sense outperforms controls without it.** A second slot on System 1
+  alone holds S1's bar on 5 founders of 12 and reaches half of the oracle's gain on 4. The area
+  holds these bars on 12 and 11.
 - **It reads the sense.** With the sense of another question less than half of the gain is left on
   eleven founders (none in the mean of the twelve, a fifth to three fifths of it on five),
   and the answers taken stand within .07 of the offered ones on all twelve.
@@ -46,9 +47,22 @@ Over the second half of a life of 1,500 questions, the mean of the twelve founde
 - **Under reward alone no pass that reads comes about** (six founders, no bar). The slot is paid
   .540 against .550 for never passing. The area is paid .542 against .600 for its frozen twin: its
   greedy act passes every question or none, and System 1's answers fall (.512 right against .600).
+- **A threshold given the same sense is competitive.** On the area's own answers a fixed
+  threshold on the recall match earns .684 per question and the trained observer earns .686.
+  The comparison supports learned use of the match in this chamber. A benefit from recursive
+  observation beyond what this signal supplies remains open.
 
 The [receipt](results/declared.json) holds every reading by founder and arm; `confidence.py
---results` prints the bars from a run's result files.
+--results` prints the bars from a run's result files. The declared run used the chamber source
+in [the original merge](https://github.com/muellerberndt/cadence/commit/a3b694f84c5b5dcc398f555e15c17a879b12e0f6).
+The current chamber records a refused act on its phase while preserving results from complete
+phases. A refused area end makes the corresponding gain comparisons unavailable and counts toward
+the denominator. A refused control end leaves the comparisons of completed lives available.
+
+The [paired wiring test](../../tests/test_observers_compat.py) independently establishes a
+bounded capability of reciprocal observers. With planted weights, saved copies use the same
+query and recall match. Cutting either direction between the observer and the motor changes the
+qualified abstention action on the told cue. The test isolates the path through the same solve.
 
 The sections below describe the chamber and hold the development readings on founders 0 to 5.
 
@@ -128,10 +142,10 @@ and with the observer's synapses to the second slot at zero (`return cut`). The 
 drawn at random from the questions of the life's second half, and everything else of the read is
 the question's own.
 
-Beside the life, on a copy and with passing offered, about one episode in ten asks a name no
-moment told: the brain's first meeting with a question without a sample
-([Hampton 2001](https://doi.org/10.1073/pnas.071600998)). No lesson follows and nothing of the
-life changes. These rows enter no other reading.
+Beside the life, on a copy and with passing offered, about one episode in ten draws a random probe
+name without presenting a dedicated sample ([Hampton 2001](https://doi.org/10.1073/pnas.071600998)).
+The draw can coincide with a name shown earlier. No lesson follows and nothing of the life
+changes. These rows enter no other reading.
 
 ### The world's readers
 

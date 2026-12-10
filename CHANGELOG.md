@@ -71,24 +71,16 @@
   association otherwise through synapses that start at zero, so a newborn with the sense settles
   as one without it. A construction setting; a brain with it saves the feature `recall_sense`.
   The guide is [docs/memory.md](docs/memory.md#the-reads-match-as-a-sense-opt-in).
-- **The System 2 chamber and its gate** (`benchmarks/system2/confidence.py`, #419). A brain may
-  pass a question for half pay. An observer region that reads System 1 and the sense of the
-  memory's read and returns to a second motor slot alone, taught by what the brain's own answers
-  brought, comes to pass the questions the memory has given up, with System 1's answers as
-  taught. On the twelve founders of the declared gate
-  ([the protocol and its outcome](benchmarks/system2/PROTOCOL.md#outcome)) the answers it takes
-  are right more often than the offered ones within every gap and above every reader of the
-  world (S1, twelve founders), above the same slot on System 1 alone (S2a, ten) and above an
-  observer without the sense (S2b, eleven), at .76 of an oracle's gain against .31 and .34. With
-  the sense of another question less than half of the gain is left (S3b, eleven): none in
-  the mean, and a fifth to three fifths of it on five founders. The bars on the sense's read cut
-  and the return cut do not hold (S3a and S3c, eight each): where System 1 is right on half of its answers or fewer a pass is paid whatever it reads,
-  and with the sense's read cut the area still tells right answers from wrong within a gap (an
-  AUROC of .50 to .75 over the twelve). One founder was run a second time
-  after its control arm refused an act: S2a holds on ten founders with that run and on nine
-  without it. Under the reward step alone no pass that reads comes
-  about. No library change beside `recall_sense`: the one-way
-  return is the chamber's recipe, and `tests/test_confidence_slot.py` holds the slot's.
+- **System 2 confidence chamber** (`benchmarks/system2/confidence.py`, #419). A specialized
+  observer reads the recall match and learns from lessons on whether the first motor slot
+  answered correctly. It can pass a question for half pay through the second slot. The
+  [declared run](benchmarks/system2/PROTOCOL.md#outcome) shows selective abstention above controls
+  without the match, and a fixed threshold given the same match earns .684 per question against
+  the observer's .686. The shuffle gate holds on 11 of 12 founders. The sense and return cuts
+  each hold on eight, below the bar of ten. The System 1 comparison reaches ten with a founder's
+  rerun after a refused control act and nine without that rerun. The reward-only comparison
+  leaves useful selective abstention open. The current chamber retains completed phases after
+  a refused act and reports which gates lack their inputs.
 
 ## 0.106.1 - 2026-12-05
 

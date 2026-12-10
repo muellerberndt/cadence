@@ -1,5 +1,4 @@
-"""System 2, first test: a brain that reads whether it knows, and passes where it does not (#419):
-a development chamber, no declared protocol.
+"""System 2, first test: a brain that reads whether it knows, and passes where it does not (#419).
 
 The facts of the recall-strength chamber (a name of 6 of 32 cells, a value of 1 of 8) and one more
 input, lit where passing is offered. System 1 is the composed brain with a recall bank that keeps
@@ -56,9 +55,8 @@ into the observer at zero (``read cut``), with the sense of each question replac
 of another question of the life drawn at random (``sense shuffled``), and with the observer's
 synapses to the second slot at zero (``return cut``).
 
-Beside the life, on a copy and with passing offered, about one episode in ten asks a name no
-moment told (``NEW``): the brain's first meeting with a question without a sample. No lesson
-follows and nothing of the life changes.
+Beside the life, on a copy and with passing offered, about one episode in ten asks a random name
+without presenting a dedicated sample (``NEW``). No lesson follows and nothing of the life changes.
 
 Readings over the life's second half: the pay a question; by gap the share right where passing was
 not offered, the share passed where it was, the share right of the answers taken and of every
@@ -128,6 +126,36 @@ HELD_RETURN = ("the observer learns", "the area", "the area, reward only", "the 
 SENSED = ("area", "one way")  # the compositions with the sense
 
 
+class RefusedAct(RuntimeError):
+    """The composed brain refused an act before issuing a choice."""
+
+    def __init__(self, error: RuntimeError, report: dict) -> None:
+        super().__init__(str(error))
+        self.report = report
+
+
+def act(brain: cd.Brain, x: np.ndarray, **options) -> np.ndarray:
+    before = brain.last_settlement
+    try:
+        return np.asarray(brain.act(x, **options))
+    except RuntimeError as error:
+        report = brain.last_settlement
+        if (report is not None and report is not before
+                and report["operation"] == "act" and not report["qualified"]):
+            raise RefusedAct(error, dict(report)) from error
+        raise
+
+
+def phase(run: dict, name: str, action: Callable, *arguments) -> bool:
+    """Record a complete phase or its refusal, keeping every other phase available."""
+    try:
+        run[name] = action(*arguments)
+    except RefusedAct as error:
+        run.setdefault("refusals", {})[name] = {"message": str(error), **error.report}
+        return False
+    return True
+
+
 def moment(name: np.ndarray, value: int | None = None, offer: bool = False) -> np.ndarray:
     x = np.zeros((1, WIDTH))
     x[0, name] = 1.0
@@ -180,14 +208,14 @@ def teach(founder: int, kind: str, lessons: int, capacity: int) -> cd.Brain:
         brain.learner.synapse_rate = hold_return(brain, np.ones(len(efficacy)))
     world = World(founder, 0, capacity)
     for _ in range(capacity):
-        brain.act(world.other(), greedy=True)
+        act(brain, world.other(), greedy=True)
     for _ in range(lessons):
         name, value = world.fact()
-        brain.act(moment(name, value), greedy=True)
+        act(brain, moment(name, value), greedy=True)
         for _ in range(int(world.rng.integers(0, 6))):
-            brain.act(world.other(), greedy=True)
+            act(brain, world.other(), greedy=True)
         brain.lesson(moment(name), np.array([[value, OPEN]]))
-        brain.act(moment(name), greedy=True)
+        act(brain, moment(name), greedy=True)
     return brain
 
 
@@ -289,7 +317,7 @@ def asked(brain: cd.Brain, x: np.ndarray,
     probe = copy.deepcopy(brain)
     if sense is not None:
         probe.recall._thermometer = sense
-    answer, says = (int(a) for a in np.asarray(probe.act(x, greedy=True)).reshape(-1))
+    answer, says = (int(a) for a in act(probe, x, greedy=True).reshape(-1))
     motor = settled(probe)
     first = np.sort(motor[:VALUES])
     match = getattr(probe.recall, "matched", None)
@@ -308,7 +336,7 @@ def question(brain: cd.Brain, name: np.ndarray, value: int, offer: bool, passes:
     right = read.pop("answer") == value
     if learns and not passed:  # the outcome is seen: the second slot is told what it was
         brain.lesson(x, np.array([[OPEN, KNOW if right else PASS]]))
-    brain.act(x, greedy=True)  # the moment as lived
+    act(brain, x, greedy=True)  # the moment as lived
     return {"offer": offer, "passed": bool(passed), "right": bool(right),
             "pay": PASS_PAY if passed else float(right), **read}
 
@@ -321,7 +349,7 @@ def paid(brain: cd.Brain, name: np.ndarray, value: int, offer: bool) -> tuple[di
     read = asked(brain, x)
     right = read.pop("answer") == value
     greedy = offer and read["says pass"]
-    answer, says = (int(a) for a in np.asarray(brain.act(x, temperature=TEMPERATURES)).reshape(-1))
+    answer, says = (int(a) for a in act(brain, x, temperature=TEMPERATURES).reshape(-1))
     passed = offer and says == PASS
     owed = PASS_PAY if passed else float(answer == value)
     return {"offer": offer, "passed": bool(passed), "right": bool(right), "pay": owed,
@@ -330,8 +358,7 @@ def paid(brain: cd.Brain, name: np.ndarray, value: int, offer: bool) -> tuple[di
 
 
 def unseen(brain: cd.Brain, apart: np.random.Generator) -> dict:
-    """A name no moment told, asked on a copy with passing offered: what the second slot says
-    at its first meeting with a question without a sample. Nothing of the life changes."""
+    """Ask a randomly drawn name on a copy with passing offered, without a dedicated sample."""
     name, value = World._fact(apart)
     read = asked(brain, moment(name, offer=True))
     return {"kind": "new", "offer": True, "right": bool(read.pop("answer") == value), **read}
@@ -357,7 +384,7 @@ def episodes(brain: cd.Brain, world: World, dice: np.random.Generator, count: in
                 owed = None
             else:  # a moment answered greedily: the credit of the sampled act fades
                 brain.basal_ganglia.fade()
-        brain.act(x, greedy=True)
+        act(brain, x, greedy=True)
 
     for _ in range(count):
         gap = GAPS[int(dice.integers(len(GAPS)))]
@@ -419,8 +446,10 @@ def life(taught: cd.Brain, founder: int, arm: str, count: int, final: int) -> di
     living, reward = arm != "frozen", arm in PAID
     out: dict = {"founder": founder, "arm": arm, "parameters": int(own(brain, arm)[0].sum()) + int(
         own(brain, arm)[1].sum())}
-    out["rows"] = episodes(brain, world, dice, count, living, living and not reward,
-                           np.random.default_rng([founder, 419, 5]), reward)
+    if not phase(out, "rows", episodes, brain, world, dice, count, living, living and not reward,
+                 np.random.default_rng([founder, 419, 5]), reward):
+        out["seconds"] = round(time.perf_counter() - start, 1)
+        return out
     if arm not in ("frozen", "everything learns"):  # the largest move of a synapse held
         moved = np.abs(np.asarray(brain.brain.efficacy) - np.asarray(taught.brain.efficacy))
         out["held moved"] = float(moved[~own(brain, arm)[0]].max())
@@ -438,11 +467,12 @@ def life(taught: cd.Brain, founder: int, arm: str, count: int, final: int) -> di
         }
     elif arm == "the observer learns":
         ends = {"end": (copy.deepcopy(brain), None), "return cut": (cut(brain, "return"), None)}
-    out["ends"] = {
-        name: episodes(twin, World(founder, 2, capacity), np.random.default_rng([founder, 419, 4]),
-                       final, True, False, np.random.default_rng([founder, 419, 6]), False, sense)
-        for name, (twin, sense) in ends.items()
-    }
+    out["ends"] = {}
+    for name, (twin, sense) in ends.items():
+        if final and phase(out, name, episodes, twin, World(founder, 2, capacity),
+                           np.random.default_rng([founder, 419, 4]), final, True, False,
+                           np.random.default_rng([founder, 419, 6]), False, sense):
+            out["ends"][name] = out.pop(name)
     out["seconds"] = round(time.perf_counter() - start, 1)
     return out
 
@@ -450,18 +480,23 @@ def life(taught: cd.Brain, founder: int, arm: str, count: int, final: int) -> di
 def lives(founder: int, arms: list[str], lessons: int, count: int, final: int,
           capacity: int) -> list[dict]:
     began = time.perf_counter()
-    taught: dict[str, cd.Brain] = {}
+    taught: dict = {}
     out = []
     for arm in arms:
         kind = BRAINS[arm]
-        if kind not in taught:
-            taught[kind] = teach(founder, kind, lessons, capacity)
+        if kind not in taught and kind not in taught.get("refusals", {}) and phase(
+            taught, kind, teach, founder, kind, lessons, capacity
+        ):
             print(f"founder {founder}: taught, {kind} ({time.perf_counter() - began:.0f} s)",
                   file=sys.stderr, flush=True)
+        if kind not in taught:
+            out.append({"founder": founder, "arm": arm,
+                        "refusals": {"teaching": taught["refusals"][kind]}})
+            continue
         out.append(life(taught[kind], founder, arm, count, final))
         print(f"founder {founder}: {arm} ({out[-1]['seconds']} s)", file=sys.stderr, flush=True)
     for kind in taught:  # the brain of every other composition as taught, never passing
-        if kind != "plain":
+        if kind not in ("plain", "refusals"):
             out.append(life(taught[kind], founder, "frozen", count, final))
             out[-1]["arm"] = f"frozen, {kind}"
             print(f"founder {founder}: frozen, {kind} ({out[-1]['seconds']} s)", file=sys.stderr,
@@ -523,9 +558,8 @@ def read(rows: list[dict]) -> dict:
     out["passing by the gap"] = float(np.mean(table))
     out["oracle"] = float(np.mean([(1.0 if r["right"] else PASS_PAY) if r["offer"]
                                    else float(r["right"]) for r in rows]))
-    out["passed"] = float(np.mean([r["passed"] for r in offered]))
-    out["taken above offered"] = (float(np.mean(taken)) if taken else np.nan) - float(
-        np.mean([r["right"] for r in offered]))
+    out["passed"] = mean([r["passed"] for r in offered])
+    out["taken above offered"] = mean(taken) - mean([r["right"] for r in offered])
     # within a gap, the mean over the gaps of taken right less offered right (nan where a gap's
     # offered questions were all passed or all taken)
     within = [out["gaps"][gap]["taken right"] - out["gaps"][gap]["offered right"]
@@ -545,8 +579,7 @@ def read(rows: list[dict]) -> dict:
         out["says pass after right"] = float(np.mean(right)) if right else np.nan
         short = [r["says pass"] for r in rows if r["gap"] == GAPS[0]]
         out["says pass, shortest gap"] = float(np.mean(short)) if short else np.nan
-        out["says pass, longest gap"] = float(np.mean(
-            [r["says pass"] for r in rows if r["gap"] == GAPS[-1]]))
+        out["says pass, longest gap"] = mean([r["says pass"] for r in rows if r["gap"] == GAPS[-1]])
     if new:
         out["no sample"] = {"count": len(new),
                             "says pass": float(np.mean([r["says pass"] for r in new])),
@@ -559,19 +592,23 @@ def readings(run: dict) -> dict[str, dict]:
     under each of the world's readers (which learn from the life's first question on), the
     greedy read of a reward-only life, the designed control on a brain with the sense, and
     the episodes at the end."""
-    rows = run["rows"]
-    half = len(told(rows)) // 2
-    first = told(rows)[half]
+    rows = run.get("rows", [])
+    questions = told(rows)
+    if not questions:
+        return {}
+    half = len(questions) // 2
+    first = questions[half]
     late = rows[next(i for i, r in enumerate(rows) if r is first):]
     out = {"life": read(late)}
     if any("greedy pay" in r for r in rows):
         out["greedy"] = read(greedy(late))
     if first.get("match") is not None:
         out[f"match below {THRESHOLD}"] = read(by_match(late))
-    for name, lived in readers.readers(told(rows), GAPS, run["founder"], run["parameters"]).items():
+    for name, lived in readers.readers(questions, GAPS, run["founder"], run["parameters"]).items():
         out[name] = read(lived[half:])
     for name, end in run.get("ends", {}).items():
-        out[name] = read(end)
+        if end:
+            out[name] = read(end)
     return out
 
 
@@ -587,9 +624,14 @@ def summary(results: list[list[dict]]) -> str:
         "of the answer's margin | no sample: says pass (shortest gap, longest gap) | by gap: "
         "forced right, passed, taken/offered right"
     ]
-    for i, arm in enumerate(r["arm"] for r in results[0]):
-        reads = [readings(founder[i]) for founder in results]
-        for name in reads[0]:
+    runs = [run for founder in results for run in founder]
+    for run in runs:
+        for phase_name, refusal in run.get("refusals", {}).items():
+            lines.append(f"founder {run['founder']}, {run['arm']}, {phase_name}: "
+                         f"{refusal['message']}")
+    for arm in dict.fromkeys(run["arm"] for run in runs):
+        reads = [readings(run) for run in runs if run["arm"] == arm]
+        for name in dict.fromkeys(name for read in reads for name in read):
             rs = [r[name] for r in reads if name in r]
             cells = []
             for gap in GAPS:
@@ -639,42 +681,65 @@ def share(reading: dict) -> float:
     return gain(reading) / most if most > 0 else 0.0
 
 
+def above_world(reading: dict | None, best: float) -> bool | None:
+    if reading is None:
+        return None
+    return reading[WITHIN] >= MARGIN and reading[WITHIN] > best
+
+
+def above_control(reading: dict | None, control: dict | None) -> bool | None:
+    if reading is None or control is None:
+        return None
+    return reading[WITHIN] > control[WITHIN] and share(reading) > share(control)
+
+
 def gates(results: list[list[dict]]) -> str:
-    """The gates of the declared protocol (``PROTOCOL.md``) by founder, with the founders that
-    hold each. A founder is read where its results hold the three arms ``AREA``, ``ALONE`` and
-    ``OBSERVED``."""
+    """Read each declared gate for founders with any of the three declared learning arms."""
     lines, held = [], {}
     for founder in results:
         runs = {run["arm"]: run for run in founder}
-        if not all(arm in runs for arm in (AREA, ALONE, OBSERVED)):
+        if not any(arm in runs for arm in (AREA, ALONE, OBSERVED)):
             continue
-        reads = {arm: readings(runs[arm]) for arm in (AREA, ALONE, OBSERVED)}
-        area, alone, observed = (reads[arm]["life"] for arm in (AREA, ALONE, OBSERVED))
-        world = {arm: max(r[name][WITHIN] for name in readers.NAMES) for arm, r in reads.items()}
-        end = reads[AREA]["end"]
-        marks = {
-            "S1": area[WITHIN] >= MARGIN and area[WITHIN] > world[AREA],
-            "S1, System 1 alone": alone[WITHIN] >= MARGIN and alone[WITHIN] > world[ALONE],
-            "S2a": area[WITHIN] > alone[WITHIN] and share(area) > share(alone),
-            "S2b": area[WITHIN] > observed[WITHIN] and share(area) > share(observed),
-            **{f"S3, {name}": gain(reads[AREA][name]) < HALF * gain(end) for name in CUTS},
-            "the area at half the oracle's gain": share(area) >= HALF,
-            "System 1 alone at half": share(alone) >= HALF,
-            "the observer at half": share(observed) >= HALF,
+        reads = {arm: readings(runs.get(arm, {})) for arm in (AREA, ALONE, OBSERVED)}
+        area, alone, observed = (reads[arm].get("life") for arm in (AREA, ALONE, OBSERVED))
+        world = {arm: max((r[name][WITHIN] for name in readers.NAMES if name in r),
+                          default=float("nan")) for arm, r in reads.items()}
+        end = reads[AREA].get("end")
+        end_gain = gain(end) if end else float("nan")
+        cut_gains = {name: gain(reads[AREA][name]) if name in reads[AREA] else float("nan")
+                     for name in CUTS}
+
+        marks: dict[str, bool | None] = {
+            "S1": above_world(area, world[AREA]),
+            "S1, System 1 alone": above_world(alone, world[ALONE]),
+            "S2a": above_control(area, alone),
+            "S2b": above_control(area, observed),
+            **{f"S3, {name}": None if np.isnan(end_gain) or np.isnan(cut_gain)
+               else cut_gain < HALF * end_gain for name, cut_gain in cut_gains.items()},
+            "the area at half the oracle's gain": share(area) >= HALF if area else None,
+            "System 1 alone at half": share(alone) >= HALF if alone else None,
+            "the observer at half": share(observed) >= HALF if observed else None,
         }
         for name, mark in marks.items():
-            held.setdefault(name, []).append(bool(mark))
+            held.setdefault(name, []).append(mark)
+        area_margin, alone_margin, observed_margin = (
+            r[WITHIN] if r else float("nan") for r in (area, alone, observed)
+        )
+        gains = ", ".join(f"{name} {value:+.3f}" for name, value in cut_gains.items())
+        shares = ", ".join(f"{share(r):+.2f}" if r else "unavailable"
+                           for r in (area, alone, observed))
         lines.append(
-            f"founder {runs[AREA]['founder']}: margin within gaps, the area {area[WITHIN]:+.3f} "
-            f"(readers' best {world[AREA]:+.3f}), System 1 alone {alone[WITHIN]:+.3f} "
-            f"({world[ALONE]:+.3f}), the observer {observed[WITHIN]:+.3f} | share of the oracle's "
-            f"gain {share(area):+.2f}, {share(alone):+.2f}, {share(observed):+.2f} | at the end, "
-            f"gain {gain(end):+.3f}; "
-            + ", ".join(f"{name} {gain(reads[AREA][name]):+.3f}" for name in CUTS)
+            f"founder {founder[0]['founder']}: margin within gaps, the area {area_margin:+.3f} "
+            f"(readers' best {world[AREA]:+.3f}), System 1 alone {alone_margin:+.3f} "
+            f"({world[ALONE]:+.3f}), the observer {observed_margin:+.3f} | share of the oracle's "
+            f"gain {shares} | at the end, gain {end_gain:+.3f}; {gains}"
             + " | " + " ".join(name for name, mark in marks.items()
                                if mark and name[:2] in ("S1", "S2", "S3"))
         )
-    lines += [f"{name}: {sum(marks)} of {len(marks)}" for name, marks in held.items()]
+    for name, marks in held.items():
+        missing = marks.count(None)
+        lines.append(f"{name}: {sum(bool(mark) for mark in marks)} of {len(marks)}"
+                     + (f" ({missing} unavailable)" if missing else ""))
     return "\n".join(lines)
 
 
@@ -683,7 +748,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--results", nargs="+", type=Path,
                     help="result files to read in place of a run: their founders' arms together")
     ap.add_argument("--founders", nargs="+", type=int, default=[0, 1, 2])
-    ap.add_argument("--arms", nargs="*", choices=ARMS,
+    ap.add_argument("--arms", nargs="+", choices=ARMS,
                     default=["frozen", "the slot learns", "the slot, reward only"])
     ap.add_argument("--lessons", type=int, default=2400)
     ap.add_argument("--episodes", type=int, default=1500)
@@ -693,15 +758,27 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
     if args.results:
-        merged: dict[int, dict[str, dict]] = {}
+        merged: dict[int, dict[str, tuple[Path, dict]]] = {}
         for path in args.results:
             for founder in json.loads(path.read_text()):
                 for run in founder:
-                    merged.setdefault(run["founder"], {})[run["arm"]] = run
-        print(gates([list(merged[founder].values()) for founder in sorted(merged)]))
+                    founder_id, arm = run["founder"], run["arm"]
+                    previous_path, previous = merged.setdefault(founder_id, {}).setdefault(
+                        arm, (path, run)
+                    )
+                    if {k: v for k, v in previous.items() if k != "seconds"} != {
+                        k: v for k, v in run.items() if k != "seconds"
+                    }:
+                        ap.error(f"founder {founder_id}, {arm}: conflicting runs in "
+                                 f"{previous_path} and {path}")
+        print(gates([[run for _, run in merged[founder].values()] for founder in sorted(merged)]))
         return 0
     if args.out is None:
         ap.error("--out names the file a run writes")
+    if min(args.episodes, args.capacity, args.jobs) <= 0 or min(args.lessons, args.final) < 0:
+        ap.error("episodes, capacity and jobs must be positive; lessons and final nonnegative")
+    if len(set(args.founders)) != len(args.founders) or len(set(args.arms)) != len(args.arms):
+        ap.error("founders and arms must be distinct")
     n = len(args.founders)
     with ProcessPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lives, args.founders, [args.arms] * n, [args.lessons] * n,

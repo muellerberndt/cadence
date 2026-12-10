@@ -483,7 +483,11 @@ resumed = Brain.load("continuing-brain.npz")
 
 ## Add optional observers
 
-**System 2** adds observer regions to the same graph:
+In Cadence, **System 2** is optional feedback from regions that read the brain's own neural
+activity. An observer receives activity from the processing regions, motor region and earlier
+observers, and sends influence back through synapses during the same settlement. The full
+equation check includes its live state and its returns. `Brain.compose` adds these regions with
+`observers`:
 
 ```python
 recursive = Brain.compose(
@@ -493,11 +497,12 @@ recursive = Brain.compose(
 assert recursive.live(observation).shape == (1,)
 ```
 
-Observers read from and return influence to the processing regions, the motor region and
-earlier observers, inside the same settlement and the same `live` and `step` calls. They attach
-to any module count; this project adds them to a developed two-module System 1 by convention.
-Any task advantage they bring has to be learned and measured. [Compose a brain](tune.md#brain)
-covers modules and observers.
+Observers attach to any module count and use the same `act`, `live` and `step` calls. The
+feedback hypothesis is testable by cutting a return on the same acquired brain and rerunning
+the same observations with answers free. The [confidence chamber](../benchmarks/system2/README.md)
+tests a specialized observer taught to abstain when recall is unreliable. Its same-information
+threshold gives comparable pay, and the declared return-cut and reward-only comparisons leave
+the broader advantage open. [Compose a brain](tune.md#brain) covers wiring and the tested recipe.
 
 ## Defaults and the thinking clock
 
