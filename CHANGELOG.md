@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- Recall consolidation uses the issued action's episodic vote during its comparison and saves
+  the vote for continuation. Rest uses the encoded Recall key when releasing slots, retains
+  credit from harmful outcomes in mixed batches, and reports direct calls through `last_rest`.
+- Run the saved-brain compatibility panel in both directions with 0.106.1. Earlier readers
+  refuse the new Recall features by name.
+
 ### Added
 
 - **A slot's importance on the recall memory** (`Brain.compose(recall_strength=True,
