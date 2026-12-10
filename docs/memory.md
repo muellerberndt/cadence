@@ -2505,13 +2505,14 @@ stands for what its moments share: the fields every one of its records holds ali
 they differ (a place) left out. The group whose shared fields lie nearest the moment's (a mean
 cosine of .5 or more, above every other group's) answers (`"said"`); a record of the group's
 sound said and not paid refuses the group at a moment that holds each of the fields the group
-shares as that record does (cosine .8), so "red" said of a yellow cup and refused still answers
-for a red ball. Where no group answers and the moment holds no sound, the heard sound the
-nearest records hold alike is said (`"heard"`), else a sound drawn
-from the distinct sounds the records hold, passing over sounds said at moments like this one and
-not paid (`"babble"`); zeros where no record holds a sound. A moment like another is one where
-more than half of the fields it holds are held alike. `brain.bound.said_from` names each choice.
-Pass the sound back under `"voice"` at the moment it is said, so the moment's record binds it.
+shares as that record does (cosine .8): "red" said of a yellow cup and refused still answers for
+a red ball of the cup's size asked the same question, since the colour differs. Where no group
+answers and the moment holds no sound, the heard sound the nearest records hold alike is said
+(`"heard"`), else a sound drawn from the distinct sounds the records hold, passing over sounds
+said at moments like this one and not paid (`"babble"`); zeros where no record holds a sound. A
+moment like another is one where more than half of the fields it holds are held alike.
+`brain.bound.said_from` names each choice. Pass the sound back under `"voice"` at the moment it
+is said, so the moment's record binds it.
 
 **A reward.** A reward given to `live` or `step` pays the record of the moment the brain acted
 at (a moment `wait` sensed in between is written and is not the one paid; `learn` called by

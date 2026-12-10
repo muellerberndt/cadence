@@ -253,6 +253,12 @@ on one or two.
 
 Without a bar: Y1h .80 to .95.
 
+**The answer's refusal since 0.107.0.** These runs read the voice under the rule of their release:
+a refused record refused its sound's group wherever it held the group's shared fields like the
+moment on average. Since 0.107.0 it refuses only where it holds each of them alike (cosine .8),
+so a refusal at one thing no longer holds the word back at a thing that differs in a field the
+word stands for. S4 and S5 have not been read again under it.
+
 ### The senses beside the code (0.102.0)
 
 `--cortex-reads both` composes every brain of the life with `cortex_reads="both"`: the cortex
