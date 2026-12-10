@@ -196,7 +196,8 @@ _STREAM_ACTOR = (
 )
 # The brain's records of its streams' moments, held by a replay with the streams themselves.
 _STREAM_RECORDS = (
-    "_moment", "_moment_code", "_quiet", "_heat", "_gave", "_coded_moment", "_code_settlement",
+    "_moment", "_moment_code", "_quiet", "_heat", "_gave", "_quiet_vote",
+    "_coded_moment", "_code_settlement",
     "_prepared",
     "last_learning",
     "_last_settlement", "_lived", "_last_arousal", "_acted", "_awaiting", "_forecast_read",
@@ -2484,12 +2485,13 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         or isinstance(count, bool) or not isinstance(count, int)
         or not 1 <= count <= recall.capacity
         or any("rest/" + name not in data for name in names)
-        or any(name.startswith("rest/") and name[5:] not in names for name in data)
+        or any(name.startswith("rest/") and name[5:] not in (*names, "votes") for name in data)
     ):
         raise ValueError("invalid saved paid acts")
     moments, actions, counts, drives, heats, shares = (
         data["rest/" + name] for name in names
     )
+    votes = data.get("rest/votes")
     if (
         moments.shape != (count, brain.inputs)
         or moments.dtype.kind not in "biuf"
@@ -2509,11 +2511,16 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         or heats.dtype.kind != "f"
         or not np.isfinite(heats).all()
         or (heats < 0).any()
+        or ((heats == 0).any(axis=1) & (heats > 0).any(axis=1)).any()
         or shares.shape != (count,)
         or shares.dtype.kind != "f"
         or not np.isfinite(shares).all()
         or (shares < 0).any()
         or (shares > 1).any()
+        or (votes is not None and (
+            not brain.memory_choice or votes.shape != (count, len(brain.motor_index))
+            or votes.dtype.kind != "f" or not np.isfinite(votes).all()
+        ))
     ):
         raise ValueError("invalid saved paid acts")
     brain.paid_drives = drives.astype(float)
@@ -2522,6 +2529,8 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
     brain.paid_moments = moments.astype(float)
     brain.paid_actions = actions.astype(np.int64)
     brain.paid_counts = counts.astype(np.int64)
+    if votes is not None:
+        brain._paid_votes = np.asarray(votes, dtype=float)
 
 
 def _load_episodes(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any]) -> None:
@@ -3570,6 +3579,7 @@ class Brain:
         # and the share of the brain's acts on that moment, drawn so, that are the act it
         # issued (``_given`` on the act's own settle), one number per stream
         self._gave: np.ndarray | None = None
+        self._quiet_vote: np.ndarray | None = None  # the other memory's vote, held in both reads
         self._code_settlement: dict[str, Any] | None = None  # the latest code phase's report
         self._prepared: np.ndarray | None = None  # the observations ``learn`` settled
         self.last_learning: dict[str, float] = {}
@@ -3622,6 +3632,7 @@ class Brain:
             dtype=np.int64,
         )
         self.paid_counts = np.zeros(0, dtype=np.int64)
+        self._paid_votes: np.ndarray | None = None
         self.last_rest: dict[str, float] = {}  # the latest rest's report
         # a map of things this brain holds (``cadence.space.map.Map``, opt-in): a graph of its
         # own inside the brain object, saved and loaded with it
@@ -6376,7 +6387,7 @@ class Brain:
         else:
             self.last_learning = {}
         if resting is not None:  # the outcome is learned and nothing is pending
-            self.last_rest = self.rest(**resting)
+            self.rest(**resting)
         if labels is not None:
             self._lesson(x, labels)
         return self.act(x)
@@ -7160,7 +7171,8 @@ class Brain:
                 raise
             if routine and r[0] > 0:  # a calm act that paid: a rest may teach it to the cortex
                 assert lived is not None
-                self._noted(lived[0], lived[1], self._quiet, self._heat, self._gave)
+                self._noted(lived[0], lived[1], self._quiet, self._heat, self._gave,
+                            vote=self._quiet_vote)
             self._lived = None  # this outcome is taken, exactly once
             self._awaiting = None  # and the stream continues from where it settled
             if self.bound is not None and reward is not None:  # the record of the moment paid
@@ -7223,7 +7235,7 @@ class Brain:
         if resting is not None:
             # the moment's rest, its outcome taken and nothing pending: the act below settles
             # afresh under what the rest taught
-            self.last_rest = self.rest(**resting)
+            self.rest(**resting)
             answer = None
         if shown is not None:
             # the moment's lesson, its outcome taken and nothing pending: the act below
@@ -7937,6 +7949,7 @@ class Brain:
         )
         self._heat = None if self._quiet is None else self._drawn(greedy, temperature)
         self._gave = None
+        self._quiet_vote = None
         self._prepared = None
         self._awaiting = None
         if self.surprise is not None:
@@ -7950,7 +7963,9 @@ class Brain:
             bias = episodic.vote(place, key)
         action = self.basal_ganglia.act(drive, greedy=greedy, temperature=temperature, bias=bias)
         if self._heat is not None:  # how often the brain gives this act on this moment
-            self._gave = self._given(free, action, self._heat)
+            self._quiet_vote = bias
+            self._gave = (np.ones(len(action)) if greedy
+                          else self._given(free, action, self._heat, vote=bias))
         state = self.basal_ganglia.state
         if learn_code and self.learned_code is not None and state is not None:
             self._learn_code(state)  # the region's step at every accepted moment
@@ -8080,7 +8095,7 @@ class Brain:
             np.abs(reward) if salience is None else salience, len(following)
         )
         judged = self._judged_alone(reward)  # with ``recall_consolidation``
-        heat, gave = self._heat, self._gave
+        heat, gave, vote = self._heat, self._gave, self._quiet_vote
         with self._code_attempt():
             report = self._learn_outcome(
                 reward, done, following, bootstrap, importance, salience is not None,
@@ -8096,7 +8111,8 @@ class Brain:
             # the paid acts the brain does not give without its read
             rows = (judged[2] >= recall.USED) & (reward > 0)
             self._noted(judged[0][rows], judged[1][rows], judged[3][rows], heat,
-                        None if gave is None else gave[rows])
+                        None if gave is None else gave[rows],
+                        vote=None if vote is None else vote[rows])
         return report
 
     def _drawn(
@@ -8110,21 +8126,27 @@ class Brain:
         drawn = np.asarray(self.basal_ganglia._temperature(temperature), dtype=float)
         return np.array(np.broadcast_to(drawn, (slots,)))
 
-    def _given(self, state: BrainState, action: np.ndarray, heat: np.ndarray) -> np.ndarray:
+    def _given(
+        self, state: BrainState, action: np.ndarray, heat: np.ndarray, *,
+        vote: np.ndarray | None = None,
+    ) -> np.ndarray:
         """The share of the brain's acts on a settled ``state`` that are ``action``, per row,
         for acts drawn as ``heat`` says (``_drawn``: one row for every row of the state, or a
         row each): the probability its policy gives the act at those temperatures, over the
-        motor slots their product; for a best guess (a heat of zero) one where the most active
-        motor neurons are the act, zero elsewhere."""
+        motor slots their product; for a best guess (a heat of zero) one where the policy's
+        greedy choice is the act, zero elsewhere. An episodic vote enters both readings."""
         rows, slots = len(action), self.learner.slot_count
         acts = np.asarray(action).reshape(rows, slots)
         heat = np.broadcast_to(np.asarray(heat, dtype=float).reshape(-1, slots), (rows, slots))
-        best = np.asarray(self._choices(state)).reshape(rows, slots)
-        given = np.asarray((best == acts).all(axis=1), dtype=float)
         sampled = (heat > 0).all(axis=1)
+        given = np.zeros(rows)
+        if (~sampled).any():
+            best = (self._choices(state) if vote is None else
+                    self.basal_ganglia.probabilities(state, bias=vote).argmax(axis=-1))
+            given = np.asarray((best.reshape(rows, slots) == acts).all(axis=1), dtype=float)
         for drawn in np.unique(heat[sampled], axis=0):
             at = sampled & (heat == drawn).all(axis=1)
-            p = np.asarray(self.basal_ganglia.probabilities(state, drawn)).reshape(rows, slots, -1)
+            p = self.basal_ganglia.probabilities(state, drawn, bias=vote).reshape(rows, slots, -1)
             given[at] = np.take_along_axis(p, acts[:, :, None], axis=2)[:, :, 0].prod(axis=1)[at]
         return given
 
@@ -8158,7 +8180,7 @@ class Brain:
             state = self._qualified(quiet, operation="predict")
         except RuntimeError:
             return None
-        needed = np.maximum(gave - self._given(state, action, heat), 0.0)
+        needed = np.maximum(gave - self._given(state, action, heat, vote=self._quiet_vote), 0.0)
         return (x, action, needed, quiet)
 
     def _paid_before(self, x: np.ndarray, action: np.ndarray) -> np.ndarray:
@@ -8241,7 +8263,7 @@ class Brain:
 
     def _noted(
         self, x: np.ndarray, action: np.ndarray, quiet: np.ndarray | None,
-        heat: np.ndarray | None, gave: np.ndarray | None,
+        heat: np.ndarray | None, gave: np.ndarray | None, *, vote: np.ndarray | None = None,
     ) -> None:
         """With ``recall_consolidation``: paid acts join the acts a rest replays
         (``paid_moments``, ``paid_actions``, ``paid_counts``, ``paid_drives``,
@@ -8261,6 +8283,11 @@ class Brain:
             return
         moments, actions, counts = self.paid_moments, self.paid_actions, self.paid_counts
         drives, heats, shares = self.paid_drives, self.paid_heats, self.paid_shares
+        votes = self._paid_votes
+        if votes is None and vote is not None:
+            votes = np.zeros((len(counts), vote.shape[1]))
+        if votes is not None and vote is None:
+            vote = np.zeros((len(x), votes.shape[1]))
         drawn = np.asarray(heat, dtype=float).reshape(1, -1)
         for row in range(len(x)):
             count = 1
@@ -8272,12 +8299,16 @@ class Brain:
                 moments, actions = np.delete(moments, at, axis=0), np.delete(actions, at, axis=0)
                 counts, drives = np.delete(counts, at, axis=0), np.delete(drives, at, axis=0)
                 heats, shares = np.delete(heats, at, axis=0), np.delete(shares, at, axis=0)
+                if votes is not None:
+                    votes = np.delete(votes, at, axis=0)
             moments = np.concatenate([moments, x[row : row + 1]])
             actions = np.concatenate([actions, np.asarray(action[row : row + 1], np.int64)])
             counts = np.append(counts, count)
             drives = np.concatenate([drives, np.asarray(quiet[row : row + 1], dtype=float)])
             heats = np.concatenate([heats, drawn])
             shares = np.append(shares, float(gave[row]))
+            if votes is not None and vote is not None:
+                votes = np.concatenate([votes, vote[row : row + 1]])
         keep = slice(max(len(counts) - recall.capacity, 0), None)
         self.paid_moments, self.paid_actions, self.paid_counts = (
             moments[keep], actions[keep], counts[keep].astype(np.int64)
@@ -8285,14 +8316,20 @@ class Brain:
         self.paid_drives, self.paid_heats, self.paid_shares = (
             drives[keep], heats[keep], shares[keep]
         )
+        if votes is not None:
+            self._paid_votes = votes[keep]
 
     def _rest_arguments(self, rest: Any) -> dict[str, Any] | None:
         """``step``'s and ``live``'s ``rest=``, as ``rest``'s arguments, refused before
         anything changes: None or False for no rest, True for a rest as ``rest()`` takes it,
-        or a count for at most that many lessons."""
+        a count for at most that many lessons, or the arguments by name."""
         if rest is None or rest is False:
             return None
-        arguments: dict[str, Any] = {} if rest is True else {"lessons": rest}
+        arguments: dict[str, Any] = {}
+        if isinstance(rest, Mapping):
+            arguments = dict(rest)
+        elif rest is not True:
+            arguments["lessons"] = rest
         self._rest_checked(**arguments)
         return arguments
 
@@ -8352,7 +8389,8 @@ class Brain:
         Refused while a sampled action awaits its outcome, and for a brain without
         ``recall_consolidation``. Returns the rows held (``rest_acts``), those the brain did
         not give without its read (``rest_needed``), the lessons taught and the rows rehearsed
-        (``rest_taught``, ``rest_rehearsed``) and the rows that left (``rest_moved``)."""
+        (``rest_taught``, ``rest_rehearsed``) and the rows that left (``rest_moved``).
+        ``last_rest`` holds this report."""
         self._rest_checked(lessons)
         recall = self.recall
         assert recall is not None
@@ -8365,6 +8403,7 @@ class Brain:
         report = dict.fromkeys(
             ("rest_acts", "rest_needed", "rest_taught", "rest_rehearsed", "rest_moved"), 0.0
         )
+        self.last_rest = report
         report["rest_acts"] = float(count)
         if not count:
             return report
@@ -8375,7 +8414,8 @@ class Brain:
         except RuntimeError:
             report["refused"] = 1.0
             return report
-        need = np.maximum(shares - self._given(state, action, heats), 0.0)
+        votes = self._paid_votes
+        need = np.maximum(shares - self._given(state, action, heats, vote=votes), 0.0)
         needed = need >= recall.USED  # the acts the brain does not give without the read
         report["rest_needed"] = float(needed.sum())
         # the rows that take a lesson, in their order: paid before, and not given without the
@@ -8393,17 +8433,28 @@ class Brain:
             report["rest_rehearsed"] += taught.get("consolidation_rehearsed", 0.0)
         moved = ~needed
         if moved.any():
-            if recall.streams == 1:  # the one stream's bank lets the moved acts' slots go
-                for gone in np.flatnonzero(moved):
-                    attention = recall.attention_of(x[gone : gone + 1])
-                    if attention is not None:
-                        recall.release(attention)
+            if recall.streams == 1 and recall.slots:  # release from the one live bank
+                code_report = self._code_settlement
+                try:
+                    code = (self._code(x[moved]) if self.learned_code is None
+                            else self._independent_code(x[moved])[0])
+                except RuntimeError:  # the independent code did not qualify for a cache read
+                    report["release_refused"] = 1.0
+                else:
+                    for key in code:
+                        attention = recall.attention_of(key[None, :])
+                        if attention is not None:
+                            recall.release(attention)
+                finally:
+                    self._code_settlement = code_report
             self.paid_moments, self.paid_actions, self.paid_counts = (
                 x[needed], action[needed], counts[needed]
             )
             self.paid_drives, self.paid_heats, self.paid_shares = (
                 drives[needed], heats[needed], shares[needed]
             )
+            if votes is not None:
+                self._paid_votes = votes[needed]
             report["rest_moved"] = float(moved.sum())
         return report
 
@@ -8487,9 +8538,10 @@ class Brain:
                 # ``recall_consolidation`` only where the brain gave another act without the read
                 if needed is None:
                     recalled.paid(importance)
-                else:  # a paid read is worth what the act needed of it; one it did not is released
-                    recalled.paid(importance * needed,
-                                  released=(needed < recalled.USED) & (reward > 0))
+                else:  # the read's need only qualifies credit from a positive outcome
+                    paid = reward > 0
+                    recalled.paid(importance * np.where(paid, needed, 1.0),
+                                  released=paid & (needed < recalled.USED))
             if recalled is not None and done.any():
                 recalled.reset(len(done), rows=np.flatnonzero(done))
             next_drive = self._moment_drive(following)
@@ -8598,6 +8650,7 @@ class Brain:
         self._quiet = None
         self._heat = None
         self._gave = None
+        self._quiet_vote = None
         self._coded_moment = None
         self._code_settlement = None
         if self.learned_code is not None:
@@ -8855,6 +8908,8 @@ class Brain:
             data["quiet/drive"] = self._quiet
             data["quiet/heat"] = self._heat
             data["quiet/gave"] = self._gave
+            if self._quiet_vote is not None:
+                data["quiet/vote"] = self._quiet_vote
         agent._host_trace()
         for name in _REWARD_ARRAYS:
             value = getattr(agent, name)
@@ -8897,6 +8952,8 @@ class Brain:
             data["rest/drives"] = self.paid_drives
             data["rest/heats"] = self.paid_heats
             data["rest/shares"] = self.paid_shares
+            if self._paid_votes is not None:
+                data["rest/votes"] = self._paid_votes
         if self.space is not None:  # a map of things: its record and its carried state
             record, arrays = self.space.parts()
             metadata["space"] = record
@@ -9537,23 +9594,30 @@ class Brain:
                 _load_episodes(result, meta, data)
             if "rest_acts" in meta or any(name.startswith("rest/") for name in data):
                 _load_paid_acts(result, meta, data)
-            if "quiet/drive" in data:
-                quiet, recalled = data["quiet/drive"], result.recall
-                heat = data["quiet/heat"] if "quiet/heat" in data else None
-                gave = data["quiet/gave"] if "quiet/gave" in data else None
+            if any(name.startswith("quiet/") for name in data):
+                quiet, recalled = data.get("quiet/drive"), result.recall
+                heat, gave = data.get("quiet/heat"), data.get("quiet/gave")
+                vote = data.get("quiet/vote")
                 if (
-                    recalled is None or not recalled.importance or quiet.ndim != 2
+                    recalled is None or not recalled.importance or quiet is None or quiet.ndim != 2
                     or quiet.shape[1] != result.connectome.n or quiet.dtype.kind != "f"
                     or not np.isfinite(quiet).all() or heat is None or gave is None
                     or heat.shape != (result.learner.slot_count,) or heat.dtype.kind != "f"
                     or not np.isfinite(heat).all() or (heat < 0).any()
+                    or ((heat == 0).any() and (heat > 0).any())
                     or gave.shape != (len(quiet),) or gave.dtype.kind != "f"
                     or not np.isfinite(gave).all() or (gave < 0).any() or (gave > 1).any()
+                    or (vote is not None and (
+                        not result.memory_choice
+                        or vote.shape != (len(quiet), len(result.motor_index))
+                        or vote.dtype.kind != "f" or not np.isfinite(vote).all()
+                    ))
                 ):
                     raise ValueError("invalid saved drive without the recall memory's read")
                 result._quiet = quiet.astype(float)
                 result._heat = heat.astype(float)
                 result._gave = gave.astype(float)
+                result._quiet_vote = None if vote is None else vote.astype(float)
             if "space" in meta:  # a map of things held in the brain object
                 from .space.map import Map
 

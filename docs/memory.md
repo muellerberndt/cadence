@@ -1624,7 +1624,8 @@ read's slots.
 The judge is the brain as it lives the moment. A brain's answer rests on more than the
 observation: the heard history holds the moment before and the working trace what the brain was
 thinking. The lesson is therefore given on the act's own moment, with only the recall memory's
-read taken out. A brain that draws its acts gives an act only as often as its policy does, so the
+read taken out. If the episodic memory voted in the choice, its vote at issue time enters both
+comparisons. A brain that draws its acts gives an act only as often as its policy does, so the
 need is read from the policy at the temperature the act was drawn at, and the lessons go on, each
 smaller, until the brain gives the act as often without the read as with it. A calm act under
 `live` is the brain's best guess: its need is one where the best guess without the read is another
@@ -1726,8 +1727,9 @@ life pauses, as sleep replays the day
 | The act paid once | Nothing: a first paid use teaches nothing, and the row stays |
 
 `lessons=n` bounds the lessons of one rest. The rows take them by how often their act paid times
-its need, the most first. A rest writes no moment and leaves every stream as it was; only the
-synapses change. `rest()` is refused while a sampled action awaits its outcome.
+its need, the most first. A rest writes no moment. It can teach the synapses, remove a journal
+row and lower the depth of its recall slots. `rest()` is refused while a sampled action awaits its
+outcome.
 `step(..., rest=True)` and `live(..., rest=True)` rest inside a moment, after the preceding
 action's outcome is taken and before the moment's act; a count there is `lessons`. The report is
 returned by `rest()` and kept as `brain.last_rest`: the rows held (`rest_acts`), those the brain
@@ -1751,11 +1753,13 @@ once fall by more than .05 on three of the twelve.
 **What it needs and where it holds.** It needs `recall_consolidation` above 0 and holds where
 that holds. A rest judges and teaches on each paid moment without the recall memory's read, as
 consolidation at the moment of use does. The journal keeps one drive row of the brain's neurons
-per paid observation, the latest. The release at a rest reads the bank of one stream; with
+per paid observation, the latest. A rest releases depth from a single stream's bank using the
+same observation encoding as recall. If a learned code cannot settle for that read, the moved
+rows still leave the journal and `release_refused` records that the slots kept their depth. With
 several streams a moved row leaves and the slots keep their depth. A saved brain keeps its
 journal (`rest/moments`, `rest/actions`, `rest/counts`, `rest/drives`, `rest/heats` and
-`rest/shares`, counted under `rest_acts` in its record), and `grow` begins the grown brain with an
-empty one.
+`rest/shares`, with `rest/votes` for episodic votes, counted under `rest_acts` in its record), and
+`grow` begins the grown brain with an empty one.
 
 ### A cache's read (opt-in)
 

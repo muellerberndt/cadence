@@ -272,6 +272,47 @@ def test_an_unpaid_or_hurt_act_is_not_consolidated():
         assert np.array_equal(brain.recall.depth, plain.recall.depth)
 
 
+def test_harm_keeps_its_importance_when_another_stream_gets_paid():
+    rng = np.random.default_rng(81)
+    brain = compose()
+    told = np.concatenate([fact(rng, 0), fact(rng, 1)])
+    for _ in range(3):
+        brain.act(told, greedy=True)
+    brain.step(told)
+    assert np.any(brain.recall._acted_credit[1])
+    negative_only = copy.deepcopy(brain)
+    # The positive outcome has no salience. Its consolidation judgment must not
+    # change how the other stream's marked read is credited for harm.
+    options = dict(bootstrap=np.zeros(2), salience=np.array([0.0, 2.0]))
+    brain.learn(np.array([1.0, -1.0]), np.zeros(2, bool), told, **options)
+    negative_only.learn(np.array([0.0, -1.0]), np.zeros(2, bool), told, **options)
+    np.testing.assert_array_equal(brain.recall.worth, negative_only.recall.worth)
+
+
+def test_sampled_consolidation_holds_the_episodic_vote_in_both_reads(tmp_path):
+    brain = cd.Brain.compose(
+        WIDTH, VALUES, modules=(8,), seed=5, backend="cpu", memory_choice=True,
+        memory_context=0.0, recall_capacity=16, recall_strength=True, recall_importance=True,
+        recall_consolidation=2.0,
+    )
+    x = fact(np.random.default_rng(82), 0)
+    episodic = brain.memories["episodic"]
+    episodic.remember(x, None, np.array([1]), np.array([2.0]), np.ones(1, bool))
+    vote = episodic.vote(x, None)
+    chosen = int(brain.step(x)[0])
+    state, agent = brain.basal_ganglia.state, brain.basal_ganglia
+    issued = agent.probabilities(state, brain._heat, bias=vote)[0, chosen]
+    unvoted = agent.probabilities(state, brain._heat)[0, chosen]
+    assert abs(issued - unvoted) > 0.05
+    assert brain._gave[0] == pytest.approx(issued)
+    loaded = cd.Brain.load(brain.save(tmp_path / "decision.npz"))
+    for twin in (brain, loaded):
+        judged = twin._judged_alone(np.ones(1))
+        assert judged is not None and judged[2][0] < 1e-5  # no recall slots at issue time
+        assert twin.learn(np.ones(1), np.zeros(1, bool), x)["consolidation_taught"] == 0
+        assert len(twin.paid_counts) == 0
+
+
 def test_a_paid_read_the_act_needed_keeps_its_depth():
     rng = np.random.default_rng(2)
     brain = compose()
