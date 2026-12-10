@@ -869,6 +869,43 @@ class LongTermMemory:
         """A read's attention of ``share`` on one slot, credited as ``read`` credits it."""
         self._credit(np.array([int(slot)]), [np.array([float(share)])])
 
+    def rekey(self, slots: Any, keys: Any) -> None:
+        """The records at ``slots`` (held slots, each once) keyed again by ``keys``, one row
+        each; their values, depths, uses and signatures stay as they are, and the address files
+        each slot under its new key. For a caller whose code of meaning has moved since the
+        keys were written: a record is then found by the present code of what it holds. Refused
+        whole, before anything changes, where a slot is not held, a slot is named twice or a
+        key is not a finite row of the keys' width."""
+        slots = np.asarray(slots)
+        if slots.ndim != 1 or (len(slots) and slots.dtype.kind not in "iu"):
+            raise ValueError("slots are one row of held slots")
+        slots = slots.astype(np.int64)
+        keys = np.asarray(keys, dtype=np.float64)
+        if keys.shape != (len(slots), self.width) or not np.isfinite(keys).all():
+            raise ValueError(f"keys are one finite row of {self.width} values a slot")
+        if len(slots) and (slots.min() < 0 or slots.max() >= self.count):
+            raise ValueError("slots are held slots")
+        if len(np.unique(slots)) != len(slots):
+            raise ValueError("each slot is keyed again once")
+        if self.coarse:
+            for slot, key in zip(slots.tolist(), keys, strict=True):
+                if self.pairs:
+                    if np.array_equal(self.keys[slot], key.astype(self.dtype)):
+                        continue  # under the key it holds it stays filed where it is
+                    self._leave(slot)
+                    filed = self._filed(key)
+                    if len(filed) > 1:
+                        cell, tag = self._pair_cells(filed)
+                        self._enter(cell, tag, np.full(len(cell), slot, dtype=np.int32))
+                else:
+                    self._unfile(slot)
+                    self._file(slot, self.address(key))
+                self.keys[slot] = key
+        else:
+            self.keys[slots] = keys
+        if self.cosine and len(slots):
+            self.norms[slots] = _norms(self.keys[slots])
+
     def retell(self, slot: int, surprise: float | None = None) -> None:
         """A record told again just as it holds itself: nothing is rewritten, its depth gains
         one telling (``1 + surprise``) and its fade starts again."""

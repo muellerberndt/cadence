@@ -2429,8 +2429,8 @@ from Wikidata.
 
 ## Records of bound moments (opt-in)
 
-A brain whose senses are declared by name and coded where they meet (`senses=`, `code=units`)
-can keep records of what its senses held together: `bound=records` gives it one store of that
+A brain whose senses are declared by name and coded where they meet (`senses=`, and
+`learned_code=units` or `code=units`) can keep records of what its senses held together: `bound=records` gives it one store of that
 many records, read back by a part. A sound heard with a thing in view is one record; the sound
 heard alone brings the thing back, and the brain settles on it. With `voice=sense` the brain
 also says, in that sense's format, the sound its records bind to what it senses, and a reward
@@ -2457,13 +2457,28 @@ assert float(said[0] @ ear.code(said_cup)[0]) > 0.9 and brain.bound.said_from ==
 
 **A record.** At every moment the brain lives (`act`, `step`, `live`, `wait`) in which a sense
 holds something, the moment is written: its value is what each sense gave (not what the records
-brought back), its key the brain's fixed code of those senses, each sense at unit length and its
-fields alike within it, so a sense of one field and a sense of five weigh alike. The map's read
+brought back), its key the brain's code of those senses: its learned code (below), or its fixed
+code with each sense at unit length and its fields alike within it, so a sense of one field and a
+sense of five weigh alike. The map's read
 (`trained=[map]`) is left out: the map is its own store. A moment told again (a key the store
 holds at cosine .95) moves its record toward the new take and deepens it; with `surprise=True`
 the brain's surprise counts as tellings; a record told past 8 tellings is kept for good, one
 told once fades and is forgotten in time (the [strength law](#a-records-strength-opt-in) of
 `LongTermMemory(blend=True, keep=8, forget=...)`).
+
+**The key of a learned code.** With `learned_code=units` the records key on the code the region
+settles to on what the senses gave, from rest and without a context, so a moment reaches the
+records of moments that mean the same to the brain, not only those whose inputs overlap. The code
+keeps learning, and a record's value holds every field its key is made of: whenever the code's
+tables have moved, the brain keys every record again from what it holds before it reads or
+writes them, and a record a moment moved is keyed by what it now holds. Every record is found by
+the present code of what it holds. Under such a code two events of one meaning lie together, so a
+moment told again is the same event only where the record also holds each of its fields alike
+(cosine .8): a red apple and a red cup named "red" keep a record each, and two takes of one apple
+are one record told twice. The code reads the senses at
+the scale they are given in: a sense given as a unit row beside a population code whose cells
+reach one weighs little in it, so give the senses at comparable lengths. A brain of 1,380 inputs
+with a code of 256 units keys 300 records again in about 30 ms on a CPU.
 
 **A read by a part.** Before every settle the brain reads its records with the code of what its
 senses given by name hold (rows of the whole width are taken as given and not completed). The

@@ -143,11 +143,12 @@ The composed System 1 brain, with optional System 2 `observers` in the same grap
   or record; unset, the brain is as without the option, to the bit. It runs on `backend="cpu"`
   ([surprise and the focus](#surprise-and-the-focus-cadencesurprise),
   [the guide](life.md#surprise-and-the-focus-it-draws-opt-in)).
-- `bound=records` (opt-in, with `senses=` and `code=`, no learned code): the brain keeps
-  records of what its named senses held together and reads them back by a part, completing a
-  silent sense before every settle; `voice=sense` adds a sense `voice` of that declared sense's
+- `bound=records` (opt-in, with `senses=` and a code, `learned_code=` or `code=`): the brain
+  keeps records of what its named senses held together and reads them back by a part, completing
+  a silent sense before every settle; with a learned code every record is found by the present
+  code of what it holds. `voice=sense` adds a sense `voice` of that declared sense's
   layout and lets `say` give what the records bind to a moment. Refused by name: either option
-  without named senses or a fixed code, `voice` without `bound`, naming no declared sense or a
+  without named senses or a code, `voice` without `bound`, naming no declared sense or a
   sense with fields, a declared sense named `voice`, and `bound` that is not a positive integer
   ([records of bound moments](#records-of-bound-moments-cadencebound),
   [the guide](memory.md#records-of-bound-moments-opt-in)).
@@ -789,7 +790,9 @@ entry.
 table of cells (`cells`, `fills`; `dropped` counts the entries a full cell did not take), and a
 cue's `winners` name the pairs a read looks under; the `candidates` slots found under the most
 pairs are scored. `fill(keys, values, sources=None)` writes rows of records told once into empty
-slots and returns their slots. `read_each(cues, credit=True)` reads `cues[h]` with head `h`, and
+slots and returns their slots. `rekey(slots, keys)` keys held records again, one row each, their
+values, depths and uses as they were, and files them under the new keys (for a caller whose code
+of meaning has moved). `read_each(cues, credit=True)` reads `cues[h]` with head `h`, and
 `chain(cue, links, at=0, credit=True)` returns the reads of a chain, each value added to the next
 link on coordinates `at : at + value_width`. `apart=width` (0: off) keeps a signature of each
 write's `source` (`write(key, value, source=row)`, `signs`): a held key is revised only where the
@@ -916,11 +919,13 @@ BoundRecords(named, key_width, inputs, capacity, *, voice=None, heard=None, seed
 
 A brain's records of its bound moments (`Brain.compose(bound=records)`, `brain.bound`): one
 `LongTermMemory(cosine=True, revise=0.95, blend=True, keep=8, forget=8 * capacity)` in
-`store`, keyed by the brain's fixed code of each moment's senses with each sense at unit length.
-`complete(rows, codes)` fills the fields the rows leave silent, `recall(row, code)` gives each
+`store`, keyed by the brain's code of each moment's senses: its learned code (keyed again from
+each record's value whenever the code moves, `rekey(code_of, slots=None)`, and a moment told
+again only where the record holds its fields alike, `by_content`), or its fixed code with each
+sense at unit length. `complete(rows, codes)` fills the fields the rows leave silent, `recall(row, code)` gives each
 field that comes back, `say(rows, codes)` the voice's choice (`said_from`), `hear(rows, codes,
-surprise=None, acted=True)` writes the moment and fades the records a moment (a moment `acted`
-at becomes the one a reward pays), and `pay(reward)` deepens that moment's records by `PAY`
+surprise=None, acted=True)` writes the moment, fades the records a moment and returns the slots
+written (a moment `acted` at becomes the one a reward pays), and `pay(reward)` deepens that moment's records by `PAY`
 tellings a unit of reward, counted in `paid`, or refuses a said record (`refused`) at a reward of
 zero or less. `named(row, code_of)` and `salience(template, things)` give a heard
 name's pull on the focus. The constants: `HEADS` 8, `NEAR` .7, `MATCH` .15, `AGREE` .8, `MOST`
