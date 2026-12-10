@@ -136,7 +136,7 @@ class BoundRecords:
         self.paid = np.zeros(self.capacity)
         self.draws = 0  # the babbles drawn, for the next draw's generator
         self.said_from: list[str | None] = []  # where each stream's latest said sound came from
-        # what the keys were made under, for a brain whose code learns (``Brain._bound_current``);
+        # what the keys were made under, for a brain whose code learns (``Brain._bound_codes``);
         # None: never keyed, or taken back from a checkpoint
         self.keyed: Any = None
         # a moment told again is the same event only where the record holds each of its fields
@@ -471,7 +471,7 @@ class BoundRecords:
     # -- the write
 
     def hear(self, rows: np.ndarray, codes: np.ndarray, surprise: Any = None,
-             acted: bool = True) -> np.ndarray:
+             acted: bool = True, code_of: Any = None) -> np.ndarray:
         """The moment's records: each row that holds something written under its code (a moment
         told again deepens its record), with the moment's surprise in tellings; then the
         records fade by one moment. A moment the brain ``acted`` at becomes the one a reward
@@ -484,8 +484,10 @@ class BoundRecords:
         a moment only sensed revises it only where it holds that moment exactly and else takes
         another slot, and in a store whose every record awaits a reward the moment is not
         written. The streams of one moment that act at one event share its record; the slots
-        the earlier streams took are not replaced by the later ones. Returns the slot each row
-        was written in, -1 where none."""
+        the earlier streams took are not replaced by the later ones. With ``code_of`` (the
+        brain's code of rows, where it learns) a record the moment told again holds a blend of
+        its takes and is keyed by what it now holds. Returns the slot each row was written in,
+        -1 where none."""
         rows = np.asarray(rows, dtype=np.float64)
         written = np.full(len(rows), -1, dtype=np.int64)
         awaited = np.array([] if acted else [int(s) for s in self.written if s >= 0],
@@ -508,6 +510,10 @@ class BoundRecords:
                 spare=spare, revisable=revisable)
             if written[i] < 0:  # every record awaits a reward
                 continue
+            if revised and code_of is not None and store.blend:  # a blend: keyed by what it holds
+                slot = np.array([written[i]])
+                store.rekey(slot, np.asarray(code_of(np.asarray(store.values[slot],
+                                                                 dtype=np.float64))))
             if not revised:  # a record of its own: no pay, nothing refused
                 self.refused[written[i]] = False
                 self.paid[written[i]] = 0.0

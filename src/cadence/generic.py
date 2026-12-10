@@ -5054,28 +5054,35 @@ class Brain:
         return np.asarray(_unit_rows(self.sparse_code.code(out)), dtype=float)
 
     def _bound_codes(self, rows: np.ndarray) -> np.ndarray:
-        """The bound records' code of ``rows`` (``_bound_keyed``), the records first keyed again
-        where the brain's learned code has moved since their keys were made
-        (``_bound_current``)."""
-        self._bound_current()
-        return self._bound_keyed(rows)
+        """The bound records' code of ``rows`` (``_bound_keyed``). With a learned code whose
+        tables have moved since the records' keys were made (``_bound_moved``), every record is
+        first keyed again from what it holds (``BoundRecords.rekey``), in one read with
+        ``rows``."""
+        held, made = self.bound, self._bound_moved()
+        if held is None or made is None:
+            return self._bound_keyed(rows)
+        n = int(held.store.count)
+        both = self._bound_keyed(np.vstack([np.asarray(held.store.values[:n], dtype=np.float64),
+                                            np.asarray(rows, dtype=np.float64)]))
+        if n:
+            held.store.rekey(np.arange(n), both[:n])
+        held.keyed = made
+        return both[n:]
 
-    def _bound_current(self) -> None:
-        """With a learned code: every bound record keyed again from what it holds
-        (``BoundRecords.rekey``) where what the key is read through has changed since the keys
-        were made: the code's dictionary or thresholds (replaced, never changed in place, at
-        each step that moves them) or the biases of the sensory neurons the code reads. A fixed
-        code's keys do not move: nothing is done."""
+    def _bound_moved(self) -> tuple[Any, ...] | None:
+        """With a learned code: what the bound records' keys are read through, where it has
+        changed since their keys were made (the code's dictionary or thresholds, replaced and
+        never changed in place at each step that moves them, or the biases of the sensory neurons
+        the code reads); None where it has not, and for a fixed code, whose keys do not move."""
         held, region = self.bound, self.learned_code
         if held is None or region is None:
-            return
+            return None
         sensory = np.array(self.brain.bias[self.sensory_index], dtype=float)
         made = held.keyed
         if (made is not None and made[0] is region.dictionary and made[1] is region.thresholds
                 and np.array_equal(made[2], sensory)):
-            return
-        held.rekey(self._bound_keyed)
-        held.keyed = (region.dictionary, region.thresholds, sensory)
+            return None
+        return (region.dictionary, region.thresholds, sensory)
 
     def _bound_complete(self, given: np.ndarray) -> np.ndarray:
         """``given`` rows completed by the brain's bound records: each field they leave silent
@@ -5094,10 +5101,8 @@ class Brain:
         assert held is not None
         given = self._bound_given
         rows = given[1] if given is not None and self._same(given[0], x) else x
-        written = held.hear(rows, self._bound_codes(rows),
-                            surprise=self._moment_surprise(len(x), held), acted=acted)
-        if self.learned_code is not None:  # a record told again holds a blend: its code
-            held.rekey(self._bound_keyed, written)
+        held.hear(rows, self._bound_codes(rows), surprise=self._moment_surprise(len(x), held),
+                  acted=acted, code_of=None if self.learned_code is None else self._bound_keyed)
 
     def _map_read(self, width: int) -> np.ndarray:
         """What the brain reads of its map this moment (``brain.space.observation()``, the parts
