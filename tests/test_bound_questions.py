@@ -421,20 +421,39 @@ def test_the_sound_groups_are_those_an_answer_forms():
     assert weights["eyes/colour"] == pytest.approx(1.0) and weights["eyes/shape"] == 0.0
 
 
+def test_a_field_no_word_holds_alike_lowers_no_match():
+    # the question weighs colour and shape alike, and "red" was paid on things of two shapes:
+    # the colour it holds alike answers a red cup alone (over the shape too, a match of .5)
+    lesson = Lesson()
+    lesson.told(moment("red", "round", "metal", "colour", "red"), 1.0)
+    lesson.told(moment("red", "long", "plastic", "colour", "red"), 1.0)
+    weights = {"eyes/colour": 0.5, "eyes/shape": 0.5, "eyes/material": 0.0, "eyes/size": 0.0}
+    lesson.records._attention = lambda ask, fields: {f: weights[f] for f in fields}
+    assert lesson.say(moment("red", "cup", "wood", "colour")) == ("red", "said")
+
+
 def test_two_matches_equal_but_for_rounding_tie():
-    # weights .1, .2, .3: one group shares the first two fields, another the third; the two
-    # matches are equal (.1 + .2 and .3, over .6) and neither answers
+    # weights .1, .2, .3 and .6: one group shares the first two fields, another the third, none
+    # the size the question asks about most; the two matches are equal (.1 + .2 and .3, over
+    # .6) and neither answers
     lesson = Lesson()
     lesson.records.ANSWER = 0.5
-    lesson.told(moment("red", "round", "metal", "colour", "red"), 1.0)
-    lesson.told(moment("red", "round", "plastic", "colour", "red"), 1.0)
-    lesson.told(moment("yellow", "long", "wood", "colour", "yellow"), 1.0)
-    lesson.told(moment("green", "cup", "wood", "colour", "yellow"), 1.0)
-    weights = {"eyes/colour": 0.1, "eyes/shape": 0.2, "eyes/material": 0.3, "eyes/size": 0.0}
+
+    def thing(colour, shape, material, size, word=None):
+        out = moment(colour, shape, material, "colour", word)
+        out[0, 12:14] = size
+        return out
+
+    small, large = (1.0, 0.2), (0.2, 1.0)  # (cosine .38: no size held alike)
+    lesson.told(thing("red", "round", "metal", small, "red"), 1.0)
+    lesson.told(thing("red", "round", "plastic", large, "red"), 1.0)
+    lesson.told(thing("yellow", "long", "wood", small, "yellow"), 1.0)
+    lesson.told(thing("green", "cup", "wood", large, "yellow"), 1.0)
+    weights = {"eyes/colour": 0.1, "eyes/shape": 0.2, "eyes/material": 0.3, "eyes/size": 0.6}
     lesson.records._attention = lambda ask, fields: {f: weights[f] for f in fields}
-    assert lesson.say(moment("red", "round", "wood", "colour"))[1] != "said"
+    assert lesson.say(thing("red", "round", "wood", small))[1] != "said"
     weights["eyes/material"] = 0.29  # the control: the first group's match is the higher
-    assert lesson.say(moment("red", "round", "wood", "colour")) == ("red", "said")
+    assert lesson.say(thing("red", "round", "wood", small)) == ("red", "said")
 
 
 def test_a_question_heard_in_the_ear_selects_its_words():

@@ -56,9 +56,10 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   record and a refused one of its sound, each pair once (from 0 to 1; a field no such pair holds
   0, every field 1 while no pair holds a field of the records): a field the words hold alike
   within and apart between weighs most, one alike everywhere (the size of things whose colour is
-  asked) nothing. A group's match is the weighed cosine of the fields it shares over the weight
-  of every field the moment holds, the question no field of it. A word paid once then answers
-  its question of a thing that shares only the field asked about.
+  asked) nothing. A group's match is the weighed cosine of the fields it shares over their
+  weight, or over the weight of the field asked about most where that is more, the question no
+  field of it. A word paid once then answers its question of a thing that shares only the field
+  asked about.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
@@ -425,9 +426,9 @@ class BoundRecords:
         asked that question (cosine ``AGREE``) answer and refuse, and the question is no field
         of the match: each field the moment holds weighs in it as much as the question asks
         about it (``_attention``), and the match is the weighed cosine of the fields the group
-        shares over the weight of every field the moment holds, so a group that shares only
-        fields the question asks little about matches little. Where no field weighs anything
-        no group answers."""
+        shares over their weight, or over the weight of the field the question asks about most
+        where that is more, so a group that shares only fields the question asks little about
+        matches little. Where no field weighs anything no group answers."""
         assert self.voice is not None
         store = self.store
         v0, v1 = self.fields[self._voice_field()]
@@ -439,7 +440,7 @@ class BoundRecords:
         values = np.asarray(store.values[slots], dtype=np.float64)
         sounds = values[:, v0:v1]
         said = np.any(sounds, axis=1)
-        weights, heft = dict.fromkeys(held, 1.0), 1.0
+        weights, top = dict.fromkeys(held, 1.0), 1.0
         question = self.question
         asked = question is not None and question in held
         if question is not None and asked:
@@ -450,8 +451,8 @@ class BoundRecords:
             if not held:
                 return None
             weights = self._attention(ask, held)
-            heft = sum(weights[f] for f in held)
-            if heft <= 0.0:
+            top = max(weights[f] for f in held)  # what the question asks about most
+            if top <= 0.0:
                 return None
         paid = np.flatnonzero(said & (self.paid[slots] > 0) & ~self.refused[slots])
         refused = np.flatnonzero(said & self.refused[slots])
@@ -478,8 +479,8 @@ class BoundRecords:
                     weight.append(weights[f])
             if not shared or sum(weight) <= 0.0:
                 continue
-            if asked:  # weighed over every field the moment holds, rounded so ties stay ties
-                match = round(float(np.dot(weight, alike)) / heft, 12)
+            if asked:  # over the weight shared, or the most asked about where more: ties stay ties
+                match = round(float(np.dot(weight, alike)) / max(sum(weight), top), 12)
             else:
                 match = float(np.mean(alike))
             for k in refused:

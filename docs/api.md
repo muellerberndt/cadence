@@ -941,9 +941,9 @@ the records asked it (cosine `AGREE`), weighing each field by what the question 
 (the field's mean cosine over the pairs of paid records of one sound less its mean over the
 pairs of two sounds and of a paid record and a refusal of its sound, each pair once, from 0 to
 1; a field no such pair holds 0 where another field of the records is held by one, every field
-1 where none is); a group's match is the weighed cosine of the fields it shares over the weight
-of every field the moment holds, and the voice passes over only the sounds refused under the
-question asked. `named(row, code_of)` and `salience(template, things)` give a heard name's pull
+1 where none is); a group's match is the weighed cosine of the fields it shares over their
+weight, or over the weight of the field asked about most where that is more, and the voice
+passes over only the sounds refused under the question asked. `named(row, code_of)` and `salience(template, things)` give a heard name's pull
 on the focus. The constants: `HEADS` 8, `NEAR` .7, `MATCH` .15, `AGREE` .8, `MOST`
 .3, `ANSWER` .5, `KNOWN` .5, `PAY` 4, `NAMED` 8, `REVISE` .95, `KEEP` 8. Guide:
 [records of bound moments](memory.md#records-of-bound-moments-opt-in).
