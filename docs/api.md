@@ -938,8 +938,10 @@ and `pay(reward)` deepens that moment's records by `PAY` tellings a unit of rewa
 `paid`, or refuses a said record (`refused`) at a reward of zero or less. With `question` (a
 field of `named` other than the voice's) `say` answers a moment that holds the question from
 the records asked it (cosine `AGREE`), weighing each field by what the question asks about
-(`_attention`: the field's mean cosine within one paid sound less its mean between sounds or
-against a refusal of the sound, from 0 to 1, every field 1 before a reward under it). `named(row, code_of)` and `salience(template, things)` give a heard
+(the field's mean cosine over the pairs of paid records of one sound less its mean over the
+pairs of two sounds and of a paid record and a refusal of its sound, each pair once, from 0 to
+1, every field 1 before a reward under it); a group's match is the weighed cosine of the fields
+it shares over the weight of every field the moment holds. `named(row, code_of)` and `salience(template, things)` give a heard
 name's pull on the focus. The constants: `HEADS` 8, `NEAR` .7, `MATCH` .15, `AGREE` .8, `MOST`
 .3, `ANSWER` .5, `KNOWN` .5, `PAY` 4, `NAMED` 8, `REVISE` .95, `KEEP` 8. Guide:
 [records of bound moments](memory.md#records-of-bound-moments-opt-in).

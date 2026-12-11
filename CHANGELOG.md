@@ -10,8 +10,11 @@
   moment that holds a question, only the records asked it answer and refuse, so a thing's name
   paid under "what is this?" no longer answers when its colour is asked. The question also
   weighs each field of the match by how far its words tell the field apart: the field's mean
-  cosine between two records paid for one sound, less its mean between records of different
-  sounds or against a refusal of the sound, from 0 to 1. Where "red" was paid on things of two
+  cosine over the pairs of records paid for one sound, less its mean over the pairs of records
+  of two sounds and of a paid record and a refusal of its sound, each pair counted once, from
+  0 to 1. A group's match is the weighed cosine of the fields it shares over the weight of
+  every field the moment holds, so a group that shares only what the question asks little
+  about matches little. Where "red" was paid on things of two
   shapes and "yellow" on a third, colour weighs most and shape nothing, so a colour word paid
   once answers the colour of a thing that shares only the colour. Before any reward under a
   question every field weighs 1, and a moment that holds no question reads every question's

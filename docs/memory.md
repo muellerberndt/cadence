@@ -2520,12 +2520,14 @@ is said, so the moment's record binds it.
 is asked: a code for each question, or the ear itself where what was heard asks. An answer then
 belongs to the question it was paid under: at a moment that holds a question, only the records
 asked that question (cosine .8) answer and refuse, so a thing's name paid under "what is this?"
-is not said when its colour is asked. The question also learns what it asks about. For each
-field the moment holds, it weighs the mean cosine of the field between two records paid under it
-for one sound, less its mean between a paid record and one of another sound, or one of its own
-sound said there and refused (from 0 to 1; with no two records of one sound, 1 less the
-second; with no record of another sound, the first less 0). The group's match weighs each field
-it shares by that weight, and the question is no field of the match. Where "red" was paid on a
+does not answer it when its colour is asked. The question also learns what it asks about. For
+each field the moment holds, it weighs the mean cosine of the field over the pairs of records
+paid under it for one sound, less its mean over the pairs of records of two sounds and the
+pairs of a paid record and one of its sound said there and refused, each pair counted once
+(from 0 to 1; with no pair of one sound, 1 less the second; with no pair of the second kind,
+the first less 0). A group's match is the weighed cosine of the fields it shares over the
+weight of every field the moment holds, so a group that shares only what the question asks
+little about matches little, and the question is no field of the match. Where "red" was paid on a
 round apple and a long cup and "yellow" on a long banana, colour weighs 1 and shape, material
 and size 0, so "green", paid once on a round wooden thing, answers the colour of a green
 plastic cup, and a name paid when the apple was asked what it is does not answer its colour. Before any
@@ -2543,8 +2545,8 @@ asker.live({"eyes": cup, "asked": what_is_this, "voice": ear.code(said_cup)})  #
 asker.live({"eyes": cup}, reward=[1.0])                         # paid under "what is this?"
 asker.say({"eyes": cup, "asked": what_is_this})                 # "cup"
 assert asker.bound.said_from == ["said"]
-asker.say({"eyes": cup, "asked": what_colour})                  # not "cup": no colour was paid
-assert asker.bound.said_from != ["said"]
+asker.say({"eyes": cup, "asked": what_colour})                  # no colour was paid
+assert asker.bound.said_from[0] in ("heard", "babble")          # no paid answer
 ```
 
 **A reward.** A reward given to `live` or `step` pays the record of the moment the brain acted

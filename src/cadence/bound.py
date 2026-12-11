@@ -421,7 +421,10 @@ class BoundRecords:
         Where the records have a ``question`` field and the moment holds it, only the records
         asked that question (cosine ``AGREE``) answer and refuse, and the question is no field
         of the match: each field the moment holds weighs in it as much as the question asks
-        about it (``_attention``)."""
+        about it (``_attention``), and the match is the weighed cosine of the fields the group
+        shares over the weight of every field the moment holds, so a group that shares only
+        fields the question asks little about matches little. Where no field weighs anything
+        no group answers."""
         assert self.voice is not None
         store = self.store
         v0, v1 = self.fields[self._voice_field()]
@@ -433,7 +436,7 @@ class BoundRecords:
         values = np.asarray(store.values[slots], dtype=np.float64)
         sounds = values[:, v0:v1]
         said = np.any(sounds, axis=1)
-        weights = dict.fromkeys(held, 1.0)
+        weights, heft = dict.fromkeys(held, 1.0), 1.0
         question = self.question
         asked = question is not None and question in held
         if question is not None and asked:
@@ -444,6 +447,9 @@ class BoundRecords:
             if not held:
                 return None
             weights = self._attention(ask, held)
+            heft = sum(weights[f] for f in held)
+            if heft <= 0.0:
+                return None
         paid = np.flatnonzero(said & (self.paid[slots] > 0) & ~self.refused[slots])
         refused = np.flatnonzero(said & self.refused[slots])
         groups: list[list[int]] = []
@@ -469,7 +475,10 @@ class BoundRecords:
                     weight.append(weights[f])
             if not shared or sum(weight) <= 0.0:
                 continue
-            match = float(np.dot(weight, alike) / sum(weight)) if asked else float(np.mean(alike))
+            if asked:  # weighed over every field the moment holds, rounded so ties stay ties
+                match = round(float(np.dot(weight, alike)) / heft, 12)
+            else:
+                match = float(np.mean(alike))
             for k in refused:
                 if float(_unit(sounds[k]) @ _unit(sounds[group[0]])) < self.AGREE:
                     continue
@@ -490,12 +499,16 @@ class BoundRecords:
         """What the question ``ask`` (at unit length) asks about, for each of ``fields``, from 0
         to 1: the records asked it (cosine ``AGREE``) that a reward paid hold the field more
         alike where they say one sound than where they say different sounds, or where a record
-        of the same sound asked it was refused. It is the mean cosine of the field between two
-        paid records of one sound (1 where no two are), less its mean between a paid record and
-        another of a different sound or a refused one of its own (0 where there is none). Before
-        any reward under the question every field weighs 1; a field that holds alike across the
-        sounds (the size of things whose colour is asked) weighs little, one that holds alike
-        within each sound and apart between them weighs most."""
+        of the same sound asked it was refused. The paid records fall into groups by the sound
+        they hold, as for an answer; it is the mean cosine of the field over the pairs of paid
+        records of one group (1 where there is no such pair), less its mean over the pairs of
+        paid records of two groups and the pairs of a paid record and a refused one of its
+        group's sound (0 where there is none), each pair counted once. Before any reward under
+        the question every field weighs 1; a field that holds alike across the sounds (the
+        size of things whose colour is asked) weighs little, one that holds alike within each
+        sound and apart between them weighs most. Sums over the groups give the means without
+        a table of pairs: the cosines of a group's pairs sum to half the squared length of the
+        sum of its unit fields less their count."""
         assert self.question is not None
         out = dict.fromkeys(fields, 1.0)
         store = self.store
@@ -512,22 +525,43 @@ class BoundRecords:
         refused = np.flatnonzero(under & self.refused[:n])
         if not len(paid):
             return out
-        said = _rows(sounds[paid])
-        one = said @ said.T >= self.AGREE  # two paid records of one sound
-        apart = ~np.eye(len(paid), dtype=bool)
-        wrong = said @ _rows(sounds[refused]).T >= self.AGREE  # a paid record, its sound refused
+        leads: list[np.ndarray] = []
+        group = np.empty(len(paid), dtype=np.int64)
+        for i, k in enumerate(paid):  # by the sound, as an answer groups them
+            sound = _unit(sounds[k])
+            for g, lead in enumerate(leads):
+                if float(sound @ lead) >= self.AGREE:
+                    group[i] = g
+                    break
+            else:
+                group[i] = len(leads)
+                leads.append(sound)
+        lead = np.asarray(leads)
+        wrong = np.full(len(refused), -1, dtype=np.int64)  # the group whose sound was refused
+        if len(refused):
+            near = _rows(sounds[refused]) @ lead.T >= self.AGREE
+            found = np.any(near, axis=1)
+            wrong[found] = np.argmax(near[found], axis=1)
+        refused, wrong = refused[wrong >= 0], wrong[wrong >= 0]
         for f in fields:
             a, b = self.fields[f]
             mine, theirs = _rows(values[paid, a:b]), _rows(values[refused, a:b])
-            holds, holding = np.any(mine, axis=1), np.any(theirs, axis=1)
-            near = mine @ mine.T
-            pair = apart & holds[:, None] & holds[None, :]
-            within, between = near[pair & one], near[pair & ~one]
+            holds = np.any(mine, axis=1).astype(np.float64)
+            count = np.bincount(group, weights=holds, minlength=len(leads))
+            total = np.zeros((len(leads), b - a))
+            np.add.at(total, group, mine)
+            square = np.einsum("ij,ij->i", total, total)
+            whole = total.sum(axis=0)
+            within = float((square - count).sum()) / 2.0
+            pairs = float((count * (count - 1.0)).sum()) / 2.0
+            between = (float(whole @ whole) - float(square.sum())) / 2.0
+            apart = (float(count.sum()) ** 2 - float((count * count).sum())) / 2.0
             if len(refused):
-                there = (mine @ theirs.T)[wrong & holds[:, None] & holding[None, :]]
-                between = np.concatenate([between, there])
-            alike = float(within.mean()) if within.size else 1.0
-            differ = float(between.mean()) if between.size else 0.0
+                held = np.any(theirs, axis=1)
+                between += float(np.einsum("ij,ij->", total[wrong[held]], theirs[held]))
+                apart += float(count[wrong[held]].sum())
+            alike = within / pairs if pairs else 1.0
+            differ = between / apart if apart else 0.0
             out[f] = min(1.0, max(0.0, alike - differ))
         return out
 

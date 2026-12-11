@@ -108,12 +108,12 @@ def test_a_refusal_answers_what_a_question_asks_about_before_two_words_are_paid(
 
 def test_a_word_paid_under_one_question_does_not_answer_another():
     # "apple" paid when a red round wooden thing was asked its name; asked its colour, nothing
-    # paid under that question answers, and the answer is not "apple"
+    # paid under that question answers it: the voice says a heard sound or babbles
     lesson = Lesson()
     lesson.told(moment("red", "round", "wood", "name", "apple"), 1.0)
     assert lesson.say(moment("red", "round", "wood", "name")) == ("apple", "said")
     word, source = lesson.say(moment("red", "round", "wood", "colour"))
-    assert source != "said"
+    assert source in ("heard", "babble")
     # the control: the name's word, paid on the same thing, answers its colour
     control = Lesson(question=None)
     control.told(moment("red", "round", "wood", "name", "apple"), 1.0)
@@ -140,6 +140,106 @@ def test_a_moment_not_asked_reads_every_question_s_words_as_before():
         colours_taught(each)
     for row in (moment("green", "round", "wood"), moment("red", "cup", "plastic")):
         assert lesson.say(row) == control.say(row)
+
+
+def test_the_question_is_no_field_of_the_match():
+    # "red" paid once on a red round wooden thing; a red round plastic thing of no size, asked
+    # its colour, shares two of the three fields it holds with it (a match of 2/3, under .7);
+    # the question, held alike, would lift it to 3/4
+    lesson = Lesson()
+    lesson.told(moment("red", "round", "wood", "colour", "red"), 1.0)
+    row = moment("red", "round", "plastic", "colour")
+    row[0, 12:14] = 0.0
+    assert lesson.say(row)[1] != "said"
+    row = moment("red", "round", "wood", "colour")
+    row[0, 12:14] = 0.0
+    assert lesson.say(row) == ("red", "said")
+
+
+def test_a_group_that_shares_only_what_the_question_asks_little_about_matches_little():
+    # "red" paid on a red and a crimson thing (cosine .6: no colour the two hold alike), both
+    # round, and "yellow" on three yellow things: shape weighs little, and a blue round thing
+    # asked its colour is not "red" for its shape
+    red, yellow, blue = np.eye(4)[0], np.eye(4)[1], np.eye(4)[3]
+    crimson = 0.6 * np.eye(4)[0] + 0.8 * np.eye(4)[2]
+
+    def thing(colour, shape, material, word=None):
+        out = moment("red", shape, material, "colour", word)
+        out[0, 0:4] = colour
+        return out
+
+    lesson = Lesson()
+    lesson.records.ANSWER = 0.5  # the library's own constant
+    lesson.told(thing(red, "round", "wood", "red"), 1.0)
+    lesson.told(thing(crimson, "round", "metal", "red"), 1.0)
+    for shape, material in (("long", "plastic"), ("round", "wood"), ("long", "metal")):
+        lesson.told(thing(yellow, shape, material, "yellow"), 1.0)
+    weights = lesson.records._attention(ASKED["colour"], ["eyes/colour", "eyes/shape"])
+    assert weights["eyes/colour"] > 0.8 > 0.2 > weights["eyes/shape"] > 0.0
+    assert lesson.say(thing(blue, "round", "plastic"))[1] != "said"
+    assert lesson.say(thing(yellow, "cup", "plastic")) == ("yellow", "said")
+
+
+def test_a_refusal_under_another_question_leaves_the_answer():
+    # "red" paid when a red thing was asked its colour and refused when it was asked its name
+    lesson = Lesson()
+    lesson.told(moment("red", "round", "wood", "colour", "red"), 1.0)
+    lesson.told(moment("red", "round", "wood", "name", "red"), 0.0)
+    assert lesson.say(moment("red", "round", "wood", "colour")) == ("red", "said")
+    # the control: refused under the colour question, it no longer answers there
+    control = Lesson()
+    control.told(moment("red", "round", "wood", "colour", "red"), 1.0)
+    control.told(moment("red", "round", "wood", "colour", "red"), 0.0)
+    assert control.say(moment("red", "round", "wood", "colour"))[1] != "said"
+
+
+def test_a_forgotten_record_tells_the_question_nothing():
+    # "red" on a red and a crimson thing and "yellow" on a yellow one: the crimson record
+    # holds the colour of "red" less alike; forgotten, colour weighs 1
+    crimson = 0.6 * np.eye(4)[0] + 0.8 * np.eye(4)[2]
+    lesson = Lesson()
+    lesson.told(moment("red", "round", "wood", "colour", "red"), 1.0)
+    other = moment("red", "round", "metal", "colour", "red")
+    other[0, 0:4] = crimson
+    lesson.told(other, 1.0)
+    lesson.told(moment("yellow", "long", "plastic", "colour", "yellow"), 1.0)
+    assert lesson.records._attention(ASKED["colour"], ["eyes/colour"])["eyes/colour"] == \
+        pytest.approx(0.6)
+    lesson.records.store.gone[1] = True
+    assert lesson.records._attention(ASKED["colour"], ["eyes/colour"])["eyes/colour"] == \
+        pytest.approx(1.0)
+
+
+def test_the_weights_count_each_pair_of_records_once():
+    # random fields, three sounds and refusals: each weight is the mean over the pairs of paid
+    # records of one sound, less the mean over the pairs of two sounds and of a paid record
+    # and a refused one of its sound, each pair once
+    rng = np.random.default_rng(5)
+    lesson = Lesson()
+    told = []
+    for k in range(14):
+        word = ("red", "yellow", "green")[k % 3]
+        row = moment("red", "round", "wood", "colour", word)
+        row[0, 0:14] = rng.normal(size=14)
+        if k % 4 == 0:
+            row[0, 4:8] = 0.0  # a thing that shows no shape
+        reward = 0.0 if k % 5 == 4 else 1.0
+        lesson.told(row, reward)
+        told.append((row[0], word, reward > 0))
+    assert sum(not paid for *_, paid in told) == 2
+    fields = ["eyes/colour", "eyes/shape", "eyes/material", "eyes/size"]
+    weights = lesson.records._attention(ASKED["colour"], fields)
+    for f in fields:
+        a, b = NAMED["eyes"][f.split("/")[1]]
+        unit = [(v[a:b] / np.linalg.norm(v[a:b]), w, paid) for v, w, paid in told
+                if np.any(v[a:b])]
+        paid = [(u, w) for u, w, ok in unit if ok]
+        refused = [(u, w) for u, w, ok in unit if not ok]
+        within = [u @ v for i, (u, w) in enumerate(paid) for v, x in paid[i + 1:] if w == x]
+        between = [u @ v for i, (u, w) in enumerate(paid) for v, x in paid[i + 1:] if w != x]
+        between += [u @ v for u, w in paid for v, x in refused if w == x]
+        expected = min(1.0, max(0.0, np.mean(within) - np.mean(between)))
+        assert weights[f] == pytest.approx(expected, abs=1e-12)
 
 
 def test_bound_records_refuse_a_question_they_do_not_hold():
