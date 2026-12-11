@@ -16,8 +16,9 @@ whose actor consolidates what lessons taught (``actor_consolidation``, introduce
 actor config, as 0.96.1 refused a hold and an entropy. Every earlier release loads a brain whose
 map keeps its values' declared order and its last moment's reports and views (``map_order``,
 0.106.1), without them; this version checks the order comes back as declared. Older
-releases refuse checkpoints that use the new Recall features by name, and a brain whose bound
-records key on its learned code (``bound_learned_code``) by name. CI uses the NumPy loop
+releases refuse checkpoints that use the new Recall features by name, a brain whose bound
+records key on its learned code (``bound_learned_code``) by name, and a brain whose answers a
+question selects (``bound_question``) by name. CI uses the NumPy loop
 (``CADENCE_FUSED=0``).
 """
 
@@ -63,6 +64,23 @@ def bound_on_code() -> cd.Brain:
         brain.act({"eyes": np.eye(6)[[k]], "ear": 2.0 * np.eye(4)[[k]]}, greedy=True)
     return brain
 
+
+def asks_questions() -> bool:
+    """Whether this version's bound records take a question (``bound_question``)."""
+    from cadence import generic
+
+    return "bound_question" in generic.FEATURES
+
+
+def bound_with_question() -> cd.Brain:
+    """A brain whose answers the question it is asked selects, after a few moments."""
+    brain = cd.Brain.compose(senses={"eyes": 16, "asked": 8, "ear": 8}, actions=2, code=32,
+                             bound=16, voice="ear", question="asked", recall=False,
+                             backend="cpu", seed=4)
+    for k in range(3):
+        brain.act({"eyes": np.eye(16)[[k]], "asked": np.eye(8)[[0]], "ear": np.eye(8)[[k]]},
+                  greedy=True)
+    return brain
 
 
 def save(directory: Path) -> None:
@@ -122,6 +140,8 @@ def save(directory: Path) -> None:
             brain.save(directory / f"{name}.npz")
     if keyed_on_code():
         bound_on_code().save(directory / "bound_learned_code.npz")
+    if asks_questions():
+        bound_with_question().save(directory / "bound_question.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -205,6 +225,19 @@ def load(directory: Path) -> None:
                     failures.append(f"bound_learned_code: not refused by feature name: {error}")
             else:
                 failures.append("bound_learned_code: previous release silently loaded the feature")
+    path = directory / "bound_question.npz"
+    if path.exists():
+        if asks_questions():
+            if cd.Brain.load(path).bound.question != "asked":
+                failures.append("bound_question: the question did not come back")
+        else:
+            try:
+                cd.Brain.load(path)
+            except ValueError as error:
+                if "feature 'bound_question'" not in str(error):
+                    failures.append(f"bound_question: not refused by feature name: {error}")
+            else:
+                failures.append("bound_question: previous release silently loaded the feature")
     if failures:
         raise SystemExit("\n".join(failures))
     print(

@@ -48,6 +48,14 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   another holds more than half of the other's fields alike. What it says joins the moment under
   the sense ``voice`` when the caller passes it back, so the moment's record binds it and a
   reward that follows pays it.
+- **A question** (``question=sense``, a sense of one field: what the brain is asked): at a
+  moment that holds it, only the records asked that question (cosine ``AGREE``) answer and
+  refuse, and the question learns what it asks about. Each field weighs, in a group's match, its
+  mean cosine between two records paid under the question for one sound less its mean between
+  records of different sounds or a paid record and a refused one of its sound (from 0 to 1;
+  every field 1 before a reward under it): a field the words hold alike within and apart between
+  weighs most, one alike everywhere (the size of things whose colour is asked) nothing. A word
+  paid once then answers its question of a thing that shares only the field asked about.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
@@ -90,6 +98,12 @@ def _unit(a: np.ndarray) -> np.ndarray:
     return a / norm if norm > 1e-12 else a
 
 
+def _rows(a: np.ndarray) -> np.ndarray:
+    """Each row of ``a`` at unit length (a row of zeros left so)."""
+    a = np.asarray(a, dtype=np.float64)
+    return np.asarray(a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12))
+
+
 def _fields(named: Mapping[str, Any], skip: tuple[str, ...]) -> dict[str, tuple[int, int]]:
     """Each field of the named senses as ``name`` or ``sense/field`` -> ``(start, stop)``,
     the senses in ``skip`` left out."""
@@ -111,7 +125,8 @@ class BoundRecords:
     ``named`` is the brain's senses by name (``brain._senses["named"]``: a sense's columns, or
     its fields' by name), ``key_width`` its code's width, ``inputs`` the observation's width,
     ``capacity`` the records. ``voice`` names the sense the brain speaks in (``"voice"``) and
-    ``heard`` the sense whose format it takes (the ear); both None without a voice."""
+    ``heard`` the sense whose format it takes (the ear); both None without a voice.
+    ``question`` names the field that holds what the brain is asked (None: none does)."""
 
     HEADS = 8
     NEAR = 0.7
@@ -128,7 +143,8 @@ class BoundRecords:
     strength = True  # the brain's surprise counts as tellings (``Brain._moment_surprise``)
 
     def __init__(self, named: Mapping[str, Any], key_width: int, inputs: int, capacity: int, *,
-                 voice: str | None = None, heard: str | None = None, seed: int = 0) -> None:
+                 voice: str | None = None, heard: str | None = None, seed: int = 0,
+                 question: str | None = None) -> None:
         if isinstance(capacity, bool) or not isinstance(capacity, (int, np.integer)) or (
                 capacity < 1):
             raise ValueError(
@@ -139,6 +155,13 @@ class BoundRecords:
         self.fields = _fields(named, self.SKIP)
         if not self.fields:
             raise ValueError("bound records need a sense to hold")
+        if question is not None and (voice is None or question not in self.fields
+                                     or question == self._voice_field()):
+            raise ValueError(
+                "question names the field that holds what a brain with a voice is asked: one of "
+                + ", ".join(repr(f) for f in self.fields
+                            if voice is None or f != self._voice_field()))
+        self.question = question
         self.inputs = int(inputs)
         self.store = LongTermMemory(
             int(key_width), self.inputs, self.capacity, cosine=True, revise=self.REVISE,
@@ -163,9 +186,9 @@ class BoundRecords:
 
     def settings(self) -> dict[str, Any]:
         """The records' construction: ``records``, the ``voice`` sense, the ``heard`` sense it
-        takes its format from, and the ``seed`` of the store's address."""
+        takes its format from, the ``seed`` of the store's address and the ``question`` field."""
         return {"records": self.capacity, "voice": self.voice, "heard": self.heard,
-                "seed": self.seed}
+                "seed": self.seed, "question": self.question}
 
     def to_dict(self) -> dict[str, Any]:
         """What a checkpoint's metadata keeps: the settings and the babbles drawn."""
@@ -188,7 +211,7 @@ class BoundRecords:
         try:
             out = cls(named, key_width, inputs, int(record["records"]),
                       voice=record.get("voice"), heard=record.get("heard"),
-                      seed=int(record.get("seed", 0)))
+                      seed=int(record.get("seed", 0)), question=record.get("question"))
             out.draws = int(record.get("draws", 0))
             out.store.restore({name[len("store/"):]: np.asarray(value)
                                for name, value in arrays.items() if name.startswith("store/")})
@@ -393,7 +416,12 @@ class BoundRecords:
         (cosine ``AGREE``) refuses the group for it: one said of a thing that differs in a
         field the group shares (another colour) leaves the group to answer. The best group
         answers where its match is ``ANSWER`` or more and above every other's; None where none
-        does."""
+        does.
+
+        Where the records have a ``question`` field and the moment holds it, only the records
+        asked that question (cosine ``AGREE``) answer and refuse, and the question is no field
+        of the match: each field the moment holds weighs in it as much as the question asks
+        about it (``_attention``)."""
         assert self.voice is not None
         store = self.store
         v0, v1 = self.fields[self._voice_field()]
@@ -405,6 +433,17 @@ class BoundRecords:
         values = np.asarray(store.values[slots], dtype=np.float64)
         sounds = values[:, v0:v1]
         said = np.any(sounds, axis=1)
+        weights = dict.fromkeys(held, 1.0)
+        question = self.question
+        asked = question is not None and question in held
+        if question is not None and asked:
+            q0, q1 = self.fields[question]
+            ask = _unit(np.asarray(row[q0:q1], dtype=np.float64))
+            said &= _rows(values[:, q0:q1]) @ ask >= self.AGREE  # asked this question
+            held = [f for f in held if f != question]
+            if not held:
+                return None
+            weights = self._attention(ask, held)
         paid = np.flatnonzero(said & (self.paid[slots] > 0) & ~self.refused[slots])
         refused = np.flatnonzero(said & self.refused[slots])
         groups: list[list[int]] = []
@@ -417,7 +456,7 @@ class BoundRecords:
                 groups.append([int(k)])
         best, best_match, second = None, -1.0, -1.0
         for group in groups:
-            shared, alike = [], []
+            shared, alike, weight = [], [], []
             for f in held:
                 a, b = self.fields[f]
                 parts = values[group, a:b]
@@ -427,9 +466,10 @@ class BoundRecords:
                 if all(float(_unit(q) @ lead) >= self.AGREE for q in parts[1:]):
                     shared.append(f)
                     alike.append(float(_unit(row[a:b]) @ _unit(parts.mean(axis=0))))
-            if not shared:
+                    weight.append(weights[f])
+            if not shared or sum(weight) <= 0.0:
                 continue
-            match = float(np.mean(alike))
+            match = float(np.dot(weight, alike) / sum(weight)) if asked else float(np.mean(alike))
             for k in refused:
                 if float(_unit(sounds[k]) @ _unit(sounds[group[0]])) < self.AGREE:
                     continue
@@ -445,6 +485,51 @@ class BoundRecords:
         if best is None or best_match < self.ANSWER or best_match <= second:
             return None
         return np.asarray(sounds[best].mean(axis=0))
+
+    def _attention(self, ask: np.ndarray, fields: list[str]) -> dict[str, float]:
+        """What the question ``ask`` (at unit length) asks about, for each of ``fields``, from 0
+        to 1: the records asked it (cosine ``AGREE``) that a reward paid hold the field more
+        alike where they say one sound than where they say different sounds, or where a record
+        of the same sound asked it was refused. It is the mean cosine of the field between two
+        paid records of one sound (1 where no two are), less its mean between a paid record and
+        another of a different sound or a refused one of its own (0 where there is none). Before
+        any reward under the question every field weighs 1; a field that holds alike across the
+        sounds (the size of things whose colour is asked) weighs little, one that holds alike
+        within each sound and apart between them weighs most."""
+        assert self.question is not None
+        out = dict.fromkeys(fields, 1.0)
+        store = self.store
+        n = int(store.count)
+        if not n:
+            return out
+        v0, v1 = self.fields[self._voice_field()]
+        q0, q1 = self.fields[self.question]
+        values = store.values
+        sounds = np.asarray(values[:n, v0:v1], dtype=np.float64)
+        under = np.any(sounds, axis=1) & self._known_slots(np.arange(n))
+        under &= _rows(values[:n, q0:q1]) @ ask >= self.AGREE
+        paid = np.flatnonzero(under & (self.paid[:n] > 0) & ~self.refused[:n])
+        refused = np.flatnonzero(under & self.refused[:n])
+        if not len(paid):
+            return out
+        said = _rows(sounds[paid])
+        one = said @ said.T >= self.AGREE  # two paid records of one sound
+        apart = ~np.eye(len(paid), dtype=bool)
+        wrong = said @ _rows(sounds[refused]).T >= self.AGREE  # a paid record, its sound refused
+        for f in fields:
+            a, b = self.fields[f]
+            mine, theirs = _rows(values[paid, a:b]), _rows(values[refused, a:b])
+            holds, holding = np.any(mine, axis=1), np.any(theirs, axis=1)
+            near = mine @ mine.T
+            pair = apart & holds[:, None] & holds[None, :]
+            within, between = near[pair & one], near[pair & ~one]
+            if len(refused):
+                there = (mine @ theirs.T)[wrong & holds[:, None] & holding[None, :]]
+                between = np.concatenate([between, there])
+            alike = float(within.mean()) if within.size else 1.0
+            differ = float(between.mean()) if between.size else 0.0
+            out[f] = min(1.0, max(0.0, alike - differ))
+        return out
 
     def _like(self, value: np.ndarray, row: np.ndarray) -> bool:
         """Whether a record's ``value`` is of a moment like ``row``: of the fields the moment
