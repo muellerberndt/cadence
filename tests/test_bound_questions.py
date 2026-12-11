@@ -351,6 +351,60 @@ def test_the_question_is_no_field_of_a_moment_like_this_one():
     assert len(lesson.records._refused_sounds(lesson.key(row)[0], row[0])) == 1
 
 
+def test_every_field_weighs_1_only_while_no_pair_holds_a_field_of_the_records():
+    # "red" paid on a red round thing and "yellow" on a yellow wooden one: a pair holds the
+    # colour, so a round metal thing with no colour seen, asked its colour, is not "red" for
+    # its shape (no pair holds the shape: it weighs 0)
+    lesson = Lesson()
+    lesson.records.ANSWER = 0.5  # the library's own constant
+    red = moment("red", "round", "wood", "colour", "red")
+    red[0, 8:14] = 0.0  # no material, no size
+    yellow = moment("yellow", "round", "wood", "colour", "yellow")
+    yellow[0, 4:8] = yellow[0, 12:14] = 0.0  # no shape, no size
+    lesson.told(red, 1.0)
+    lesson.told(yellow, 1.0)
+    row = moment("red", "round", "metal", "colour")
+    row[0, 0:4] = row[0, 12:14] = 0.0
+    assert lesson.records._attention(ASKED["colour"], ["eyes/shape", "eyes/material"]) == {
+        "eyes/shape": 0.0, "eyes/material": 0.0}
+    assert lesson.say(row)[1] != "said"
+
+
+def test_the_voice_passes_over_no_refusal_under_a_question_near_the_one_asked():
+    near = 0.6 * ASKED["colour"] + 0.8 * np.eye(4)[3]
+    same = 0.9 * ASKED["colour"] + np.sqrt(0.19) * np.eye(4)[3]
+    for code, counted in ((near, 0), (same, 1)):
+        lesson = Lesson()
+        refused = moment("red", "round", "wood", None, "red")
+        refused[0, 14:18] = code
+        lesson.told(refused, 0.0)
+        row = moment("red", "round", "wood", "colour")
+        assert len(lesson.records._refused_sounds(lesson.key(row)[0], row[0])) == counted
+
+
+def test_the_sound_groups_are_those_an_answer_forms():
+    # two sounds at cosine .8 exactly are one sound: "red" on a red round and a red long thing
+    # holds the colour within one group
+    lesson = Lesson()
+    for shape, sound in (("round", np.eye(8)[0]), ("long", 0.8 * np.eye(8)[0] + 0.6 * np.eye(8)[1])):
+        row = moment("red", shape, "wood", "colour")
+        row[0, 26:34] = sound
+        lesson.told(row, 1.0)
+    assert lesson.records._attention(ASKED["colour"], ["eyes/colour", "eyes/shape"]) == {
+        "eyes/colour": 1.0, "eyes/shape": 0.0}
+    # a record joins the first group whose first record's sound it holds alike and stays there:
+    # at 0, 30 and 60 degrees the third leads a group of its own, the second stays with the first
+    angle = {k: np.cos(np.radians(k)) * np.eye(8)[0] + np.sin(np.radians(k)) * np.eye(8)[1]
+             for k in (0, 30, 60)}
+    lesson = Lesson()
+    for colour, shape, k in (("red", "round", 0), ("red", "long", 30), ("yellow", "round", 60)):
+        row = moment(colour, shape, "wood", "colour")
+        row[0, 26:34] = angle[k]
+        lesson.told(row, 1.0)
+    weights = lesson.records._attention(ASKED["colour"], ["eyes/colour", "eyes/shape"])
+    assert weights["eyes/colour"] == pytest.approx(1.0) and weights["eyes/shape"] == 0.0
+
+
 def test_two_matches_equal_but_for_rounding_tie():
     # weights .1, .2, .3: one group shares the first two fields, another the third; the two
     # matches are equal (.1 + .2 and .3, over .6) and neither answers

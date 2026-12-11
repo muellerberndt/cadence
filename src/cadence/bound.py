@@ -54,11 +54,11 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   it asks about. Each field weighs its mean cosine over the pairs of records paid under the
   question for one sound less its mean over the pairs of records of two sounds and of a paid
   record and a refused one of its sound, each pair once (from 0 to 1; a field no such pair holds
-  0, every field 1 while no pair holds any): a field the words hold alike within and apart
-  between weighs most, one alike everywhere (the size of things whose colour is asked) nothing.
-  A group's match is the weighed cosine of the fields it shares over the weight of every field
-  the moment holds, the question no field of it. A word paid once then answers its question of a
-  thing that shares only the field asked about.
+  0, every field 1 while no pair holds a field of the records): a field the words hold alike
+  within and apart between weighs most, one alike everywhere (the size of things whose colour is
+  asked) nothing. A group's match is the weighed cosine of the fields it shares over the weight
+  of every field the moment holds, the question no field of it. A word paid once then answers
+  its question of a thing that shares only the field asked about.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
@@ -508,9 +508,10 @@ class BoundRecords:
         field over the pairs of paid records of one group (1 where there is no such pair), less
         its mean over the pairs of paid records of two groups and the pairs of a paid record
         and a refused one whose sound its group holds (0 where there is none), each pair
-        counted once. A field that no such pair holds weighs 0 where another field is held by
-        one, and every field weighs 1 where none is: before a reward under the question, and
-        while it has paid a single record. A field that holds alike across the sounds (the
+        counted once. A field that no such pair holds weighs 0 where another field of the
+        records is held by one, and every field weighs 1 while no pair holds any: before a
+        reward under the question, and while it has paid a single record and refused none of
+        its sound. A field that holds alike across the sounds (the
         size of things whose colour is asked) weighs little, one that holds alike within each
         sound and apart between them weighs most. Sums over the groups give the means without
         a table of pairs: the cosines of a group's pairs sum to half the squared length of the
@@ -544,7 +545,8 @@ class BoundRecords:
         near = _rows(sounds[refused]) @ lead.T >= self.AGREE  # the groups of a refused sound
         refused, near = refused[np.any(near, axis=1)], near[np.any(near, axis=1)]
         sums: dict[str, tuple[float, float, float, float]] = {}
-        for f in fields:
+        every = [f for f in self.fields if f not in (self._voice_field(), self.question)]
+        for f in dict.fromkeys(fields + every):  # (every field: whether any pair holds one)
             a, b = self.fields[f]
             mine, theirs = _rows(values[paid, a:b]), _rows(values[refused, a:b])
             count = np.bincount(group, weights=np.any(mine, axis=1).astype(np.float64),
@@ -563,7 +565,8 @@ class BoundRecords:
             sums[f] = within, pairs, between, apart
         if not any(pairs or apart for _, pairs, _, apart in sums.values()):
             return out  # no pair yet: every field alike
-        for f, (within, pairs, between, apart) in sums.items():
+        for f in fields:
+            within, pairs, between, apart = sums[f]
             if not (pairs or apart):
                 out[f] = 0.0  # no pair holds the field
                 continue
