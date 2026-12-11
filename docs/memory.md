@@ -2529,9 +2529,9 @@ the first less 0). A field that no such pair holds weighs 0 where another field 
 is held by one; while no pair holds any (before any reward under a question, and while it has
 paid a single record and refused none of its sound) every field weighs 1. A group's match is
 the weighed cosine of the fields it shares over their weight, or over the weight of the field
-the question asks about most where that is more: a group that shares only what the question
-asks little about matches little, and a field no word holds alike, however much it weighs,
-lowers no match. The question is no field of the match, nor of a moment like another. Where "red"
+of the moment that the question asks about most where that is more: a group that shares only
+what the question asks little about matches little, and a field no word holds alike lowers no
+match whose shared weight is at least its own. The question is no field of the match, nor of a moment like another. Where "red"
 was paid on a round apple and a long cup and "yellow" on a long banana, all of one size, colour
 weighs 1 and shape, material and size 0, so "green", paid once on a round wooden thing, answers
 the colour of a green plastic cup, and a name paid when the apple was asked what it is does not

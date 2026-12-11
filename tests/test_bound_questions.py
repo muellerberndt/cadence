@@ -421,7 +421,7 @@ def test_the_sound_groups_are_those_an_answer_forms():
     assert weights["eyes/colour"] == pytest.approx(1.0) and weights["eyes/shape"] == 0.0
 
 
-def test_a_field_no_word_holds_alike_lowers_no_match():
+def test_a_field_no_word_holds_alike_lowers_no_match_sharing_as_much_weight():
     # the question weighs colour and shape alike, and "red" was paid on things of two shapes:
     # the colour it holds alike answers a red cup alone (over the shape too, a match of .5)
     lesson = Lesson()

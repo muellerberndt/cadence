@@ -57,9 +57,9 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   0, every field 1 while no pair holds a field of the records): a field the words hold alike
   within and apart between weighs most, one alike everywhere (the size of things whose colour is
   asked) nothing. A group's match is the weighed cosine of the fields it shares over their
-  weight, or over the weight of the field asked about most where that is more, the question no
-  field of it. A word paid once then answers its question of a thing that shares only the field
-  asked about.
+  weight, or over the weight of the field of the moment asked about most where that is more,
+  the question no field of it. A word paid once then answers its question of a thing that
+  shares only the field asked about.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
@@ -426,9 +426,10 @@ class BoundRecords:
         asked that question (cosine ``AGREE``) answer and refuse, and the question is no field
         of the match: each field the moment holds weighs in it as much as the question asks
         about it (``_attention``), and the match is the weighed cosine of the fields the group
-        shares over their weight, or over the weight of the field the question asks about most
-        where that is more, so a group that shares only fields the question asks little about
-        matches little. Where no field weighs anything no group answers."""
+        shares over their weight, or over the weight of the field of the moment that the
+        question asks about most where that is more, so a group that shares only fields the
+        question asks little about matches little. Where no field weighs anything no group
+        answers."""
         assert self.voice is not None
         store = self.store
         v0, v1 = self.fields[self._voice_field()]

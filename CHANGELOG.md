@@ -13,8 +13,8 @@
   over the pairs of records paid for one sound, less its mean over the pairs of records of two
   sounds and of a paid record and a refusal of its sound, each pair counted once, from 0 to 1. A
   group's match is the weighed cosine of the fields it shares over their weight, or over the
-  weight of the field the question asks about most where that is more, so a group that shares
-  only what the question asks little about matches little. A field that no such pair holds
+  weight of the field of the moment that the question asks about most where that is more, so
+  a group that shares only what the question asks little about matches little. A field that no such pair holds
   weighs 0 where another field of the records is held by one. Where nothing answers, the voice
   passes over only the sounds refused under the question asked. Where "red" was paid on things
   of two shapes and "yellow" on a third, colour weighs most and shape nothing, so a colour word
