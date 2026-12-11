@@ -370,6 +370,22 @@ def test_every_field_weighs_1_only_while_no_pair_holds_a_field_of_the_records():
     assert lesson.say(row)[1] != "said"
 
 
+def test_the_question_held_alike_is_no_pair_of_a_field():
+    # "red" paid on a thing seen only in its colour, "yellow" on one seen only in its shape:
+    # the two share the question alone, so no pair holds a field and every field weighs 1
+    lesson = Lesson()
+    lesson.records.ANSWER = 0.5
+    red = moment("red", "round", "wood", "colour", "red")
+    red[0, 4:14] = 0.0
+    yellow = moment("yellow", "long", "wood", "colour", "yellow")
+    yellow[0, 0:4] = yellow[0, 8:14] = 0.0
+    lesson.told(red, 1.0)
+    lesson.told(yellow, 1.0)
+    row = moment("red", "cup", "metal", "colour")
+    row[0, 4:14] = 0.0
+    assert lesson.say(row) == ("red", "said")
+
+
 def test_the_voice_passes_over_no_refusal_under_a_question_near_the_one_asked():
     near = 0.6 * ASKED["colour"] + 0.8 * np.eye(4)[3]
     same = 0.9 * ASKED["colour"] + np.sqrt(0.19) * np.eye(4)[3]
