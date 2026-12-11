@@ -6,8 +6,8 @@
 ``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``)
 after its life, with each brain's continuation after a load in this version. ``load`` reads
 them under the previous release: each brain of the panel loads and continues with the same
-actions and weights to the bit. CI also reads the 0.107.0, 0.106.1, 0.105.0, 0.104.4, 0.104.3
-and 0.104.2 panels with the current wheel. 0.104.1 to 0.104.4 read the two features introduced
+actions and weights to the bit. CI also reads the 0.107.1, 0.107.0, 0.106.1, 0.105.0, 0.104.4,
+0.104.3 and 0.104.2 panels with the current wheel. 0.104.1 to 0.104.4 read the two features introduced
 in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
 by checkpoint format, and a brain with a sensory projection beside a learned code by its
 connectome. Every 0.104 release refuses a brain with held returns (``returns``) and a brain
