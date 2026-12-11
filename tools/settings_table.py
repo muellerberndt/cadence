@@ -55,7 +55,8 @@ def candidates() -> set[str]:
         }
     for prefix, members in cfg._FIELDS.items():
         out |= {f"{prefix}_{name}" for name in members}
-    out |= {"temperature", "recall_founder", "bound", "voice", "learning", "reward", "arousal"}
+    out |= {"temperature", "recall_founder", "bound", "voice", "question", "learning", "reward",
+            "arousal"}
     out |= {f"recall_{name}" for name in Recall.founders()}
     for table in ("OPTIONS", "CONSTRUCTION", "CONSTRUCTION_OPTIONS", "RUNTIME"):
         out |= {f"recall_{name}" for name in getattr(Recall, table, ())}
@@ -143,8 +144,9 @@ NOTES: dict[str, str] = {
     "reward": "the composed actor (an `ActorCriticConfig` replaces it whole)",
     "teaching": '`"deep"` (`"founder"` with `recall=False`)',
     "trained": "unset (module names, module files or a map)",
-    "bound": "unset (a count of records, with `senses=` and `code=`)",
+    "bound": "unset (a count of records, with `senses=` and `learned_code=` or `code=`)",
     "voice": "unset (a declared sense, with `bound=`)",
+    "question": "unset (a declared sense, with `voice=`)",
     "code": "unset: the observation itself",
     "cortex_reads": '`"code"`: with `code=units` the cortex reads the code (`"both"` adds the '
                     'senses beside it, `"observation"` reads them in its place)',
@@ -179,7 +181,8 @@ FAMILIES: tuple[tuple[str, str, str], ...] = (
     ),
     ("message message_", "the held message", "memory.md#held-message"),
     ("longterm longterm_", "long-term records", "memory.md#long-term-records"),
-    ("bound voice", "records of bound moments", "memory.md#records-of-bound-moments-opt-in"),
+    ("bound voice question", "records of bound moments",
+     "memory.md#records-of-bound-moments-opt-in"),
     ("backend device precision dense_limit", "backends", "backends.md#which-backend-should-i-use"),
 )
 
