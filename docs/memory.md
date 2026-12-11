@@ -2525,14 +2525,18 @@ each field the moment holds, it weighs the mean cosine of the field over the pai
 paid under it for one sound, less its mean over the pairs of records of two sounds and the
 pairs of a paid record and one of its sound said there and refused, each pair counted once
 (from 0 to 1; with no pair of one sound, 1 less the second; with no pair of the second kind,
-the first less 0). A group's match is the weighed cosine of the fields it shares over the
-weight of every field the moment holds, so a group that shares only what the question asks
-little about matches little, and the question is no field of the match. Where "red" was paid on a
-round apple and a long cup and "yellow" on a long banana, colour weighs 1 and shape, material
-and size 0, so "green", paid once on a round wooden thing, answers the colour of a green
-plastic cup, and a name paid when the apple was asked what it is does not answer its colour. Before any
-reward under a question every field weighs 1, and a moment that holds no question reads every
-question's words as before. The weights are read from the records at every answer and are kept
+the first less 0). A field that no such pair holds weighs 0 where another field is held by one;
+before any reward under a question, and while it has paid a single record, every field weighs
+1. A group's match is the weighed cosine of the fields it shares over the weight of every field
+the moment holds, so a group that shares only what the question asks little about matches
+little, and the question is no field of the match, nor of a moment like another. Where "red"
+was paid on a round apple and a long cup and "yellow" on a long banana, all of one size, colour
+weighs 1 and shape, material and size 0, so "green", paid once on a round wooden thing, answers
+the colour of a green plastic cup, and a name paid when the apple was asked what it is does not
+answer its colour. Where nothing answers, the voice passes over only the sounds refused under
+the question asked. A moment that holds no question reads every question's words as before. The
+weights are read from the records at every answer, with work that grows with the records asked
+the question times the fields' widths and with their sounds times the records, and are kept
 nowhere else.
 
 ```python

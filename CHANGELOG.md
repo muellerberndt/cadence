@@ -6,21 +6,24 @@
 
 - A question learns what it asks about: `Brain.compose(question=sense)`, with bound records and
   a voice, names the declared sense that holds what the brain is asked (a code for each
-  question, or the ear itself). An answer belongs to the question it was paid under: at a
-  moment that holds a question, only the records asked it answer and refuse, so a thing's name
-  paid under "what is this?" no longer answers when its colour is asked. The question also
-  weighs each field of the match by how far its words tell the field apart: the field's mean
-  cosine over the pairs of records paid for one sound, less its mean over the pairs of records
-  of two sounds and of a paid record and a refusal of its sound, each pair counted once, from
-  0 to 1. A group's match is the weighed cosine of the fields it shares over the weight of
-  every field the moment holds, so a group that shares only what the question asks little
-  about matches little. Where "red" was paid on things of two
-  shapes and "yellow" on a third, colour weighs most and shape nothing, so a colour word paid
-  once answers the colour of a thing that shares only the colour. Before any reward under a
-  question every field weighs 1, and a moment that holds no question reads every question's
-  words as before. The weights are read from the records at every answer. A brain with a
-  question saves the feature `bound_question`, which 0.107.1 and earlier refuse by name.
-  Without the option a brain answers as before.
+  question, or the ear itself). An answer belongs to the question it was paid under: at a moment
+  that holds a question, only the records asked it answer and refuse, so a thing's name paid
+  under "what is this?" no longer answers when its colour is asked. The question also weighs
+  each field of the match by how far its words tell the field apart: the field's mean cosine
+  over the pairs of records paid for one sound, less its mean over the pairs of records of two
+  sounds and of a paid record and a refusal of its sound, each pair counted once, from 0 to 1. A
+  group's match is the weighed cosine of the fields it shares over the weight of every field the
+  moment holds, so a group that shares only what the question asks little about matches little.
+  A field that no such pair holds weighs 0 where another field is held by one. Where nothing
+  answers, the voice passes over only the sounds refused under the question asked. Where "red"
+  was paid on things of two shapes and "yellow" on a third, colour weighs most and shape
+  nothing, so a colour word paid once answers the colour of a thing that shares only the colour.
+  Before any reward under a question, and while it has paid a single record, every field weighs
+  1, and a moment that holds no question reads every question's words as before. The weights are
+  read from the records at every answer, with work that grows with the records asked the
+  question times the fields' widths and with their sounds times the records. A brain with a
+  question saves the feature `bound_question`, which 0.107.1 and earlier refuse by name. Without
+  the option a brain answers as before.
 
 ## 0.107.1 - 2026-12-11
 

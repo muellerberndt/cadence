@@ -242,6 +242,151 @@ def test_the_weights_count_each_pair_of_records_once():
         assert weights[f] == pytest.approx(expected, abs=1e-12)
 
 
+def test_a_field_no_paid_pair_holds_weighs_nothing():
+    # the colour lessons hold nothing in the ear: a sound in the ear at the moment asked takes
+    # no weight from the colour, and the green cup is still "green"
+    lesson = Lesson()
+    colours_taught(lesson)
+    weights = lesson.records._attention(ASKED["colour"], ["eyes/colour", "ear"])
+    assert weights == {"eyes/colour": 1.0, "ear": 0.0}
+    row = moment("green", "cup", "plastic", "colour")
+    row[0, 18:26] = np.eye(8)[3]
+    assert lesson.say(row) == ("green", "said")
+    # one paid record is no pair: every field weighs 1, the ear among them
+    one = Lesson()
+    one.told(moment("red", "round", "wood", "colour", "red"), 1.0)
+    assert one.records._attention(ASKED["colour"], ["eyes/colour", "ear"]) == {
+        "eyes/colour": 1.0, "ear": 1.0}
+
+
+def test_only_records_asked_a_question_near_it_answer_and_weigh_it():
+    # a question at cosine .6 to the colour question is another question; at .9 it is the same
+    near = 0.6 * ASKED["colour"] + 0.8 * np.eye(4)[3]
+    same = 0.9 * ASKED["colour"] + np.sqrt(0.19) * np.eye(4)[3]
+    lesson = Lesson()
+    lesson.told(moment("red", "round", "wood", "colour", "red"), 1.0)
+    for code, said in ((near, False), (same, True)):
+        row = moment("red", "round", "wood", "colour")
+        row[0, 14:18] = code
+        assert (lesson.say(row)[1] == "said") is said
+    # words paid under the near question leave the colour question's weights as they were
+    lesson, control = Lesson(), Lesson()
+    for each in (lesson, control):
+        colours_taught(each)
+    for shape in ("round", "long"):
+        row = moment("yellow", shape, "metal", None, shape)
+        row[0, 14:18] = near
+        lesson.told(row, 1.0)
+    fields = ["eyes/colour", "eyes/shape", "eyes/material"]
+    assert lesson.records._attention(ASKED["colour"], fields) == \
+        control.records._attention(ASKED["colour"], fields)
+
+
+def test_a_refusal_of_a_sound_no_paid_record_holds_weighs_nothing():
+    lesson, control = Lesson(), Lesson()
+    for each in (lesson, control):
+        colours_taught(each)
+    lesson.told(moment("red", "round", "metal", "colour", "spoon"), 0.0)
+    fields = ["eyes/colour", "eyes/shape", "eyes/material"]
+    assert lesson.records._attention(ASKED["colour"], fields) == \
+        control.records._attention(ASKED["colour"], fields)
+
+
+def test_a_refused_record_is_no_paid_one_whatever_it_was_paid_before():
+    lesson, control = Lesson(), Lesson()
+    for each in (lesson, control):
+        colours_taught(each)
+        each.records.refused[1] = True  # the long metal thing's "red", refused since
+    control.records.paid[1] = 0.0
+    fields = ["eyes/colour", "eyes/shape", "eyes/material"]
+    assert lesson.records._attention(ASKED["colour"], fields) == \
+        control.records._attention(ASKED["colour"], fields)
+
+
+def test_a_refusal_pairs_with_every_group_of_its_sound_in_any_order():
+    # two paid sounds at cosine .6, a refusal near both: the weights do not hang on which
+    # sound was paid first
+    first, second = np.eye(8)[0], 0.6 * np.eye(8)[0] + 0.8 * np.eye(8)[1]
+    both = (first + second) / np.linalg.norm(first + second)
+
+    def told(lesson, colour, shape, sound, reward):
+        row = moment(colour, shape, "wood", "colour")
+        row[0, 26:34] = sound
+        lesson.told(row, reward)
+
+    weights = []
+    for order in ((("red", "round", first), ("yellow", "long", second)),
+                  (("yellow", "long", second), ("red", "round", first))):
+        lesson = Lesson()
+        for colour, shape, sound in order:
+            told(lesson, colour, shape, sound, 1.0)
+        told(lesson, "green", "round", both, 0.0)
+        weights.append(lesson.records._attention(ASKED["colour"], ["eyes/colour", "eyes/shape"]))
+    assert weights[0] == pytest.approx(weights[1])
+    assert weights[0]["eyes/shape"] == pytest.approx(2.0 / 3.0)
+
+
+def test_a_refusal_under_another_question_leaves_the_voice_s_choice():
+    # "apple" paid under the name question, "red" paid or refused there: asked the colour,
+    # nothing answers, and the voice draws alike either way
+    draws = []
+    for reward in (1.0, 0.0):
+        lesson = Lesson()
+        lesson.told(moment("red", "round", "wood", "name", "apple"), 1.0)
+        lesson.told(moment("red", "round", "wood", "name", "red"), reward)
+        draws.append([lesson.say(moment("red", "round", "wood", "colour")) for _ in range(12)])
+    assert draws[0] == draws[1]
+    assert {source for _, source in draws[0]} == {"babble"}
+
+
+def test_the_question_is_no_field_of_a_moment_like_this_one():
+    # "red" refused when a yellow round plastic thing was asked its colour: a red round metal
+    # thing asked its colour shares two of the four fields it holds with that moment (shape
+    # and size), half and no more, so the refusal is not of a moment like it
+    lesson = Lesson()
+    lesson.told(moment("yellow", "round", "plastic", "colour", "red"), 0.0)
+    row = moment("red", "round", "metal", "colour")
+    assert len(lesson.records._refused_sounds(lesson.key(row)[0], row[0])) == 0
+    row = moment("red", "round", "plastic", "colour")  # three of four: like it
+    assert len(lesson.records._refused_sounds(lesson.key(row)[0], row[0])) == 1
+
+
+def test_two_matches_equal_but_for_rounding_tie():
+    # weights .1, .2, .3: one group shares the first two fields, another the third; the two
+    # matches are equal (.1 + .2 and .3, over .6) and neither answers
+    lesson = Lesson()
+    lesson.records.ANSWER = 0.5
+    lesson.told(moment("red", "round", "metal", "colour", "red"), 1.0)
+    lesson.told(moment("red", "round", "plastic", "colour", "red"), 1.0)
+    lesson.told(moment("yellow", "long", "wood", "colour", "yellow"), 1.0)
+    lesson.told(moment("green", "cup", "wood", "colour", "yellow"), 1.0)
+    weights = {"eyes/colour": 0.1, "eyes/shape": 0.2, "eyes/material": 0.3, "eyes/size": 0.0}
+    lesson.records._attention = lambda ask, fields: {f: weights[f] for f in fields}
+    assert lesson.say(moment("red", "round", "wood", "colour"))[1] != "said"
+    weights["eyes/material"] = 0.29  # the control: the first group's match is the higher
+    assert lesson.say(moment("red", "round", "wood", "colour")) == ("red", "said")
+
+
+def test_a_question_heard_in_the_ear_selects_its_words():
+    # the ear itself holds what is asked: "red" paid when "what colour" was heard
+    records = BoundRecords(NAMED, WIDTH + 16, WIDTH, 64, voice="voice", heard="ear",
+                           question="ear")
+    records.ANSWER = 0.7
+    what_colour, what_is_this = np.eye(8)[5], np.eye(8)[6]
+
+    def asked(heard, word=None):
+        row = moment("red", "round", "wood", None, word)
+        row[0, 18:26] = heard
+        return row
+
+    records.hear(asked(what_colour, "red"), np.pad(asked(what_colour, "red"), ((0, 0), (0, 16))))
+    records.pay([1.0])
+    said = records.say(asked(what_colour), np.pad(asked(what_colour), ((0, 0), (0, 16))))
+    assert records.said_from == ["said"] and float(said[0] @ SAID["red"]) > 0.99
+    records.say(asked(what_is_this), np.pad(asked(what_is_this), ((0, 0), (0, 16))))
+    assert records.said_from != ["said"]
+
+
 def test_bound_records_refuse_a_question_they_do_not_hold():
     with pytest.raises(ValueError, match="question names"):
         BoundRecords(NAMED, WIDTH, WIDTH, 8, voice="voice", heard="ear", question="nose")

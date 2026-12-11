@@ -50,12 +50,15 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   reward that follows pays it.
 - **A question** (``question=sense``, a sense of one field: what the brain is asked): at a
   moment that holds it, only the records asked that question (cosine ``AGREE``) answer and
-  refuse, and the question learns what it asks about. Each field weighs, in a group's match, its
-  mean cosine between two records paid under the question for one sound less its mean between
-  records of different sounds or a paid record and a refused one of its sound (from 0 to 1;
-  every field 1 before a reward under it): a field the words hold alike within and apart between
-  weighs most, one alike everywhere (the size of things whose colour is asked) nothing. A word
-  paid once then answers its question of a thing that shares only the field asked about.
+  refuse, the voice passes over only the sounds refused under it, and the question learns what
+  it asks about. Each field weighs its mean cosine over the pairs of records paid under the
+  question for one sound less its mean over the pairs of records of two sounds and of a paid
+  record and a refused one of its sound, each pair once (from 0 to 1; a field no such pair holds
+  0, every field 1 while no pair holds any): a field the words hold alike within and apart
+  between weighs most, one alike everywhere (the size of things whose colour is asked) nothing.
+  A group's match is the weighed cosine of the fields it shares over the weight of every field
+  the moment holds, the question no field of it. A word paid once then answers its question of a
+  thing that shares only the field asked about.
 - **A heard name draws the focus** (with a voice, ``surprise=True`` and a map with values):
   the records read by the heard sense alone bring back a thing's fields, and each thing on the
   map whose values hold more than half of them alike takes a salience of ``NAMED`` times their
@@ -500,15 +503,19 @@ class BoundRecords:
         to 1: the records asked it (cosine ``AGREE``) that a reward paid hold the field more
         alike where they say one sound than where they say different sounds, or where a record
         of the same sound asked it was refused. The paid records fall into groups by the sound
-        they hold, as for an answer; it is the mean cosine of the field over the pairs of paid
-        records of one group (1 where there is no such pair), less its mean over the pairs of
-        paid records of two groups and the pairs of a paid record and a refused one of its
-        group's sound (0 where there is none), each pair counted once. Before any reward under
-        the question every field weighs 1; a field that holds alike across the sounds (the
+        they hold, each joining the first group, in the order of the records, whose first
+        record's sound it holds alike (cosine ``AGREE``). The weight is the mean cosine of the
+        field over the pairs of paid records of one group (1 where there is no such pair), less
+        its mean over the pairs of paid records of two groups and the pairs of a paid record
+        and a refused one whose sound its group holds (0 where there is none), each pair
+        counted once. A field that no such pair holds weighs 0 where another field is held by
+        one, and every field weighs 1 where none is: before a reward under the question, and
+        while it has paid a single record. A field that holds alike across the sounds (the
         size of things whose colour is asked) weighs little, one that holds alike within each
         sound and apart between them weighs most. Sums over the groups give the means without
         a table of pairs: the cosines of a group's pairs sum to half the squared length of the
-        sum of its unit fields less their count."""
+        sum of its unit fields less their count. The work grows with the records times the
+        fields' widths and with the groups times the records."""
         assert self.question is not None
         out = dict.fromkeys(fields, 1.0)
         store = self.store
@@ -525,29 +532,23 @@ class BoundRecords:
         refused = np.flatnonzero(under & self.refused[:n])
         if not len(paid):
             return out
-        leads: list[np.ndarray] = []
-        group = np.empty(len(paid), dtype=np.int64)
-        for i, k in enumerate(paid):  # by the sound, as an answer groups them
-            sound = _unit(sounds[k])
-            for g, lead in enumerate(leads):
-                if float(sound @ lead) >= self.AGREE:
-                    group[i] = g
-                    break
-            else:
-                group[i] = len(leads)
-                leads.append(sound)
-        lead = np.asarray(leads)
-        wrong = np.full(len(refused), -1, dtype=np.int64)  # the group whose sound was refused
-        if len(refused):
-            near = _rows(sounds[refused]) @ lead.T >= self.AGREE
-            found = np.any(near, axis=1)
-            wrong[found] = np.argmax(near[found], axis=1)
-        refused, wrong = refused[wrong >= 0], wrong[wrong >= 0]
+        said = _rows(sounds[paid])
+        group = np.full(len(paid), -1, dtype=np.int64)
+        leads: list[int] = []
+        while np.any(group < 0):  # the first record not in a group leads the next
+            first = int(np.argmax(group < 0))
+            group[(group < 0) & (said @ said[first] >= self.AGREE)] = len(leads)
+            group[first] = len(leads)
+            leads.append(first)
+        lead = said[leads]
+        near = _rows(sounds[refused]) @ lead.T >= self.AGREE  # the groups of a refused sound
+        refused, near = refused[np.any(near, axis=1)], near[np.any(near, axis=1)]
+        sums: dict[str, tuple[float, float, float, float]] = {}
         for f in fields:
             a, b = self.fields[f]
             mine, theirs = _rows(values[paid, a:b]), _rows(values[refused, a:b])
-            holds = np.any(mine, axis=1).astype(np.float64)
-            count = np.bincount(group, weights=holds, minlength=len(leads))
+            count = np.bincount(group, weights=np.any(mine, axis=1).astype(np.float64),
+                                minlength=len(leads))
             total = np.zeros((len(leads), b - a))
             np.add.at(total, group, mine)
             square = np.einsum("ij,ij->i", total, total)
@@ -557,9 +558,15 @@ class BoundRecords:
             between = (float(whole @ whole) - float(square.sum())) / 2.0
             apart = (float(count.sum()) ** 2 - float((count * count).sum())) / 2.0
             if len(refused):
-                held = np.any(theirs, axis=1)
-                between += float(np.einsum("ij,ij->", total[wrong[held]], theirs[held]))
-                apart += float(count[wrong[held]].sum())
+                between += float(((theirs @ total.T) * near).sum())
+                apart += float((near * np.any(theirs, axis=1)[:, None] * count[None, :]).sum())
+            sums[f] = within, pairs, between, apart
+        if not any(pairs or apart for _, pairs, _, apart in sums.values()):
+            return out  # no pair yet: every field alike
+        for f, (within, pairs, between, apart) in sums.items():
+            if not (pairs or apart):
+                out[f] = 0.0  # no pair holds the field
+                continue
             alike = within / pairs if pairs else 1.0
             differ = between / apart if apart else 0.0
             out[f] = min(1.0, max(0.0, alike - differ))
@@ -567,8 +574,9 @@ class BoundRecords:
 
     def _like(self, value: np.ndarray, row: np.ndarray) -> bool:
         """Whether a record's ``value`` is of a moment like ``row``: of the fields the moment
-        holds (the voice apart), more than half held alike (cosine ``AGREE``)."""
-        held = [f for f in self.fields if f != self._voice_field()
+        holds (the voice and the question apart), more than half held alike (cosine
+        ``AGREE``)."""
+        held = [f for f in self.fields if f not in (self._voice_field(), self.question)
                 and np.any(row[self.fields[f][0]:self.fields[f][1]])]
         if not held:
             return False
@@ -580,12 +588,19 @@ class BoundRecords:
                         taking: list[tuple[int, float]] | None = None) -> np.ndarray:
         """The sounds said and not paid at moments like ``row`` (the refused records the read of
         ``code`` reaches that are of moments like it; ``taking``, where given, is that read),
-        one row each."""
+        one row each. Where the records have a ``question`` field and the moment holds it, only
+        the records asked that question (cosine ``AGREE``) count."""
         assert self.voice is not None
         first, last = self.fields[self._voice_field()]
         values = self.store.values
         slots = [slot for slot, _ in (self._taking(code) if taking is None else taking)
                  if self.refused[slot] and self._like(np.asarray(values[slot]), row)]
+        if self.question is not None:
+            q0, q1 = self.fields[self.question]
+            if np.any(row[q0:q1]):
+                ask = _unit(np.asarray(row[q0:q1], dtype=np.float64))
+                slots = [slot for slot in slots
+                         if float(_unit(np.asarray(values[slot, q0:q1])) @ ask) >= self.AGREE]
         return np.asarray(values[slots, first:last], dtype=np.float64).reshape(
             len(slots), last - first)
 
