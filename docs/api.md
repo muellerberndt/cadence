@@ -147,9 +147,12 @@ The composed System 1 brain, with optional System 2 `observers` in the same grap
   keeps records of what its named senses held together and reads them back by a part, completing
   a silent sense before every settle; with a learned code every record is found by the present
   code of what it holds. `voice=sense` adds a sense `voice` of that declared sense's
-  layout and lets `say` give what the records bind to a moment. Refused by name: either option
-  without named senses or a code, `voice` without `bound`, naming no declared sense or a
-  sense with fields, a declared sense named `voice`, and `bound` that is not a positive integer
+  layout and lets `say` give what the records bind to a moment. `question=sense` names the
+  declared sense that holds what the brain is asked: only the records asked that question answer
+  it, and the question weighs each field by how far its words tell that field apart. Refused by
+  name: either option without named senses or a code, `voice` without `bound`, naming no
+  declared sense or a sense with fields, a declared sense named `voice`, `question` without
+  `voice` or naming no declared sense of one field, and `bound` that is not a positive integer
   ([records of bound moments](#records-of-bound-moments-cadencebound),
   [the guide](memory.md#records-of-bound-moments-opt-in)).
 - `options`: every constructor keyword below and every `learning_<field>`, `actor_<field>`
@@ -363,7 +366,8 @@ under the memory's settings), `surprise` for the brain's surprise
 whose sheet carries values or reads surprise, `bound` for records of bound moments (their
 settings under `bound` in the metadata and the store's arrays under `bound/`), with
 `bound_learned_code` beside it where they key on the learned code (`learned_code` in the
-metadata), and
+metadata) and `bound_question` where a question selects their answers (`question` under
+`bound`), and
 `cortex_reads` for a cortex that reads the observation beside or in place of its fixed code
 (`cortex_reads` in the metadata and the composition, 0.102.0). `Brain.load` refuses a file that names a feature
 this version does not hold, by that name, and a file whose features and contents disagree. A
@@ -916,7 +920,8 @@ finite. It learns nothing and is not part of a checkpoint. Guide:
 ## Records of bound moments (`cadence.bound`)
 
 ```text
-BoundRecords(named, key_width, inputs, capacity, *, voice=None, heard=None, seed=0)
+BoundRecords(named, key_width, inputs, capacity, *, voice=None, heard=None, seed=0,
+             question=None)
 ```
 
 A brain's records of its bound moments (`Brain.compose(bound=records)`, `brain.bound`): one
@@ -930,8 +935,16 @@ or its fixed code with each sense at unit length. `complete(rows, codes)` fills 
 fades the records a moment and returns the slots written (a moment `acted` at becomes the one a
 reward pays; with `code_of`, a record the moment told again is keyed by the blend it now holds),
 and `pay(reward)` deepens that moment's records by `PAY` tellings a unit of reward, counted in
-`paid`, or refuses a said record (`refused`) at a reward of zero or less. `named(row, code_of)` and `salience(template, things)` give a heard
-name's pull on the focus. The constants: `HEADS` 8, `NEAR` .7, `MATCH` .15, `AGREE` .8, `MOST`
+`paid`, or refuses a said record (`refused`) at a reward of zero or less. With `question` (a
+field of `named` other than the voice's) `say` answers a moment that holds the question from
+the records asked it (cosine `AGREE`), weighing each field by what the question asks about
+(the field's mean cosine over the pairs of paid records of one sound less its mean over the
+pairs of two sounds and of a paid record and a refusal of its sound, each pair once, from 0 to
+1; a field no such pair holds 0 where another field of the records is held by one, every field
+1 where none is); a group's match is the weighed cosine of the fields it shares over their
+weight, or over the weight of the field of the moment asked about most where that is more, and the voice
+passes over only the sounds refused under the question asked. `named(row, code_of)` and `salience(template, things)` give a heard name's pull
+on the focus. The constants: `HEADS` 8, `NEAR` .7, `MATCH` .15, `AGREE` .8, `MOST`
 .3, `ANSWER` .5, `KNOWN` .5, `PAY` 4, `NAMED` 8, `REVISE` .95, `KEEP` 8. Guide:
 [records of bound moments](memory.md#records-of-bound-moments-opt-in).
 

@@ -161,12 +161,15 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # and ``recall_sense`` (a region that holds the read's match: ``recall_sense``, #419) and
 # ``recall_cache`` (a read of only the slots that answer the moment: ``recall_match``, #420) and
 # ``bound_learned_code`` (records of bound moments keyed on the learned code, which a reader
-# that keys them on a fixed code cannot read).
+# that keys them on a fixed code cannot read) and ``bound_question`` (records whose answers a
+# question selects and weighs, ``compose(question=sense)``, which a reader without it would
+# answer from every question's words).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
      "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read",
-     "recall_importance", "recall_sense", "recall_cache", "bound_learned_code"}
+     "recall_importance", "recall_sense", "recall_cache", "bound_learned_code",
+     "bound_question"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -1101,7 +1104,7 @@ _CONSTRUCTION = frozenset({
     *(f"recall_{name}" for name in Recall.CONSTRUCTION_OPTIONS), "code", "cortex_reads",
     "learned_code", *(f"learned_code_{name}" for name in LearnedCode.GENES),
     "attention", "apical", "returns", "maturity", "tied", "trained", "surprise", "bound",
-    "voice",
+    "voice", "question",
 })
 # surprise reads each neuron's residual in float64 on the host (``NeuralGraph.residual``)
 _SURPRISE_HOST = (
@@ -2252,8 +2255,8 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     ``strength`` (``longterm_strength``, ``memory_keep``), ``heads`` (``longterm_attention``,
     ``longterm_motor``), ``recall_strength`` (the recall memory's ``strength``), ``surprise``
     (the brain's surprise), ``map`` (a held map with ``values`` or ``surprise``),
-    ``bound_learned_code`` (bound records beside a learned code) and the others of
-    ``FEATURES``."""
+    ``bound_learned_code`` (bound records beside a learned code), ``bound_question`` (bound
+    records with a question) and the others of ``FEATURES``."""
     out = []
     held = saved.get("space")
     if isinstance(held, dict) and (held.get("values") or held.get("surprise")):
@@ -2268,6 +2271,8 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
         out.append("bound")
         if "learned_code" in saved:
             out.append("bound_learned_code")
+        if isinstance(saved["bound"], dict) and saved["bound"].get("question") is not None:
+            out.append("bound_question")
     if "cortex_reads" in saved:
         out.append("cortex_reads")
     if saved.get("learning_credit") is True:
@@ -4166,7 +4171,7 @@ class Brain:
                 "Brain.compose() needs inputs (or senses=) and actions: "
                 "Brain.compose(inputs=4, actions=2)"
             )
-        for name in ("bound", "voice"):
+        for name in ("bound", "voice", "question"):
             if options.get(name) is not None:
                 raise ValueError(
                     f"{name}= keeps records of what named senses hold together: compose the "
@@ -4864,6 +4869,8 @@ class Brain:
             genes["bound"] = self.bound.capacity
             if self.bound.heard is not None:
                 genes["voice"] = self.bound.heard
+            if self.bound.question is not None:
+                genes["question"] = self.bound.question
         populations = self.connectome.populations
         result = {
             "layout": {
@@ -8842,6 +8849,8 @@ class Brain:
             features.append("bound")
             if self.learned_code is not None:
                 features.append("bound_learned_code")
+            if self.bound.question is not None:
+                features.append("bound_question")
         # what the cortex reads, where a file must name it: beside the code, and in place of it
         # in a composed brain (a brain of an anatomy of its own that reads the observation is
         # the brain of code=units without inputs, which the formats before read)
@@ -10344,10 +10353,11 @@ def _compose_named(
 
     options = dict(options)
     records, voice = options.pop("bound", None), options.pop("voice", None)
+    question = options.pop("question", None)
     declared = None if senses is None else _declared_senses(senses)
-    if records is not None or voice is not None:
+    if records is not None or voice is not None or question is not None:
         declared = _bound_senses(declared, records, voice, layout.get("code"),
-                                 layout.get("learned_code"))
+                                 layout.get("learned_code"), question)
     if declared is not None and inputs is not None:
         raise ValueError(
             "senses= declares the brain's inputs by name and inputs= counts them: pass one of "
@@ -10438,6 +10448,7 @@ def _compose_named(
         brain.bound = BoundRecords(
             named, int(brain.code_width), int(brain.inputs), records,
             voice=None if voice is None else _VOICE, heard=voice, seed=seed,
+            question=question,
         )
         # under a learned code two events of one meaning share a key: a record is a moment
         # told again only where it holds what the moment holds
@@ -10449,16 +10460,25 @@ _VOICE = "voice"  # the sense a brain with a voice hears what it says under
 
 
 def _bound_senses(declared: dict[str, Any] | None, records: Any, voice: Any, code: Any,
-                  learned_code: Any) -> dict[str, Any]:
+                  learned_code: Any, question: Any = None) -> dict[str, Any]:
     """The declared senses of a brain with records of bound moments (``bound``) and a voice:
     with ``voice=sense`` a sense ``voice`` of that sense's layout after the declared ones.
     Refused by name: records without named senses or without a code (``learned_code`` or
-    ``code``), a voice without records, a voice that names no declared sense, and a declared
-    sense named ``voice``."""
+    ``code``), a voice without records, a voice that names no declared sense, a declared
+    sense named ``voice``, and a ``question`` without a voice or that names no declared sense
+    of one field."""
     if declared is None:
         raise ValueError(
             "bound= keeps records of what named senses hold together: compose the brain with "
             "senses={...} and learned_code=units (or code=units)"
+        )
+    if question is not None and (voice is None or not isinstance(question, str)
+                                 or question not in declared
+                                 or isinstance(declared[question], Mapping)):
+        raise ValueError(
+            "question names the declared sense of one field that holds what a brain with a "
+            "voice is asked: compose it with voice= too, such as question=\"asked\" with "
+            "voice=\"ear\" and bound=4096"
         )
     if records is None:
         raise ValueError(

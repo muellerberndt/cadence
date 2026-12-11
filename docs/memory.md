@@ -2516,6 +2516,45 @@ moment like another is one where more than half of the fields it holds are held 
 `brain.bound.said_from` names each choice. Pass the sound back under `"voice"` at the moment it
 is said, so the moment's record binds it.
 
+**A question.** `question="asked"` names a declared sense of one field that holds what the brain
+is asked: a code for each question, or the ear itself where what was heard asks. An answer then
+belongs to the question it was paid under: at a moment that holds a question, only the records
+asked that question (cosine .8) answer and refuse, so a thing's name paid under "what is this?"
+does not answer it when its colour is asked. The question also learns what it asks about. For
+each field the moment holds, it weighs the mean cosine of the field over the pairs of records
+paid under it for one sound, less its mean over the pairs of records of two sounds and the
+pairs of a paid record and one of its sound said there and refused, each pair counted once
+(from 0 to 1; with no pair of one sound, 1 less the second; with no pair of the second kind,
+the first less 0). A field that no such pair holds weighs 0 where another field of the records
+is held by one; while no pair holds any (before any reward under a question, and while it has
+paid a single record and refused none of its sound) every field weighs 1. A group's match is
+the weighed cosine of the fields it shares over their weight, or over the weight of the field
+of the moment that the question asks about most where that is more: a group that shares only
+what the question asks little about matches little, and a field no word holds alike lowers no
+match whose shared weight is at least its own. The question is no field of the match, nor of a moment like another. Where "red"
+was paid on a round apple and a long cup and "yellow" on a long banana, all of one size, colour
+weighs 1 and shape, material and size 0, so "green", paid once on a round wooden thing, answers
+the colour of a green plastic cup, and a name paid when the apple was asked what it is does not
+answer its colour. Where nothing answers, the voice passes over only the sounds refused under
+the question asked. A moment that holds no question reads every question's words as before. The
+weights are read from the records at every answer, with work that grows with the records times
+the fields' widths and with the sounds paid under the question times the records, and are kept
+nowhere else.
+
+```python
+asker = Brain.compose(senses={"eyes": things.widths, "asked": ear.width, "ear": ear.width},
+                      actions=2, code=512, bound=256, voice="ear", question="asked",
+                      arousal=True, seed=0)
+what_is_this = ear.code(np.random.default_rng(3).normal(size=(20, 10)))
+what_colour = ear.code(np.random.default_rng(4).normal(size=(20, 10)))
+asker.live({"eyes": cup, "asked": what_is_this, "voice": ear.code(said_cup)})  # "cup"
+asker.live({"eyes": cup}, reward=[1.0])                         # paid under "what is this?"
+asker.say({"eyes": cup, "asked": what_is_this})                 # "cup"
+assert asker.bound.said_from == ["said"]
+asker.say({"eyes": cup, "asked": what_colour})                  # no colour was paid
+assert asker.bound.said_from[0] in ("heard", "babble")          # no paid answer
+```
+
 **A reward.** A reward given to `live` or `step` pays the record of the moment the brain acted
 at (a moment `wait` sensed in between is written and is not the one paid; `learn` called by
 hand pays and refuses no record): it deepens by 4
@@ -2555,11 +2594,14 @@ of it. `brain.focus.sense` is then `"named"`.
 | --- | --- | --- | --- |
 | `bound` | `None`, off | construction | The records of bound moments a brain keeps; needs `senses=` and a code, `learned_code=` or `code=` |
 | `voice` | `None` | construction | The declared sense whose format the brain speaks in; adds the sense `voice` |
+| `question` | `None` | construction | The declared sense of one field that holds what the brain is asked; needs `voice` |
 
 The rule's constants are `cadence.bound.BoundRecords`'s (`HEADS`, `NEAR`, `MATCH`, `AGREE`,
 `MOST`, `ANSWER`, `KNOWN`, `PAY`, `NAMED`). A checkpoint keeps the records and saves as
 `cadence-brain/5` with the feature `bound`, which 0.100.0 refuses by name; `describe()` names
-them under `bound` and `voice`. A voice takes a sense of one field. `grow`, `graft` and `Lives` refuse a brain with records.
+them under `bound`, `voice` and `question`. A voice and a question take a sense of one field. A
+brain with a question saves the feature `bound_question`, which 0.107.1 and earlier refuse by
+name. `grow`, `graft` and `Lives` refuse a brain with records.
 
 **What it reads.** In the [symbols chamber](../benchmarks/symbols/README.md) (a brain that
 starts with no words: eight kinds of things in two colours, seventeen words said by a speaker),
