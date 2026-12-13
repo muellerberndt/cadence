@@ -149,6 +149,9 @@ def taught(brain: cd.Brain) -> list[int]:
 # settles from: new checkpoint digests, the acts as recorded (efficacies move by at most 0.0006).
 # The taught life's checkpoint was re-recorded at 0.97.1, whose saved lesson report adds
 # demonstration_agreed_slots (#309): without that key the file reads the recorded digest.
+# Re-recorded at 0.109.0, whose composed actor steps 0.1 with bias 0.01 (1.0 and 0.05 until
+# 0.108.1): the descriptions, acts and checkpoints after a life; with those two rates given at
+# their earlier values every digest reads as recorded.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3}),
@@ -157,8 +160,8 @@ FOUNDERS: dict[str, dict] = {
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "dbc33a362fd9ececbb345250a557e7012fe3e301c6cbeefc54e0dab16af0d79d",
-        "describe": "a80424edb7491028f605098d8dea02c63e7075f56beefeddd8e7aa5c40141490",
+        "checkpoint": "8f1a5d90895bb3e70babcb04b5401423d7cd7dc104db7899000cf7468473f5d9",
+        "describe": "ced38153f15228a2aa09aaabac7b705813b461b8ca85f8c14f4ba642dd81355b",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True}),
@@ -167,8 +170,8 @@ FOUNDERS: dict[str, dict] = {
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "819a806d35bf843679477ab0595e97fe8140ca880de3dc0791800e4c6befe72a",
-        "describe": "61751c8ade06e677e4846ca3e097b36ce97b4728f1d5ed476c0fb9e7ebf78a9a",
+        "checkpoint": "107e020565692865bc2f29320e9fd62d55657cde641660141308b5ea91ad1f78",
+        "describe": "179c296c328846e38b82935dbc5ec9d95d27a56f0630ad080dbfaa07f4b46bcf",
     },
     # recall without the position term of 0.89.0: the acts and parameters predate it; the
     # description and the checkpoint name recall_position=0, which differs from its founder
@@ -181,8 +184,8 @@ FOUNDERS: dict[str, dict] = {
         "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "272cd7aa87c6eb361ba04b442ba83f88b5d63f2acfdf46de8aecf36e40ac76bd",
-        "checkpoint": "8508c80b74047c133e5e18f4cb11d40e36cc517fa9eed748f44cb6057b9d9bae",
-        "describe": "66b1635161d1487eeff5ae1a8af0b08050a83f81414069c581834fefa55d862f",
+        "checkpoint": "1137bb9030a1b0143ad2f35b25650a01610fcdc6a15c3e4313355eb54a06b8dc",
+        "describe": "caa37c34b9723511ce912ae8b1300d09fcb77a6648e4589bf5b6a84b5fbf5a28",
     },
     "taught": {
         "build": (16, 8, {"modules": (64,), "lateral": 0.0, "seed": 1,
@@ -192,19 +195,19 @@ FOUNDERS: dict[str, dict] = {
         "acts": [4, 7, 1, 0, 0, 4, 4, 4, 0, 4, 4, 4, 0, 0, 7, 3, 0, 0, 7, 4, 0, 0, 7, 4, 1, 0, 0, 4, 3, 0, 0, 1, 0, 6, 0, 5, 0, 0, 0, 1],
         "format": "cadence-brain/1",
         "names": "0aab0d179b44428d742d358f48b22b0571e9fd78c4cefa76ad52551d9920c16e",
-        "checkpoint": "d3cf1770f4c76ddefadde955f2eca97d1a5706079fbc41d79c6602e8e4d7e976",
-        "describe": "cc8ab01bf4d13f18c5a4053a6e5ad23b0affb3679b08ec32f05a96df72703f5a",
+        "checkpoint": "e5f39653e910dcaece9e043d9cc7d36a94a21c461d1098b69118f09adfd2e86b",
+        "describe": "de2e09620877915d1e02ab295531f19a6056f63b8f6aae71d9c23e74aeac2d07",
     },
     "wide": {
         "build": (2_000, 3, {"modules": (8,), "seed": 13, "memory_choice": True,
                              "arousal": True}),
         "life": lived,
         "parameters": "1eac71c04400948031c90dc1b00bd09f3cc5068037a88e69e6d3af225e0b89ae",
-        "acts": [2, 2, 2, 2, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "acts": [2, 2, 2, 2, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "d26023c492f2b68d4117f558bb347716da946a4b3aaed192b56e865b2001fd29",
-        "describe": "23f961fb05db69d83cc676ed0f0db8437b40024a849698985578d9dac8961e65",
+        "checkpoint": "0dd66ff8d1b027dd6da6f06db6a87bf840b52b72574c61733db4b214f2700472",
+        "describe": "76626751b8871ab3282c5299a1d7f0f962b54f7112426fec620854faae8a8ea2",
     },
 }
 
@@ -272,6 +275,8 @@ def region_digest(brain: cd.Brain, acts: list[int], path: Path) -> str:
 # Re-recorded at 0.95.2, where a lesson's free phase starts from the stream's activity the act
 # settles from: the lives that teach after an act read new checkpoint digests (their efficacies
 # move by at most 0.0021), and the region life's acts differ at one of its 40.
+# Re-recorded at 0.109.0, whose composed actor steps 0.1 with bias 0.01 (1.0 and 0.05 until
+# 0.108.1); with those two rates given at their earlier values the digest reads as recorded.
 REGION_FOUNDERS: dict[str, dict] = {
     "region": {
         "build": (16, 8, {"modules": (24,), "seed": 5, "learned_code": 16, "recall": True, "recall_founder": True,
@@ -284,7 +289,7 @@ REGION_FOUNDERS: dict[str, dict] = {
                           "learned_code_fields": (8, 8), "memory_choice": True,
                           "arousal": True}),
         "life": lived,
-        "digest": "5c531c395ecaaec07f69c853d13a7c6477fe2a53a65bf80ca20bb84f5d97481c",
+        "digest": "cc7841f1b853fb3117be3a1e2517c6ccf07561ac652826ff246410ab778f84a5",
     },
 }
 

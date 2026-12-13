@@ -246,7 +246,7 @@ def test_the_erasures_and_transplants_are_read_at_the_last_budget_and_change_not
 def test_every_arm_composes_and_the_hold_and_extinction_reach_the_episodic_memory():
     for arm in tc.ARMS:
         brain = tc.make_brain(arm, 0)
-        assert brain.basal_ganglia.config.eta == tc.ARMS[arm].get("actor_eta", 1.0)
+        assert brain.basal_ganglia.config.eta == tc.ARMS[arm].get("actor_eta", 0.1)
     assert tc.make_brain("slow_episodic_hold", 0).memories["episodic"].hold == "unchanged"
     assert tc.make_brain("slow_episodic_extinction", 0).memories["episodic"].extinction == 0.5
     assert tc.make_brain("recall_recency0_boundary", 0).describe()["genes"]["recall_boundary"]

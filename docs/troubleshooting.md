@@ -200,8 +200,9 @@ the outcomes are symmetric before touching the rule.
 clipped at `dopamine_cap`) and `report["saturation"]`, compare `predict` with greedy `act`
 ([replaying a life](reward.md#replaying-a-life-through-step)), and tune through the
 [rate ownership table](tune.md#defaults-and-expert-overrides).
-After a long life of rewards at the composed `actor_eta` of 1.0 the motor neurons can sit at
-their limits; train long lives at a tenth of that rate or less ([actor rates](reward.md#actor-rates)).
+After a long life of rewards at a raised `actor_eta`, such as the 1.0 composed until 0.108.1,
+the motor neurons can sit at their limits; train long lives at the composed 0.1 or less
+([actor rates](reward.md#actor-rates)).
 
 **Reward comes only at the end of an episode and the values sit in one band.** Read their
 spread across positions beside their mean, and their ranking of positions whose outcomes are

@@ -454,10 +454,12 @@ def _centred_returns(
 
 
 def _reward() -> ActorCriticConfig:
-    # The composed actor's bias rate is 0.05 at eta 1.0; a bare ActorCriticConfig derives
-    # eta / 10.
+    # The composed actor steps 0.1 per unit dopamine and trace, its bias 0.01. The step of
+    # 1.0 it had until 0.108.1 walked a policy over a long life of outcomes to one held action
+    # (#296), collapsed in a continuing life and in one-moment episodes beside the episodic
+    # vote, where a tenth learns as a linear actor-critic does (benchmarks/continuing_life).
     return ActorCriticConfig(
-        gamma=0.9, lam=0.8, eta=1.0, eta_bias=0.05, eta_critic=0.3, eligibility_steps=12
+        gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3, eligibility_steps=12
     )
 
 

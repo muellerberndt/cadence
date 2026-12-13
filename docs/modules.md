@@ -802,7 +802,7 @@ moves without notice.
 | Part | Why |
 | --- | --- |
 | `arousal=True` and `live` | The creature answers calmly from one settle and learns while young, surprised or short of its usual income |
-| The actor and the critic, at `actor_eta=0.1, actor_eta_bias=0.01` | A tenth of the composed step: one stream's policy does not lock onto one action |
+| The actor and the critic, at `actor_eta=0.1, actor_eta_bias=0.01` | The composed step: one stream's policy does not lock onto one action, as it does at a step of 1.0 |
 | The associative store, at `consolidation=0.25` | One paid outcome is a record at once, which carries the repair after the sugar moves |
 | `working_memory_amplitude=0.3, working_memory_decay=0.2, scales={"trace": 12.0}` | The nursery's working trace: quiet, slow and read strongly |
 | `recall=False` | Every odour shows what to do, so no notebook is needed |
