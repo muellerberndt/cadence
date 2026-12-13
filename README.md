@@ -61,7 +61,7 @@ describes the installed package. Integrated learned world prediction, repair loc
 failed and cheap stable operation are work in progress; Cadence is alpha research software.
 
 <p align="center">
-  <a href="https://cadence.floatingpragma.ai/"><img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-live-demos.jpg" alt="Cadence live demos: one brain design that sees, moves, plays and keeps learning. Robot arm, robot arena, Atari, Castlevania, Patch World and Tron, all running live in the browser. 363 of 400 games won against the perfect Connect Four solver." width="100%"></a>
+  <a href="https://cadence.floatingpragma.ai/"><img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-live-demos.jpg" alt="Cadence live demos: one brain design that sees, moves, plays and keeps learning. A Cadence brain plays the first level of Freedoom from what its eye sees, beside Cadance Radio, Behind the Van, Out of Sight, Robot Arm, Connectome, Castlevania, Tron and Connect Four." width="100%"></a>
 </p>
 <h3 align="center">▶ <a href="https://cadence.floatingpragma.ai/">Try the brains live: cadence.floatingpragma.ai</a></h3>
 
