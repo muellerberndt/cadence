@@ -7,9 +7,11 @@ read: the settle of the act's own moment with the read at zero (``Recall.silence
 trace and the heard history as the act had them. The need of the read is how much more often the
 brain gives the paid act with the read than without it: the probability its policy gave the act
 on the act's own settle less the probability it gives the act there, at the temperature the act
-was drawn at, never below zero. The read is paid that share of what importance pays
+was drawn at, never below zero; with several motor slots the most any slot's share of its choice
+rises. The read is paid that share of what importance pays
 it. Where the need is ``Recall.USED`` or more, the act joins the brain's journal of paid acts, and
-from the second time it pays on that observation the cortex takes one lesson of it on that moment,
+from the second time it pays on that moment (one at the memory's ``again`` or above to it) the
+cortex takes one lesson of it on that moment,
 at ``rate`` times a lesson's step times the need (a first paid use teaches nothing). Where the need
 is below, the brain gives the act without the read, and the slots the read attended give up their
 depth by their share of it. At a rate of zero the brain is the brain with importance alone, to the
