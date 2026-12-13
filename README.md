@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://cadence.floatingpragma.ai/"><img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-logo.png" alt="Cadence: a continuing brain with local state, memory and repair. Try the brains live at cadence.floatingpragma.ai" width="100%"></a>
+  <img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-settling.png" alt="Settling, not feed-forward: real-time neural networks inspired by biology. Left, a typical feed-forward model: signals pass once from input to output, it is trained by backpropagation, then deployed with fixed weights, and it sees only its context window. Right, Cadence, a settling brain: senses drive regions whose links carry signals both ways, through association and working memory to the act. It settles before every act and learns from two settles while it acts. Heads read a recall bank into association, and what the brain keeps using is consolidated into its synapses. No backpropagation, no frozen weights, no context window." width="100%">
 </p>
 
 # Cadence
@@ -60,9 +60,6 @@ More guides: [a continuing life](https://github.com/muellerberndt/cadence/blob/m
 describes the installed package. Integrated learned world prediction, repair localized to what
 failed and cheap stable operation are work in progress; Cadence is alpha research software.
 
-<p align="center">
-  <a href="https://cadence.floatingpragma.ai/"><img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-live-demos.jpg" alt="Cadence live demos: one brain design that sees, moves, plays and keeps learning. A Cadence brain plays the first level of Freedoom from what its eye sees, beside Cadance Radio, Behind the Van, Out of Sight, Robot Arm, Connectome, Castlevania, Tron and Connect Four." width="100%"></a>
-</p>
 <h3 align="center">▶ <a href="https://cadence.floatingpragma.ai/">Try the brains live: cadence.floatingpragma.ai</a></h3>
 
 <a id="get-started"></a>
