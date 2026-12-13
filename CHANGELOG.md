@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **A learned code renews its Gram matrix by columns in a browser.** Where NumPy multiplies
+  matrices without BLAS, as Pyodide's does, the Gram matrix the region keeps of its dictionary is
+  renewed in the columns that changed since it was made and in their rows, where it was made whole
+  before. A lesson changes the columns of the units that fired, so the work falls with their share.
+  Each entry is the same to the bit as in the whole product: such a NumPy sums every entry over
+  the dictionary's rows in their order, a column alone as within the whole. The
+  `browser-kernel` job compares every renewal of its lives with the whole product
+  (`kernels/wasm/browser/gram.py`). On the live parrot of cadence-demos (a code of 256 units over
+  724 inputs, about a third of its columns changed by a lesson) a renewal takes 18 to 20 ms
+  against 90 to 108 ms, and 1,239 recorded moments of a lesson take 25 to 30 s against 40 to 50 s
+  on the kernel, with the same answers, turns and outcomes (Pyodide 314.0.7 in Node on an Apple
+  M4). Natively, with BLAS, the whole product is made as before, so results there are unchanged.
+
 ## 0.108.0 - 2026-12-11
 
 ### Added

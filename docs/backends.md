@@ -754,14 +754,23 @@ python kernels/wasm/browser/run.py direct.py    # the launches lives rarely make
 python kernels/wasm/browser/run.py maps.py      # the map's moments, compiled against its Python
 python kernels/wasm/browser/run.py records.py   # every read of the bound records, both ways
 python kernels/wasm/browser/run.py pieces.py    # the map's pieces over random masks
+python kernels/wasm/browser/run.py gram.py      # a learned code's Gram renewed by columns, against the whole
 python kernels/wasm/browser/run.py lives.py wasm > wasm.txt
 python kernels/wasm/browser/run.py lives.py numpy > numpy.txt
 python kernels/wasm/browser/compare.py wasm.txt numpy.txt
 python kernels/wasm/browser/run.py --workers 4 many.py wasm 12 10 3 {k}   # brains in 4 workers
 ```
 
-CI builds the module and runs the first five on every pull request (the `browser-kernel` job),
+CI builds the module and runs the first six on every pull request (the `browser-kernel` job),
 each a check to the bit; the lives and their timings are read by hand.
+
+Pyodide's NumPy multiplies matrices without BLAS, one entry at a time. A learned code there
+renews the Gram matrix of its dictionary in the columns a lesson changed and in their rows,
+not as the whole product, and each entry is the same to the bit (`gram.py` compares every renewal
+of its lives with the whole product). On a code of 256 units over 724 inputs, with about a third
+of its columns changed by a lesson, the renewal takes 18 to 20 ms against 90 to 108 ms for the
+whole product under Pyodide 314.0.7 in Node on an Apple M4. Natively, with BLAS, the whole product
+is made, as before.
 
 ### A batch of lives on WebGPU (experimental)
 

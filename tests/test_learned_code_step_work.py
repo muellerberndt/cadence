@@ -212,6 +212,7 @@ def test_on_a_device_a_step_one_halving_away_is_settled_without_an_eigenvalue(mo
 
 
 def test_the_gram_is_made_once_per_dictionary_and_again_when_it_reads_otherwise(monkeypatch):
+    monkeypatch.setattr(cadence_code, "_GRAM_BY_COLUMNS", False)  # (the whole product: NumPy with BLAS)
     made = []
     product = LearnedCode._gram_product
     monkeypatch.setattr(LearnedCode, "_gram_product", lambda self: (made.append(1), product(self))[1])
@@ -250,6 +251,83 @@ def test_the_gram_is_made_once_per_dictionary_and_again_when_it_reads_otherwise(
     code.lateral()
     code.stability(v)
     assert len(made) == 1
+
+
+def in_order(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """``a @ b`` as NumPy without BLAS (Pyodide's) makes it: each entry from zero, summed over the
+    shared index in its order."""
+    out = np.zeros((a.shape[0], b.shape[1]))
+    for n in range(a.shape[1]):
+        out += a[:, n : n + 1] * b[n : n + 1, :]
+    return out
+
+
+def test_a_gram_renewed_by_columns_is_the_whole_product_to_the_bit_where_numpy_sums_in_order(monkeypatch):
+    """Where NumPy multiplies without BLAS, a kept Gram matrix is renewed in the columns that
+    changed and their rows: the matrix it then holds is the whole product to the bit, after a
+    learning step, a column written in place and a dictionary replaced."""
+    monkeypatch.setattr(cadence_code, "_GRAM_BY_COLUMNS", True)
+    monkeypatch.setattr(LearnedCode, "_gram_product", lambda self: in_order(self.dictionary.T, self.dictionary))
+    renewed = []
+
+    def columns(self, changed):
+        renewed.append(len(changed))
+        return in_order(self.dictionary.T, self.dictionary[:, changed])
+
+    monkeypatch.setattr(LearnedCode, "_gram_columns", columns)
+    code = stiff(composed())
+    rng = np.random.default_rng(4)
+
+    def whole() -> np.ndarray:
+        return in_order(code.dictionary.T, code.dictionary)
+
+    code.lateral()
+    for _ in range(6):  # learning steps: the columns of the units that fired change
+        sensory = np.abs(rng.normal(size=(2, code.inputs)))
+        activation = np.abs(rng.normal(size=(2, code.units))) * (rng.random((2, code.units)) < 0.3)
+        assert code.learn(sensory, activation, np.zeros((2, code.context)))
+        np.testing.assert_array_equal(code._gram().view(np.uint64), whole().view(np.uint64))
+    assert renewed and all(0 < k < code.units for k in renewed)
+    del renewed[:]
+    code.dictionary[:, 3] = code.dictionary[:, 5]  # one column written in place
+    np.testing.assert_array_equal(code._gram().view(np.uint64), whole().view(np.uint64))
+    assert renewed == [1]
+    expected = -whole()
+    np.fill_diagonal(expected, 0.0)
+    np.testing.assert_array_equal(code.lateral(), expected)
+    # a dictionary every column of which changed is made whole
+    code.take(code.dictionary[::-1].copy(), code.weights, code.thresholds)
+    np.testing.assert_array_equal(code._gram().view(np.uint64), whole().view(np.uint64))
+    assert renewed == [1]
+    # a matrix kept of a dictionary of another type is not renewed: its copy reads the same but
+    # in the one column written
+    code.dictionary[:] = code.dictionary.astype(np.float32)  # values a float32 holds exactly
+    kept = (code.dictionary.astype(np.float32), whole().astype(np.float32))
+    kept[0][:, 0] += 1.0
+    made = code._renewed_gram(kept)
+    assert made.dtype == code.dictionary.dtype and renewed == [1]
+    np.testing.assert_array_equal(made.view(np.uint64), whole().view(np.uint64))
+    # what a renewal starts from is not written
+    held = code._gram()
+    assert not held.flags.writeable and not code._kept_gram[0].flags.writeable
+    with pytest.raises(ValueError):
+        held[0, 0] = 1.0
+
+
+def test_the_gram_is_renewed_by_columns_only_where_numpy_has_no_blas(monkeypatch):
+    """Where NumPy says it multiplies with BLAS, or says nothing of its build, the whole product
+    is made; where it found none, the columns are renewed."""
+    built = {"Build Dependencies": {"blas": {"name": "accelerate", "found": True}}}
+    monkeypatch.setattr(np, "show_config", lambda mode="stdout": built)
+    assert not cadence_code._numpy_without_blas()
+    built["Build Dependencies"]["blas"] = {"name": "auto"}  # (Pyodide's NumPy 2.4.6)
+    assert cadence_code._numpy_without_blas()
+
+    def silent(mode="stdout"):
+        raise TypeError("no such mode")
+
+    monkeypatch.setattr(np, "show_config", silent)
+    assert not cadence_code._numpy_without_blas()
 
 
 def test_a_region_on_a_device_keeps_no_gram_on_the_host():
