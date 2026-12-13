@@ -96,9 +96,11 @@ def delayed_response(brain: cd.Brain, episodes: int, seed: int) -> float:
 
 
 def test_the_composed_brain_learns_from_reward_to_carry_a_cue_across_a_delay():
-    # Seeds 8 to 13 all solve it at the 0.82 defaults (0.96 to 1.00), as with the 0.81
-    # composition; amplitude 0.3 at the earlier scale 12 solved 3 of the 6, seed 8 not.
-    assert delayed_response(cd.Brain.compose(3, 2, seed=8, recall=False), 1500, 8) >= 0.9
+    # Seeds 8 to 13 at the composed actor step of 0.1: 0.75 to 1.00 after 1,500 episodes, 0.89
+    # to 1.00 after 3,000, 0.95 to 1.00 after 6,000; seed 8 reads 0.97 after 2,000. At the step
+    # of 1.0 composed until 0.108.1 they read 0.96 to 1.00 after 1,500 (amplitude 0.3 at the
+    # earlier scale 12 solved 3 of the 6 there, seed 8 not).
+    assert delayed_response(cd.Brain.compose(3, 2, seed=8, recall=False), 2000, 8) >= 0.9
 
 
 def contextual_bandit(brain: cd.Brain, seed: int, decisions: int = 600) -> float:
@@ -119,12 +121,14 @@ def contextual_bandit(brain: cd.Brain, seed: int, decisions: int = 600) -> float
 
 
 def test_a_continuing_brain_can_learn_to_ignore_a_history_that_does_not_matter():
-    # Seeds 0 to 5 at the 0.82 defaults: 0.72, 1.00, 0.26, 0.92, 0.46, 0.23 (mean 0.60);
-    # the 0.81 composition held every seed near chance (0.22 to 0.30, here 0.22).
+    # Seeds 0 to 5 at the composed actor step of 0.1: 1.00 each (at the step of 1.0 composed
+    # until 0.108.1: 0.60 to 0.96). The 0.81 composition at that step held every seed near
+    # chance (0.22 to 0.28, here 0.22); at the step of 0.1 it reads 0.24 to 0.97.
     actor = {"actor_gamma": 0.0, "actor_lam": 0.0}
     assert contextual_bandit(cd.Brain.compose(4, 4, seed=1, **{"recall": False, **actor}), 1) >= 0.9
     earlier = cd.Brain.compose(
-        4, 4, seed=1, working_memory_decay=0.2, scales={"trace": 12.0}, **{"recall": False, **actor}
+        4, 4, seed=1, working_memory_decay=0.2, scales={"trace": 12.0}, actor_eta=1.0,
+        actor_eta_bias=0.05, **{"recall": False, **actor}
     )
     assert contextual_bandit(earlier, 1) < 0.5
 

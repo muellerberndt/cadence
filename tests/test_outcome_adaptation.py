@@ -54,27 +54,31 @@ def test_unexpected_bad_outcome_reduces_its_predicted_value():
     assert brain.value(state) < before
 
 
-def _changing_rewards(seed: int = 0) -> dict[str, float]:
+def _changing_rewards(seed: int = 0, rule: int = 1000) -> dict[str, float]:
     rng = np.random.default_rng(seed)
     agent = cd.Brain.compose(4, 4, modules=(16,), seed=seed, recall=False)
     context = rng.integers(4, size=32)
     action = agent.step(np.eye(4)[context])
     rewards = []
-    for moment in range(600):
+    for moment in range(2 * rule):
         # The world changes its reward rule halfway through the same learning life.
-        rewarded_action = (context + int(moment >= 300)) % 4
+        rewarded_action = (context + int(moment >= rule)) % 4
         reward = (action == rewarded_action).astype(float)
         rewards.append(float(reward.mean()))
         context = rng.integers(4, size=32)
         action = agent.step(np.eye(4)[context], reward=reward, done=np.ones(32, bool))
     return {
-        "before_change": float(np.mean(rewards[250:300])),
-        "just_after_change": float(np.mean(rewards[300:310])),
+        "before_change": float(np.mean(rewards[rule - 50:rule])),
+        "just_after_change": float(np.mean(rewards[rule:rule + 10])),
         "after_adapting": float(np.mean(rewards[-50:])),
     }
 
 
 def test_reward_stream_adapts_without_restarting_its_brain():
+    # Seeds 0 to 5 at the composed actor step of 0.1, 1,000 moments a rule: 0.90 to 0.94 before
+    # the change, 0.95 to 0.96 after it; 300 a rule: 0.84 to 0.88 and 0.77 to 0.85. The step of
+    # 1.0 composed until 0.108.1 read 0.96 to 0.97 and 0.72 to 0.97 at 300 (three of six seeds
+    # stayed on the first rule).
     result = _changing_rewards()
     assert result["before_change"] > 0.9
     assert result["after_adapting"] > 0.9
