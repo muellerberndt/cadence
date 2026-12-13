@@ -462,6 +462,8 @@ class Map:
             record = json.loads(str(stored.pop("record")))
         except (KeyError, json.JSONDecodeError):
             raise ValueError(f"{name} is no map file: it holds no record") from None
+        if not isinstance(record, dict):
+            raise ValueError(f"{name} is no map file: its record must be a JSON object")
         sums = record.pop("checksums", None)
         record.pop("card", None)
         record.pop("library", None)

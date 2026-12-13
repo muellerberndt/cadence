@@ -221,6 +221,18 @@ def test_a_saved_brain_with_learned_heads_continues_as_the_one_saved(tmp_path):
     assert [int(s) for s in second.longterm.read_slots[0]] == [2, 1, -1]
 
 
+def test_value_preserves_the_record_heads_turn_for_its_lesson():
+    animal = brain()
+    tell(animal, R, 0, 16)
+    ask(animal, R, OF, 0)
+    records = animal.longterm
+    turn = records.attended.last[0]
+    work = records.work
+    animal.value(moment(None))
+    assert records.attended.last[0] is turn
+    assert records.work == work
+
+
 def test_an_imagined_branch_reads_with_the_heads_and_counts_nothing():
     b = brain()
     told(b)

@@ -14,6 +14,9 @@ therefore settles to the states the trained brain settles to and makes the same 
 a graft settles at first on what it reads from its own regions. Learning then gives the joining
 synapses weight.
 
+Neither operation takes a brain with a held message (including long-term records),
+bound records or learned fields. For those brains, choose the parts at construction.
+
 ## Grow a trained brain
 
 ```python
@@ -223,7 +226,10 @@ feedback, as an association region does, settles in the larger brain without tha
   The masks are `brain.learner.plastic_synapses` and `brain.learner.plastic_neurons`; set them
   back to `True` to let the graft learn again.
 - **Streams and outcomes.** The new brain starts its streams afresh, as after `reset()`. An
-  outcome the trained brain awaits stays with the trained brain.
+  outcome the trained brain awaits stays with the trained brain. Unlike a reset, `grow` also
+  starts the [rehearsal reservoir](teach.md#teach-several-types-in-sequence-rehearsal) and the
+  [journal of paid acts](memory.md#consolidation-what-the-memory-is-used-for-often-opt-in)
+  empty: old labels and drives need not fit the new layout.
 - **Cost.** Growing or grafting goes through the brains' checkpoints in a temporary folder: a
   brain of a few million synapses takes seconds and the memory of a few copies of itself.
   `save(path, compressed=False)` writes a large brain's checkpoint in a fraction of the time a

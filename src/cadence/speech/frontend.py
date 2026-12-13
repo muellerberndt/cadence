@@ -63,11 +63,17 @@ def log_mel(audio: Any, *, rate: int = RATE, mels: int = MELS, frame: int = FRAM
         bank = mel_bank(mels, rate=rate, fft=fft)
     if len(audio) < frame:
         audio = np.pad(audio, (0, frame - len(audio)))
-    count = 1 + (len(audio) - frame) // hop
-    index = np.arange(frame)[None, :] + hop * np.arange(count)[:, None]
-    frames = audio[index] * np.hanning(frame)[None, :]
+    spans = np.lib.stride_tricks.sliding_window_view(audio, frame)[::hop]
+    frames = spans * np.hanning(frame)[None, :]
     power = np.abs(np.fft.rfft(frames, fft)) ** 2
     return np.asarray(np.log(power @ bank.T + 1e-6))
+
+
+def _sizes(window: int, stack: int) -> tuple[int, int]:
+    if any(isinstance(size, bool) or not isinstance(size, (int, np.integer)) or size < 1
+           for size in (window, stack)):
+        raise ValueError("window and stack must be positive integers")
+    return int(window), int(stack)
 
 
 def windows(frames: Any, *, window: int = WINDOW, stack: int = STACK) -> np.ndarray:
@@ -77,8 +83,7 @@ def windows(frames: Any, *, window: int = WINDOW, stack: int = STACK) -> np.ndar
     frames = np.asarray(frames, dtype=np.float64)
     if frames.ndim != 2 or len(frames) == 0:
         raise ValueError("frames is a (frames, mels) array of at least one frame")
-    if window < 1 or stack < 1:
-        raise ValueError("window and stack must be positive")
+    window, stack = _sizes(window, stack)
     steps = len(frames) // stack
     padded = np.concatenate([np.repeat(frames[:1], window, axis=0), frames])
     ends = stack * (np.arange(steps) + 1) + window
@@ -109,7 +114,8 @@ class Hearing:
         if not (np.isfinite(self.mean).all() and np.isfinite(self.std).all()) or (
                 self.std <= 0).any():
             raise ValueError("mean must be finite and std finite and positive")
-        if self.window < 1 or self.stack < 1 or self.clip <= 0 or self.scale <= 0:
+        self.window, self.stack = _sizes(self.window, self.stack)
+        if not np.isfinite([self.clip, self.scale]).all() or self.clip <= 0 or self.scale <= 0:
             raise ValueError("window, stack, clip and scale must be positive")
         self.mels = len(self.mean)
 
@@ -129,6 +135,8 @@ class Hearing:
             w = windows(frames, window=window, stack=stack)
             if total is None or square is None:
                 total, square = np.zeros(w.shape[2]), np.zeros(w.shape[2])
+            elif w.shape[2] != len(total):
+                raise ValueError("all utterances must have the same number of bands")
             total += w.sum(axis=(0, 1))
             square += (w**2).sum(axis=(0, 1))
             count += w.shape[0] * w.shape[1]
@@ -151,7 +159,8 @@ class Hearing:
             raise ValueError(f"windows are (steps, {self.window}, {self.mels})")
         w = w - w.mean(axis=(1, 2), keepdims=True)
         z = np.clip((w - self.mean) / self.std, -self.clip, self.clip) * self.scale
-        return np.ascontiguousarray(z.transpose(0, 2, 1)).reshape(len(z), -1).astype(np.float32)
+        flat = np.ascontiguousarray(z.transpose(0, 2, 1), dtype=np.float32)
+        return flat.reshape(len(z), self.mels * self.window)
 
     def to_dict(self) -> dict[str, Any]:
         return {"mean": self.mean.tolist(), "std": self.std.tolist(), "window": self.window,
@@ -160,7 +169,7 @@ class Hearing:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Hearing:
         return cls(np.asarray(data["mean"]), np.asarray(data["std"]),
-                   window=int(data.get("window", WINDOW)), stack=int(data.get("stack", STACK)),
+                   window=data.get("window", WINDOW), stack=data.get("stack", STACK),
                    clip=float(data.get("clip", 3.0)), scale=float(data.get("scale", 0.3)))
 
 

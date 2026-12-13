@@ -26,6 +26,7 @@ COMPOSITIONS = {
     "composed recall": dict(recall=True),
     "founder recall": dict(recall=True, recall_founder=True, recall_address=0.01, episodic=False),
     "rewarded maps": dict(recall=True, recall_address_reward=1.0),
+    "consolidation": dict(recall_strength=True, recall_importance=True, recall_consolidation=0.25),
 }
 
 
@@ -59,6 +60,26 @@ def lived(brain: cd.Brain, rng: np.random.Generator, streams: int, steps: int = 
 
 
 # -- the shares of the heads in turn
+
+
+@pytest.mark.parametrize("boundary", [False, True])
+def test_each_head_scores_the_bank_once_even_when_only_some_streams_have_slots(monkeypatch, boundary):
+    brain = composed("consolidation", 4, recall_boundary=boundary)
+    brain.act(EVENTS[:2], greedy=True)
+    recall = brain.recall
+    recall.reset(2, rows=np.array([1]))
+    score = recall._attention
+    calls = []
+
+    def counted(*args):
+        calls.append(1)
+        return score(*args)
+
+    monkeypatch.setattr(recall, "_attention", counted)
+    attention = recall.attention_of(EVENTS[:2])
+    expected = [[1.0, 1.0], [0.0, 1.0]] if boundary else [[1.0], [0.0]]
+    np.testing.assert_allclose(attention, expected, atol=1e-15)
+    assert len(calls) == recall.heads
 
 
 def test_a_later_heads_shares_are_the_water_filling_of_what_is_left():
@@ -143,7 +164,7 @@ def test_six_heads_over_five_slots_leave_the_last_head_nothing():
     assert seen.largest_total == pytest.approx(1.0, abs=1e-12)
 
 
-@pytest.mark.parametrize("name", ["attention recipe", "composed recall"])
+@pytest.mark.parametrize("name", ["attention recipe", "composed recall", "consolidation"])
 def test_every_read_holds_through_live_and_wait(name):
     brain = composed(name, 3, seed=3, arousal=True, recall_capacity=6)
     seen = watch(brain)
@@ -224,7 +245,7 @@ def test_a_streams_read_is_its_own_beside_other_streams(name):
     assert compared >= 8
 
 
-@pytest.mark.parametrize("name", ["attention recipe", "composed recall"])
+@pytest.mark.parametrize("name", ["attention recipe", "composed recall", "consolidation"])
 @pytest.mark.parametrize("heads", [3, 4])
 def test_a_saved_brain_of_several_heads_continues_as_the_brain_not_saved(name, heads, tmp_path):
     brain = composed(name, heads, seed=1, recall_capacity=6)

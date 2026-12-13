@@ -915,13 +915,12 @@ def free_solve(graph: Any, drive: np.ndarray, state: Any, budget: int, tolerance
     fused._publish(v, s, *fused._held(products), slope, threshold, rest, leak)
     layout = graph.layout
     out = np.empty(batch)
-    used, checks, taken, row_sweeps, kept = fused._fast_solve(
+    used, checks, taken, row_sweeps = fused._fast_solve(
         v, s, fused._standing(drive, graph.bias), flat, layout.starts, layout.pair_pre,
         layout.pair_post, layout.offset, slope, threshold, rest, leak, budget, 16,
         float(tolerance), min(float(tolerance), fused._FAST_SETTLED), out,
     )
     result = BrainState(v=v, activation=s, adaptation=a, steps=taken)
-    _keep_products(result, fused._kept(flat, flat, batch, kept))
     return Equilibrium(result, out, used, tolerance, residual_checks=checks, row_sweeps=row_sweeps)
 
 
@@ -1264,7 +1263,6 @@ if njit is not None:
         checks = 0
         taken = 0
         row_sweeps = 0
-        kept = kept_in
         status = 0
         if not rows_finite(drive):
             status = 1
@@ -1278,7 +1276,7 @@ if njit is not None:
                 status = 1
         if status == 0:
             _publish(v, s, kept_in, has_kept, rule[0], rule[1], rule[2], rule[3])
-            used, checks, taken, row_sweeps, kept = _fast_solve(
+            used, checks, taken, row_sweeps = _fast_solve(
                 v, s, _standing(drive, bias), flat, starts, pair_pre, pair_post, offset,
                 rule[0], rule[1], rule[2], rule[3], budget, chunk, tolerance, settled, out,
             )
@@ -1309,7 +1307,7 @@ if njit is not None:
                 action[b] = at
         return (
             status, drive, key, q, attention, ports, v, a, s, out, used, checks, taken,
-            row_sweeps, kept, action, clear, stepped, source, cortex, moved,
+            row_sweeps, action, clear, stepped, source, cortex, moved,
         )
 
 
@@ -1449,16 +1447,6 @@ def one_call(
         rooms is not None, ended, drop, stop, heard_drive(brain.history, rows),
     )
     return c, rooms, flat, out, begun
-
-
-def solved_state(
-    flat: np.ndarray, rows: int, v: np.ndarray, a: np.ndarray, s: np.ndarray, taken: int,
-    kept: np.ndarray,
-) -> Any:
-    """The state a one-call solve ends on, with what it keeps, as ``free_solve`` returns it."""
-    result = BrainState(v=v, activation=s, adaptation=a, steps=taken)
-    _keep_products(result, fused._kept(flat, flat, rows, kept))
-    return result
 
 
 # -- a taught lesson's phases and their checks in one call

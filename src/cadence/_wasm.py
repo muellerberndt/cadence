@@ -291,13 +291,13 @@ def install(namespace: dict[str, Any]) -> None:
                     starts: np.ndarray, pair_pre: np.ndarray, pair_post: np.ndarray,
                     offset: np.ndarray, slope: float, threshold: float, rest: float,
                     leak: float, budget: int, chunk: int, tolerance: float, settled: float,
-                    out: np.ndarray) -> tuple[int, int, int, int, np.ndarray]:
+                    out: np.ndarray) -> tuple[int, int, int, int]:
         batch, n = v.shape
         kept = np.zeros(kept_length_all(starts, pair_post, batch, n))
         report = np.zeros(4, dtype=np.int64)
         fast_solve(v, s, standing, flat, starts, pair_pre, pair_post, offset, slope, threshold,
                    rest, leak, budget, chunk, tolerance, settled, out, report, kept)
-        return int(report[0]), int(report[1]), int(report[2]), int(report[3]), kept
+        return int(report[0]), int(report[1]), int(report[2]), int(report[3])
 
     group_power, tied, choose = call["group_power"], call["tied"], call["clear_choice"]
 

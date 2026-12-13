@@ -653,7 +653,6 @@ def test_a_reader_without_the_feature_refuses_the_file_by_its_name(tmp_path, mon
 
 @pytest.mark.parametrize(("options", "match"), [
     ({"recall_strength": 1}, "strength must be boolean"),
-    ({"recall_strength": True, "recall_heads": 2}, "strength and heads"),
     ({"recall_strength": True, "recall_window": 2}, "strength and window"),
     ({"recall_strength": True, "recall_action": True}, "strength and action"),
     ({"recall_strength": True, "recall_when": True}, "strength and when"),

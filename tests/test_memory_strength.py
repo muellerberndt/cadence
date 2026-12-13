@@ -301,6 +301,20 @@ def checkpoint_features(path):
         return json.loads(str(archive["brain"])).get("features")
 
 
+def test_rejected_surprise_preserves_the_read_until_the_moment_is_accepted():
+    brain = records_brain(longterm_strength=True)
+    tell(brain, 0, 0, 1)
+    assert asked(brain, 0, 0) == 0
+    records = brain.longterm
+    store = records.stores[0]
+    depth = store.deep.copy()
+    with pytest.raises(ValueError, match="surprise"):
+        records.hear(moment(), surprise=[np.nan])
+    np.testing.assert_array_equal(store.deep, depth)
+    records.hear(moment(), surprise=[0.0])
+    assert store.deep[0] > depth[0]
+
+
 def test_a_brain_s_records_grow_strong_by_retelling_and_surprise_and_the_rest_fade(tmp_path):
     import cadence as cd
 

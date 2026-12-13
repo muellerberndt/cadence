@@ -309,7 +309,9 @@ def test_an_act_the_cortex_gives_alone_leaves_and_its_read_is_released():
     assert (brain.recall.depth < depth).any()
 
 
-@pytest.mark.parametrize("encoding", [{"code": 24}, {"learned_code": 8}])
+@pytest.mark.parametrize("encoding", [
+    {"code": 24}, {"learned_code": 8}, {"learned_code": 8, "recall_heads": 2},
+])
 def test_a_rest_releases_using_the_observations_recall_code(encoding):
     rng = np.random.default_rng(61)
     brain = cd.Brain.compose(
@@ -327,6 +329,8 @@ def test_a_rest_releases_using_the_observations_recall_code(encoding):
     assert encoded.shape[1] != x.shape[1]
     attention = recall.attention_of(encoded)
     assert attention is not None and attention.any()
+    if recall.heads > 1:
+        assert attention.sum() == pytest.approx(2.0)
     depth = recall.depth.copy()
     report = brain.rest()
     assert brain.last_rest == report
@@ -511,20 +515,50 @@ def test_a_saved_brain_rests_as_the_brain_that_went_on(tmp_path):
     assert not any(name.startswith("rest/") for name in _arrays(tmp_path / "empty.npz"))
 
 
+def test_batched_payments_keep_the_latest_act_and_vote_in_order():
+    brain = newborn(capacity=3, recall_heads=2)
+    rows = np.eye(WIDTH)[[0, 1, 2, 3, 0, 2, 1, 1, 0]]
+    rows[-1, 1] = -0.0
+    actions = np.array([1, 2, 3, 1, 1, 0, 3, 3, 1])
+    drives = np.arange(len(rows) * brain.connectome.n).reshape(len(rows), -1)
+    votes = drives[:, :VALUES]
+    shares = np.arange(len(rows)) / len(rows)
+    for part in (slice(3), slice(3, None)):
+        brain._noted(rows[part], actions[part], drives[part], np.array([HEAT]), shares[part],
+                     vote=votes[part])
+    latest = [5, 7, 8]
+    np.testing.assert_array_equal(brain.paid_moments, rows[latest])
+    np.testing.assert_array_equal(brain.paid_actions, actions[latest])
+    np.testing.assert_array_equal(brain.paid_counts, [1, 2, 3])
+    np.testing.assert_array_equal(brain.paid_drives, drives[latest])
+    np.testing.assert_array_equal(brain.paid_shares, shares[latest])
+    np.testing.assert_array_equal(brain._paid_votes, votes[latest])
+    np.testing.assert_array_equal(brain._paid_before(rows, actions), [3, 0, 0, 0, 3, 1, 2, 2, 3])
+    assert brain.paid_drives.flags.owndata
+    brain.paid_counts[-1] = np.iinfo(np.int64).max
+    brain._noted(rows[-1:], actions[-1:], drives[-1:], np.array([HEAT]), shares[-1:])
+    assert brain.paid_counts[-1] == np.iinfo(np.int64).max
+
+
 def test_saved_paid_acts_are_checked(tmp_path):
     rng = np.random.default_rng(13)
     brain = compose(consolidation=1e-9)
     paid_for(brain, rng, times=2)
     paid_for(brain, rng, times=2)
     arrays = _arrays(brain.save(tmp_path / "brain.npz"))
+    duplicates = np.repeat(arrays["rest/moments"][:1], 2, axis=0)
+    duplicates[:, 0] = [0.0, -0.0]
     wrong = {
-        "counts": np.zeros(2, dtype=np.int64),  # a row that never paid
+        "counts": np.full(2, 2**63, dtype=np.uint64),
         "actions": np.full(2, VALUES, dtype=np.int64),  # no such act
-        "moments": np.repeat(arrays["rest/moments"][:1], 2, axis=0),  # one observation twice
+        "moments": duplicates,
         "drives": arrays["rest/drives"][:, :-1],  # not the brain's neurons
         "heats": -arrays["rest/heats"],  # no temperature
         "shares": 1.0 + arrays["rest/shares"],  # no share
     }
+    np.savez(tmp_path / "zero.npz", **{**arrays, "rest/counts": np.zeros(2, dtype=np.int64)})
+    with pytest.raises(ValueError, match="paid acts"):
+        cd.Brain.load(tmp_path / "zero.npz")
     for name, value in wrong.items():
         np.savez(tmp_path / "wrong.npz", **{**arrays, "rest/" + name: value})
         with pytest.raises(ValueError, match="paid acts"):

@@ -171,6 +171,9 @@ the caller did not, through k heads with `recall_heads=k`
 [several heads](memory.md#several-heads-opt-in)). It changes no default and does not enable
 episodic action voting.
 
+For [multi-head consolidation](memory.md#multi-head-consolidation), set `recall_heads` directly
+and keep the single-event window. The `attention=True` recipe requires a longer window.
+
 Refusals: unknown names, the bare `eta` or `eta_bias`, and duplicate aliases raise
 `TypeError`; a `recall_` name with `recall=False`, a setting outside its range, and
 `arousal_*` names without `arousal` raise `ValueError`. A retired setting is refused by name
@@ -200,7 +203,7 @@ Brain(connectome, *, episodic=True, consolidation=0.05,
       learning=None,
       reward=None, slots=1, arousal=None, seed=0,
       backend="cpu", device=None, precision=None, inputs=None, code=None, cortex_reads=None,
-      learned_code=None, apical=0.0, dense_limit=None, learned_fields=None, image=None, ports=0,
+      learned_code=None, apical=0.0, returns=0.0, dense_limit=None, learned_fields=None, image=None, ports=0,
       tied=None, surprise=False, **genes)
 ```
 
@@ -239,7 +242,7 @@ of 8 decisions, demonstrations recorded at 1.0, 24 active separation cells) are 
 | `memory_choice` needs `episodic=True` | `ValueError` |
 | `memory_fade` in `[0, 1)`, and above 0 needs `episodic=True` ([records that fade](memory.md#records-that-fade-with-disuse-opt-in)) | `ValueError` |
 | `memory_keep` 0 or more, and above 0 needs `memory_fade` ([a record's strength](memory.md#a-records-strength-opt-in)) | `ValueError` |
-| `recall_strength` boolean, without `recall_heads` above 1, `recall_window` above 1, `recall_action` or `recall_when`; `recall_again` in `[0, 1]` and `recall_kept` above 0, each away from its founder only with `recall_strength` ([a slot's strength](memory.md#a-slots-strength-opt-in)) | `ValueError` |
+| `recall_strength` boolean, without `recall_window` above 1, `recall_action` or `recall_when`; `recall_again` in `[0, 1]` and `recall_kept` above 0, each away from its founder only with `recall_strength` ([a slot's strength](memory.md#a-slots-strength-opt-in)) | `ValueError` |
 | `recall_importance` boolean, only with `recall_strength`; `recall_importance_most` 0 or more, away from its founder only with `recall_importance` ([a slot's importance](memory.md#a-slots-importance-opt-in)) | `ValueError` |
 | `recall_consolidation` 0 or more, above 0 only with `recall_importance` ([consolidation](memory.md#consolidation-what-the-memory-is-used-for-often-opt-in)) | `ValueError` |
 | `recall_sense` a nonnegative integer, above 0 only with `recall_strength` ([the read's match as a sense](memory.md#the-reads-match-as-a-sense-opt-in)) | `ValueError` |
@@ -273,8 +276,8 @@ projections start at 1.2, a constant (`scales["history"]` and `scales["recall"]`
 | `imagine(observations, *, budget=1024) -> tuple[Equilibrium, ...]` | A private branch over a sequence of batches: memories read, nothing written, live state unchanged; each phase settles to the learner's tolerance within `budget`. A refused phase ends the branch and is the last entry. | [private imagination](life.md#private-imagination) |
 | `fit(observations, labels, *, epochs=30, batch=32) -> list[float]`, `predict(observations)`, `accuracy(observations, labels)` | Independent samples, without traces, recall or records of bound moments (a sense left silent stays silent); `fit` resets the streams first, keeping the arousal, and returns training accuracy per epoch, and with a learned code makes each minibatch's drive as its lesson begins. Noninteger labels and mismatched batches raise before any update. | [independent-sample controls](evaluate.md#independent-sample-controls) |
 | `retune(**genes) -> Brain` | Changes mutable settings in the same life, atomically, and resets nothing (`brain.arousal.reset()` resets the arousal). Refuses construction settings, absent components, and the recall address genes under `recall_address_reward` while a sampled action awaits feedback. | [retune the same life](tune.md#retune-the-same-life) |
-| `grow(**parts) -> Brain` | A new brain: this trained brain with new parts (`recall=True` with any `recall_*` setting but `recall_tokens`, `recall_heads`, `history_decays`, `efference_amplitude` above zero, `slots` extending the brain's own), everything learned, recorded and set carried, the streams afresh; the new synapses start at zero, so it settles and chooses as this brain does until learning gives them weight. Refuses a brain that records no construction (a custom anatomy), a part inside the loop (`modules`, `observers`, a code), arousal, maturity and the episodic memory, settings that `retune` changes, recall tokens, slots where a memory is laid out per action or would join an apical pool, new neurons in a region a [tied projection](tune.md#tied-projections-opt-in) cuts into blocks, tie groups and rates set by hand. A composed tie grows with the brain, its copies at one efficacy. The rates a brain's width gave it stay, and a new slot's synapses with the association take the pair's. This brain is unchanged. | [grow a brain](grow.md#grow-a-trained-brain) |
-| `graft(donor, regions=None, *, into=None, joints="zero", freeze=None) -> Brain` | A new brain: this brain with trained regions of `donor`; `regions` names or maps donor populations onto this brain's, `into` grafts the whole donor into one population. The grafted synapses keep the donor's weights, the joints start at zero (`joints="kept"` keeps this brain's), and `freeze=True` stops the graft learning. `donor` is a brain or a trained module: a module is grafted into the populations that hold its regions (`name/region`, or the regions' own names), a brain that lacks one is refused by that region's name, and `freeze` is off for a brain and on for a module unless given ([a trained module](modules.md#a-trained-module)). Refuses populations of other sizes or either brain lacks, regions that share no synapse, donor wiring this brain lacks among the grafted neurons or a one-way donor synapse on half of a reciprocal pair, another neuron model, apical compartment or apical role, a learned code's region or a joint landing on it, tied synapses and rates set by hand. Every synapse steps at this brain's rates. Both brains are unchanged. | [graft trained regions](grow.md#graft-trained-regions-into-a-larger-brain) |
+| `grow(**parts) -> Brain` | A new brain: this trained brain with new parts (`recall=True` with any `recall_*` setting but `recall_tokens`, `recall_heads`, `history_decays`, `efference_amplitude` above zero, `slots` extending the brain's own), learned parameters and durable records carried, the streams, rehearsal reservoir and journal of paid acts afresh; the new synapses start at zero, so it settles and chooses as this brain does until learning gives them weight. Refuses a brain with a held message, bound records or learned fields, a brain that records no construction (a custom anatomy), a part inside the loop (`modules`, `observers`, a code), arousal, maturity and the episodic memory, settings that `retune` changes, recall tokens, slots where a memory is laid out per action or would join an apical pool, new neurons in a region a [tied projection](tune.md#tied-projections-opt-in) cuts into blocks, tie groups and rates set by hand. A composed tie grows with the brain, its copies at one efficacy. The rates a brain's width gave it stay, and a new slot's synapses with the association take the pair's. This brain is unchanged. | [grow a brain](grow.md#grow-a-trained-brain) |
+| `graft(donor, regions=None, *, into=None, joints="zero", freeze=None) -> Brain` | A new brain: this brain with trained regions of `donor`; `regions` names or maps donor populations onto this brain's, `into` grafts the whole donor into one population. The grafted synapses keep the donor's weights, the joints start at zero (`joints="kept"` keeps this brain's), and `freeze=True` stops the graft learning. `donor` is a brain or a trained module: a module is grafted into the populations that hold its regions (`name/region`, or the regions' own names), a brain that lacks one is refused by that region's name, and `freeze` is off for a brain and on for a module unless given ([a trained module](modules.md#a-trained-module)). Refuses a held message, bound records or learned fields in either brain, populations of other sizes or either brain lacks, regions that share no synapse, donor wiring this brain lacks among the grafted neurons or a one-way donor synapse on half of a reciprocal pair, another neuron model, apical compartment or apical role, a learned code's region or a joint landing on it, tied synapses and rates set by hand. Every synapse steps at this brain's rates. Both brains are unchanged. | [graft trained regions](grow.md#graft-trained-regions-into-a-larger-brain) |
 | `save_module(path, *, name, inputs, published, regions=None, interface=None, card=None) -> Path` | Writes this brain's trained regions as a module file (`cadence-module/1`): `inputs` the populations its own senses drive, `published` those a host reads, `regions` every region of the module (where omitted, the inputs and the published), `interface` the module's own record and `card` what it was trained on. The brain is saved at rest and is unchanged. Refuses a name that is empty or holds `/`, a region that is no population, no inputs or no published regions, an input region that is no input of this brain, and a brain with a learned code. | [a trained module](modules.md#a-trained-module) |
 | `reset(*, keep=("arousal",))` | Clears per-stream state and eligibility; keeps records and weights. `keep` names what carries over: `"arousal"` (the default) the whole arousal state, `"slots"` the recall slots, ending each stream's episode; a reset that does not keep `"arousal"` begins it calm with its references cleared and its age kept. Other names raise `ValueError`, checked before anything changes; an unknown keyword raises `TypeError`. | [reset and save](life.md#reset-and-save) |
 | `placement` | Where the brain runs and why: `backend`, `device`, `precision`, `chosen_by`, `why`, `refused`, `pending`, and after a load `saved_on` ([the default backend](backends.md#the-default-backend)). | [backends](backends.md#the-default-backend) |
@@ -293,7 +296,7 @@ takes a dict of sense to rows, `{"eyes": rows, "ear": rows}`: each sense's rows 
 its width (for a sense with fields, of its whole width or a dict of field to rows), a sense or
 a field left out is silent, and a dict that names no sense is one silent row. A brain with a
 map in `trained=` takes observations without the map's read, as a dict or as rows of
-`inputs - map.count - map.units` values, and reads `brain.space.observation()` into the
+`inputs - sum(brain.space.reads().values())` values, and reads `brain.space.observation()` into the
 columns of `space` itself, the same read in every row; rows of all `inputs` values are taken as
 they are. Refused with `ValueError`, before anything changes and by the name that is wrong: a
 sense or a field the brain does not have, another width than declared, senses that give
@@ -659,7 +662,8 @@ columns of a copy (another batch size reads silence). `reset(batch, rows=None)`,
 `to_dict()`. In the brain: [heard history](memory.md#heard-history).
 
 ```text
-Message(inputs, phases=4, units=70, winners=5, fan_in=16, seed=0)
+Message(inputs, phases=4, units=70, winners=5, fan_in=16, seed=0,
+        boundary=None, boundary_holds=False, roles=())
 ```
 
 A stream's episode held as one state, with no neurons of its own: `hear(observations)` gives each
@@ -680,14 +684,16 @@ Recall(connectome, amplitude=3.0, temperature=0.25, recency=0.25,
        window=1, heads=1,
        source="sensory", target="recall", inputs=0, writes=0, position=32, position_rate=0.1,
        boundary=False, tokens=None, action=False, anchor=False,
-       relative=False, slope=0.0, when=False, gain=0.0, grid=(), actions=0, drive_gain=False,
-       hearing=1.0, cortex_norm=False, gain_after=0, gain_next=0.0, gain_lessons=0,
+       relative=False, slope=0.0, when=False, gain=0.0, grid=(), actions=0, motor_slots=1,
+       drive_gain=False, hearing=1.0, key_norm=False, cortex_norm=False,
+       gain_after=0, gain_next=0.0, gain_lessons=0,
        strength=False, again=0.95, kept=8.0, importance=False, importance_most=6.0,
-       consolidation=0.0)
+       consolidation=0.0, sense=0, match=0.0)
 ```
 
-The held-input index memory of each stream's recent moments. Each constructor argument is the
-brain's `recall_<name>` gene; their meanings, founders and retune rules are the
+The recall bank stores each stream's recent moments. Pass its public settings to
+`Brain.compose` as `recall_<name>`. The brain supplies the layout, widths, motor slots
+and counters. For defaults and retuning, see the
 [recall settings table](memory.md#recall-settings), the mechanism is
 [how a moment is addressed](memory.md#how-a-moment-is-addressed). `inputs` is the key width
 when it differs from the `source` population (a coded brain passes the code width), `actions`
@@ -699,17 +705,19 @@ retired setting is refused by name with a sentence saying what the memory does i
 | --- | --- |
 | `stimulate(drive, observations)` | Addresses the moment, fixes the softmax over the slots (`attended_heads`) and writes the read into `recall` and, with `next`, `next`; with `heads` above one each head reads with its own address into its own port. |
 | `witness(observations, state, command=None, surprise=None)` | Writes the moment as a slot after its settle; with `action` the `(batch, actions)` command executed at it joins the slot's key and value (zero when None). With `strength` the moment acts on the slots' depths first, and `surprise`, one number of 0 or more per stream in tellings, writes its slot that much deeper than one telling; it is refused without `strength`. |
-| `learn(graph, learned) -> dict` | The address lesson after a teaching step; returns `address_rows`, `address_error`, `address_refused`, and with a position term `position_rows` and `position_refused` (zero when nothing moved). A nonfinite step is refused per row (per head for the position maps). With several heads each head steps its own maps: rows and refusals are summed over the heads, the error averaged over the heads that moved. The position term learns whatever `address` is. |
+| `learn(graph, learned, content=None) -> dict` | With tokens, `content` marks rows whose label is a token the slots can hold. The address lesson returns `address_rows`, `address_error`, `address_refused`, and with a position term `position_rows` and `position_refused` (zero when nothing moved). A nonfinite step is refused per row (per head for the position maps). With several heads each head steps its own maps: rows and refusals are summed over the heads, the error averaged over the heads that moved. The position term learns whatever `address` is. |
 | `contrast_rows(graph, plus, minus)`, `propose(step)`, `accept(proposal)` | Reward training of the address map at `address_reward > 0` and of the position maps (and the anchored ones) at `position_reward > 0`, on the rows of the event heard; `ActorCritic` calls them. `contrast_rows` is `None` when neither trains the read. It holds the event's rows of the columns that can step (`reward_blocks`); `full_eligibility(kept)` lays it out over every row of the maps and all `reward_columns`, as a checkpoint keeps it, and `propose` takes either. |
 | `end(batch, rows=None)` | Ends episodes and keeps the slots, as `Brain.reset(keep=("slots",))` does; the latest slot learns no successor. With `boundary` an end of every stream opens one boundary slot. |
-| `weights(address, position=None)`, `position_term(head, event, cortex, rows=None)`, `ages()`, `buckets()`, `readback(graph, region, movement, head=0)`, `activity(state)` | The read's slot shares (with a head's position term from `position_term`, the shares the read used; without it the content's and recency's alone), one head's position term at every slot, slot ages and their position buckets, and the association movement read back through one head's recall synapses. |
+| `weights(address, position=None, held=None)`, `position_term(head, event, cortex, rows=None)`, `ages()`, `buckets()`, `readback(graph, region, movement, head=0)`, `activity(state)` | Slot shares before head competition, with optional position scores and a mask of readable slots. The other calls give the position scores, ages, age buckets, association movement through a head's synapses and activity. |
+| `attention_of(observations)` | A private read of slot shares. With strength it combines all heads. Otherwise it returns head zero's shares. Returns `None` for an empty bank or a different batch size. |
 | `reset(batch, rows=None)`, `keep(rows)`, `snapshot()`, `restore(snapshot)`, `reading()`, `hold(reading)`, `branch()` | Stream bookkeeping; `branch()` is a copy that reads the live slots and writes none. The slot arrays are views a write changes in place; `snapshot()` returns arrays the next write leaves alone. |
 | `Recall.COMPOSED`, `Recall.composed(named)`, `Recall.WIDE` | The settings a new brain's memory takes ([what `recall=True` gives a new brain](memory.md#what-recalltrue-gives-a-new-brain)), those settings beside the ones a caller named, and the observation-code width (4,096) above which `compose` asks for `code=units`, `recall=False` or `recall=True`. |
 | `Recall.founders()`, `Recall.options()`, `Recall.setting(name, value)`, `Recall.removed(name)`, `Recall.ports(heads, next=True)`, `Recall.action_ports(heads, next=True)`, `Recall.position_count(position, capacity)`, `Recall.map_names(kind, head)` | The always-described genes, the options saved only where they differ, validation of one gene, the sentence that refuses a retired setting, the regions of each head's port and of its command, the number of age buckets, and the checkpoint names of one head's three maps of a kind (`"address"`, `"position"`, `"anchor"`, `"relative"`, `"slope"`, `"grid"`; head 0's bare, head h's with `_h`). |
 | `grid_maps`, `grid_buckets()` | With `grid` every head's `(G_x, G_c, g)` maps, one column per residue of each modulus, and each slot's residues as columns of them, `(moduli, slots)`; empty without it |
-| `strength`, `again`, `kept`, `depth`, `protected`, `HOLD`, `PROTECT` | [A slot's strength](memory.md#a-slots-strength-opt-in): the option and its two numbers, each slot's depth `(streams, slots)` (None without the option), the newest slots of a full bank no drop reaches (`PROTECT`, .5, of the capacity) and the capacities of moments a depth below `kept` is kept over (`HOLD`, 8). With `strength`, `snapshot()`, `restore()`, `keep()` and `arrays()` hold the depths, `ages()` gives a slot's rank past the protected share, and `heads` above 1, `window` above 1, `action` and `when` are refused |
-| `importance`, `importance_most`, `worth`, `worth_stats`, `mark(awaits)`, `paid(salience)` | [A slot's importance](memory.md#a-slots-importance-opt-in): the option (it needs `strength`) and the most tellings it adds, the learned worth `(address_width,)` and its scores' running count, mean and mean square `(3,)` (None without the option). The brain calls `mark` when it acts on a read (an act that awaits its outcome marks it, a greedy one gives the mark up) and `paid` with each outcome's salience per stream, which credits the marked read. `snapshot()` and `restore()` hold the worth and the mark, and `arrays()` saves the worth |
-| `consolidation`, `USED`, `silenced(drive)`, `release(attention, rows=None)` | [Consolidation](memory.md#consolidation-what-the-memory-is-used-for-often-opt-in): the share of a lesson's step, times the read's need, that the cortex takes of an act that paid before and that the brain does not give without the read (it needs `importance`). Below a need of `USED` (.05) the act did not use the read: no lesson is given and the read is released. `silenced` is a drive without this memory's read, a copy; `release` lets the slots give up their depth by their share of an attention, and `paid(salience, released=rows)` releases the marked read of the streams `released` marks. The mark's attention over the slots is carried through each write and saved with a pending action (`memories/recall/mark`, `mark_attention`) |
+| `strength`, `again`, `kept`, `depth`, `protected`, `HOLD`, `PROTECT` | [A slot's strength](memory.md#a-slots-strength-opt-in): the option and its two numbers, each slot's depth `(streams, slots)` (None without the option), the newest slots of a full bank no drop reaches (`PROTECT`, .5, of the capacity) and the capacities of moments a depth below `kept` is kept over (`HOLD`, 8). With `strength`, `snapshot()`, `restore()`, `keep()` and `arrays()` hold the depths, `ages()` gives a slot's rank past the protected share, and `attention_of` sums the heads' shares per slot for renewal, importance and release. `window` above 1, `action` and `when` are refused |
+| `importance`, `importance_most`, `worth`, `worth_stats` | [Importance](memory.md#a-slots-importance-opt-in) requires strength. It adds up to `importance_most` tellings. `worth` holds one value per key coordinate. `worth_stats` holds the count, mean and mean square of the scores. Both are `None` when disabled. |
+| `mark(awaits)`, `paid(salience, released=None)` | The brain marks the read behind a sampled act. A greedy act clears it. Payment credits the marked read with one finite, nonnegative salience per stream. The optional boolean vector `released` selects the streams that give up depth. A pending action saves both the mark and the attention over slots. |
+| `consolidation`, `USED`, `silenced(drive)`, `release(attention, rows=None)` | [Consolidation](memory.md#consolidation-what-the-memory-is-used-for-often-opt-in) requires importance. `silenced` copies a drive with all recall heads silent. Below a need of `USED` (0.05), a paid act releases its read. `release` multiplies each slot's depth by `1 - attention`. Supply a finite fraction in [0, 1] per stream and slot, optionally selecting streams with a boolean vector. |
 | `match` | [A cache's read](memory.md#a-caches-read-opt-in): above 0 (it needs `strength` and lies below `again`) a read, its lessons and the reward's step take only the slots whose key is alike the moment's at `match` or more and below `again`; a moment with none reads silence |
 | `told`, `focus`, `anchor_maps`, `relative_maps`, `slope_maps`, `anchored_buckets(rows=None)`, `relative_buckets(rows=None)`, `when_regions(heads)`, `when_features`, `when_width`, `RELATIVE`, `SLOPE` | The options' state: each stream's moments told in its episode and the age of the slot its previous read attended most (`-1` before a read); one `(E_x, E_c, e)`, `(Q_x, Q_c, q)`, `(S_x, S_c, s)` map per head for the anchor, the relative read and the slope (empty lists without the option); each slot's anchored and relative bucket per stream; the when regions' names, the features a read delivers per slot (two of its age, with the anchor two more of its place) and their count; the relative offsets kept apart (8) and the slope's age scale (8). |
 | `attended_heads`, `head_map(head)`, `head_maps`, `position_map(head)`, `position_maps`, `position_buckets` | Every head's attention of the latest read, head 0's first (None before a read, when the read found no slots, and once the streams changed); one head's address map `(w_x, w_c, b)` and every head's; one head's position maps `(P_x, P_c, p)` (refused at `position=0`), every head's (empty at `position=0`), and their number of age buckets. |
@@ -721,7 +729,8 @@ FastSynapses(pre, post, decay=1.0, rate=1.0, amplitude=1.0, normalize=False,
              replace=False, rule="hebb", separator=None, writes=0)
 SynapticMemory(pre, post, decay=0.9, rate=1.0, amplitude=1.0, normalize=False,
                replace=False, rule="delta", separator=None, writes=0,
-               consolidation=0.05, gate_noise=None, maturity=None, fade=0.0, fade_keep=0.0)
+               consolidation=0.05, gate_noise=None, maturity=None, fade=0.0, fade_keep=0.0,
+               fade_depth=None, fade_recent=None)
 PatternSeparator(inputs, expansion, winners, seed=0, center=0.0, fan_in=0, cover=0)
 ```
 
@@ -780,23 +789,29 @@ head reads its first choice among the slots left, whole), scoring each by its ke
 with the cue or, with `cosine=True`, their cosine; a memory of at most `direct` slots
 (twice the expansion unless given) scores every slot, and `credit=False` is a probe that deepens
 nothing. `value(read, head=0)` is what a head holds, and `moment()` one moment of the stream:
-every slot fades by `idle / (1 + (deep / depth) ** 4)`, and the recent use and the depth decay
-over `idle` (a sixteenth of the capacity) and `hold` (8 capacities) moments. `to_dict()` gives the
-settings, `arrays()` the state and `restore(arrays)` takes it back; `address(key)` is a key's
-units; `keys`, `values`, `deep`, `recent`, `faded`, `norms` (each key's length, held where
+with fading on, each unprotected slot's fade increases by
+`1 / ((1 + (recent / 0.01) ** 2) * (1 + (deep / depth) ** 4))`. Recent use and depth decay
+over `idle` (default `max(capacity / 16, 2)`) and `hold` (default `8 * capacity`) moments.
+`to_dict()` gives the settings, `arrays()` the state and `restore(arrays)` takes it back.
+Invalid shapes, counts or nonfinite records are refused before replacing the current records.
+`address(key)` gives the units of a key. `keys`, `values`, `deep`, `recent`, `faded`, `norms`
+(each key's length, held where
 `cosine`), `count`, `writes`, `coarse` and `nbytes` are its state. `LongTermRead` holds the candidate `slots` and each head's `weights`, with
 `first(head=0)` (-1 for a read of nothing) and `mass(slot, head=0)`. It raises `ValueError` for a
 nonpositive size, a negative `temperature`, `candidates` or `direct`, `revise` outside `[0, 1]`, a
 nonpositive `depth`, `idle` or `hold` of one moment or less, `winners` above `expansion`, a
 `dtype` that is no floating type, and a key, value or cue of another shape or with a nonfinite
-entry.
+entry at the store's precision. `attend(slot, share=1.0)` credits a fraction in `[0, 1]`;
+`retell(slot, surprise=None)` counts a telling plus any finite nonnegative surprise.
+Both take a held slot, never the `-1` returned by an empty read.
 [A long-term memory of records](memory.md#a-long-term-memory-of-records).
 
 `pairs=units` (0: off) files a record under every pair of its `pairs` most driven units in a
 table of cells (`cells`, `fills`; `dropped` counts the entries a full cell did not take), and a
 cue's `winners` name the pairs a read looks under; the `candidates` slots found under the most
-pairs are scored. `fill(keys, values, sources=None)` writes rows of records told once into empty
-slots and returns their slots. `rekey(slots, keys)` keys held records again, one row each, their
+pairs are scored. `fill(keys, values, sources=None, chunk=1024)` writes rows of records told once
+into empty slots and returns their slots. It checks the entire batch for finite rows before
+writing; `chunk` is a positive integer. `rekey(slots, keys)` keys held records again, one row each, their
 values, depths and uses as they were, files them under the new keys and counts them as writes
 (for a caller whose code of meaning has moved). `read_each(cues, credit=True)` reads `cues[h]` with head `h`, and
 `chain(cue, links, at=0, credit=True)` returns the reads of a chain, each value added to the next
@@ -1003,7 +1018,7 @@ brain reads it as the sense `space`, or assigned by hand. Guide:
 ```text
 Map(plane, cells=(32, 26), *, units=16, kinds=None, weight=3, codes=None, level=0.02,
     empty="near", reach=0.15, step=0.15, stride=0.5, margin=0.02, seed=0, values=None,
-    trace=False, physics=None, backend="cpu", surprise=None)
+    trace=False, physics=None, backend="cpu", surprise=None, read="settled", overlap=0.0)
 ```
 
 What is where, held in a sheet's own settled activity: `cells` of the `plane` (`(x low, x high,
@@ -1016,12 +1031,12 @@ none of it. The map's graph has no taught synapse.
 | `where_is(kind) -> (things, 2)` | The places of a kind, by a settle with the kind's code as the cue |
 | `what_is_at(place, within=None, *, cells=None) -> int or None` | The kind at a place, by a settle that keeps the cells around it, or the cells that `cells` flags (with `place` None) |
 | `values_at(place, within=None, *, cells=None) -> dict`, `where_is_value(group, value) -> (things, 2)` | With `values={group: count}`: what the thing at a place is like, a value a group (None for a group held nowhere there), and the places of the things with a value. A report names its values as `(kind, (x, y), {group: value})`; they are carried and moved with the thing ([values carried with a thing](space.md#values-carried-with-a-thing)) |
-| `thing_at(place, within=None, *, cells=None, body=(0, 0), heading=0.0) -> dict or None` | The one thing at a place, read whole for a brain that attends it: `kind`; `values`, each group's amounts as shares of the kind's own activity (a value written as a number reads one on its unit, a code as it was reported); `place`; and that place from the body, `bearing` (radians from `heading`, positive to the left) and `distance` (metres). None where the cells hold no thing. A report's value is a number or a code, one amount in 0 to 1 a unit of its group ([one thing, read whole](space.md#values-carried-with-a-thing)) |
+| `thing_at(place, within=None, *, cells=None, body=(0.0, 0.0), heading=0.0) -> dict or None` | The one thing at a place, read whole for a brain that attends it: `kind`; `values`, each group's amounts as shares of the kind's own activity (a value written as a number reads one on its unit, a code as it was reported); `place`; and that place from the body, `bearing` (radians from `heading`, positive to the left) and `distance` (metres). None where the cells hold no thing. A report's value is a number or a code, one amount in 0 to 1 a unit of its group ([one thing, read whole](space.md#values-carried-with-a-thing)) |
 | `things() -> list[dict]` | The inventory read off the map: `kind`, `place`, `cells`, `pieces`, `since`, `state` (`seen`, `heard`, `felt`, `held`, `near`, `not known where`; with physics also `moving`, with the entry's `velocity` in metres a moment) |
 | `forecast(moments=1) -> Map` | With physics: a copy of the map that many moments on, as its physics predicts with nothing sensed. The map is left as it is and nothing is learned from a forecast; read the copy with `where_is`, `area` and `things`. Refuses a map without physics |
 | `area(kind, rate=0.9)`, `sheet(kind=None)` | The smallest set of cells holding `rate` of a kind's activity; its activity as a picture |
-| `observation()` | `where` and `what` as the latest moment settled them, for a brain that holds the map (`Brain.space`) |
-| `reset()`, `arrays()`, `save(path, card=None)`, `Map.load(path)`, `Map.card_of(path)` | The carried state emptied, read, written with a checksum of every array, read back (refusing a pickled object, a changed array, arrays that do not fit) |
+| `observation()`, `reads()` | The map's input to the brain and the width of each part. By default these are `where` and `what`. With [`read="sheet"`](space.md#a-brain-that-holds-a-map) they are `sheet` and, for positive `overlap`, `fields`. |
+| `reset()`, `arrays()`, `save(path, *, card=None)`, `Map.load(path, **settings)`, `Map.card_of(path)` | Clear or inspect the map, save it with checksums, reload with optional setting overrides or read its card. Loading refuses pickled objects, changed arrays and incompatible shapes. |
 | `trajectory` | With `trace=True`, every region's activity by sweep of the latest settle |
 | `surprise`, `moves(expected) -> (cells,)` | With `surprise=True` (or the genes of `Surprise` by name): a [`Surprise`](#surprise-and-the-focus-cadencesurprise) over the cells. Every moment reads how far it moved each thing from the sheet the map carried into it (with a taught physics, the sheet of `forecast(1)`), in units of `step`, a thing that appears or is gone moving 1, on the thing's cells; `surprise.last` holds each cell's surprise against its usual move. A forecast reads and teaches none. The map's activity is the same with and without it, and a map file keeps what each cell is used to. Refuses a value that is neither `True` nor a mapping of genes |
 
@@ -1037,7 +1052,7 @@ and ones with a one in every row. Guide: [space](space.md).
 
 ```text
 Physics(*, noise=0.01, line=30, surprise=3.0, settled=1.5, every=8, horizon=30, reports=10,
-        prior=500.0, learning=True)
+        prior=500.0, learning=True, arrays=None)
 ```
 
 `Map(plane, physics=True)` gives a map a `Physics` at these settings, `physics={...}` settings
@@ -1090,7 +1105,7 @@ settings and refusals in [one table](speech.md#settings-refusals-and-cost). The 
 | Name | Behaviour |
 | --- | --- |
 | `frontend.mel_bank` | The triangular filters, evenly spaced on the mel scale from 0 Hz to half the rate, that `log_mel` sums a frame's power spectrum through. `log_mel(audio, bank=bank)` takes a bank built once. Refuses fewer than one band, a rate that is not positive and a spectrum of fewer than two points. |
-| `frontend.windows` | The `window` latest frames at the end of each step of `stack` frames, the first frame repeated before the audio began, each window less its own mean; a trailing part of a step is dropped. `Hearing.rows(windows)` standardizes them, and `Hearing.steps(frames)` does both. Refuses frames that are not `(frames, mels)` with at least one frame, and a window or stack that is not positive. |
+| `frontend.windows` | The `window` latest frames at the end of each step of `stack` frames, the first frame repeated before the audio began, each window less its own mean; a trailing part of a step is dropped. `Hearing.rows(windows)` standardizes them, and `Hearing.steps(frames)` does both. Refuses frames that are not `(frames, mels)` with at least one frame, and a window or stack that is not a positive integer. Fewer than `stack` frames give zero steps. |
 | `frontend.LogMel` | `log_mel` at named settings joined to a `Hearing`: samples in, a brain's rows out. `steps(samples)` gives the rows of `hearing.steps(log_mel(samples))`, with `log_mel(samples)`, `rows(held)` and `shape` beside it; `window` and `hop` hold a frame's length and stride in samples, `stack` and `frames` the frames of a step and of its window. |
 | `align.even_path` | Each step's symbol on an even split of the steps among the transcript's symbols, with no blank: the path `Alignments.even` keeps before the brain believes anything. Refuses fewer than one step, an empty transcript and symbols that are not whole numbers from zero. |
 | `decode.greedy` | The text of the most believed symbol at each step, repeats and blanks collapsed: `alphabet.decode(collapse(...))` of the beliefs' argmax, with `Alphabet()` where none is given. |
@@ -1129,7 +1144,8 @@ transcript read by `words` (a `decode.WordBeam`) where one is given; `actions` a
 each step's answer and log beliefs; `latency()` the median and 95th-percentile seconds per step
 and the seconds per second of audio; `reset()` begins a new utterance. Its rows are those of
 `hearing.steps(log_mel(audio))` for the whole recording. Refused with `ValueError`: a brain whose
-motor neurons do not match the alphabet, samples not finite.
+motor neurons do not match the alphabet, samples not finite, or a temperature that is not finite
+and positive.
 
 ## Learning (`cadence.learning`)
 
@@ -1137,10 +1153,10 @@ motor neurons do not match the alphabet, samples not finite.
 LearnerConfig(beta=0.1, eta=0.2, eta_bias=None, free_steps=100, nudged_steps=50,
               tolerance=1e-4, nudge="cross_entropy", temperature=0.2, normalize=0.0,
               normalize_floor=1e-3, momentum=0.0, scale_cap=8.0, qualified=False,
-              damping=3, surprise=False, normalize_relative=0.0,
-              nudged_fixed=False, rehearsal=0.0, rehearsal_capacity=512,
-              surprise_share=False, fast_settle=False, compiled_moment=False,
-              surprise_slots=False)
+              damping=3, surprise=False, surprise_share=False, normalize_relative=0.0,
+              nudged_fixed=False, drive_budget=0.0, credit_window=0, credit_calibration=0,
+              credit_transport=0.0, rehearsal=0.0, rehearsal_capacity=512,
+              fast_settle=False, compiled_moment=False, surprise_slots=False)
 Learner(brain, outputs, config=LearnerConfig(), plastic_synapses=None,
         plastic_neurons=None, reciprocal=True, tie_groups=None,
         synapse_rate=None, slots=1, updates=0, contrast_updates=0)
@@ -1164,11 +1180,11 @@ rows again (at least one row), each with its episode, drawn from a reservoir of
 | `Learner` member | Behaviour |
 | --- | --- |
 | `step(drive, labels, warm=None, weight=None, *, answer=None, targets=None) -> (LearnedState, report)` | Free phase, nudged phase(s), one update. `targets` with `labels=None` pulls toward a distribution per row (`soft_targets`), every row taught under `surprise`. A refused qualified phase raises `LearningPhaseError` and changes nothing. |
-| `free(drive, warm=None)`, `nudged(drive, free, target, sign=1.0, weight=None)`, `targets(labels)`, `soft_targets(probabilities)`, `nudge_for(target, beta, weight=None)` | One phase; the per-neuron target of labels or of a `(batch, outputs)` distribution; the `Nudge`. |
-| `contrast(free, nudged, opposite=None)`, `contrast_rows(...)`, `update(free, nudged, opposite=None)`, `apply(delta_scale, delta_bias)` | The contrast, per row, and an update through masks, rates, tying and the cap. `update` does not check qualification. |
+| `free(drive, warm=None)`, `nudged(drive, free, target, sign=1.0, weight=None)`, `targets(labels)`, `soft_targets(probabilities)`, `nudge_for(target, beta, weight=None, apical_gain=None)` | Run one phase, construct per-neuron targets from labels or a distribution, or build a `Nudge`. |
+| `contrast(free, nudged, opposite=None)`, `contrast_rows(free, nudged, opposite=None)`, `update(free, nudged, opposite=None, *, share=1.0)`, `apply(delta_scale, delta_bias)` | Read the contrast in aggregate or per row, or apply an update. `share` scales the optimizer step while preserving the full contrast and running moments. `update` does not check qualification. |
 | `calibrate(drive, *, level=None, grid=None) -> float` | Picks the global gain by the free output operating point; reports in `last_calibration`; raises `RuntimeError` without a usable candidate and changes nothing ([calibration](settling.md#calibrating-the-operating-point)). |
 | `predict(drive)`, `accuracy(drive, labels, batch=256)`, `parameters()`, `to_dict()` | Readout, score, plastic parameter count. |
-| `save(path, *, compressed=True)`, `Learner.load(path, ...)` | [Checkpoints](#checkpoints-cadencecheckpoint). |
+| `save(path, *, compressed=True)`, `Learner.load(path, *, backend=None, device=None, config=None, precision=None)` | [Checkpoints](#checkpoints-cadencecheckpoint). |
 | `Learner.sharing(other, outputs, **options)`, `holder`, `brain` | A second learner on the same `GraphHolder` ([two learners](settling.md#two-learners-on-one-graph)). |
 | `reverse`, `velocity`, `velocity_bias`, `second_moment`, `second_moment_bias`, `output_index`, `updates`, `contrast_updates` | Reverse-synapse index (-1 for none), optimizer state, counters. |
 
@@ -1213,7 +1229,8 @@ names the release that retired its setting ([CHANGELOG](../CHANGELOG.md)).
 ```text
 ActorCritic(learner, critic, config=None, seed=0)
 ActorCriticConfig(gamma=0.99, lam=0.9, eta=0.5, eta_bias=None, eta_critic=0.05,
-                  dopamine_cap=1.0, eligibility_steps=None, hold=None, entropy=0.0)
+                  dopamine_cap=1.0, eligibility_steps=None, hold=None, entropy=0.0,
+                  consolidation=0.0)
 Maturity(scale, recovery, use=0.0)
 ```
 
@@ -1325,7 +1342,7 @@ rest, `slope_at(v)` its derivative, `rest_emission` the raw value subtracted at 
 ```text
 layout(connectome, *, max_pairs=256) -> Layout
 BlockTransport(layout, flat, pairs=None)
-block_contrast(layout, s_plus, s_minus) -> ndarray
+block_contrast(layout, s_plus, s_minus, divisor=1.0) -> ndarray
 ```
 
 `layout` cuts the neurons at the boundaries of contiguous populations and pairs the ranges

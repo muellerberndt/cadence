@@ -22,7 +22,6 @@ import pytest
 
 import cadence as cd
 from cadence import Brain
-from cadence import brain as kernel
 from cadence.space.map import Map
 
 # Each option and its levels; the first level is "off", the brain of 0.101.0 without it.
@@ -131,33 +130,9 @@ def covering_array(seed: int = 0) -> list[dict[str, str]]:
 
 CELLS = covering_array()
 
-# Cells that meet a known defect of the library; each is reproduced alone at the end of this file.
-F1 = (
-    "#346: on the compiled kernel a brain with a held message continues from its save in other "
-    "last bits (a holding turn with a lesson before the save, or the episodic choice beside the "
-    "message; 1e-15 to 4e-14, which cell depends on the machine), with the same actions; the "
-    "NumPy loop continues to the bit"
-)
-# Read on the compiled kernel, where the last bits depend on the machine's compiled code. The
-# known difference is a matter of numbers alone and of last bits: the largest read is 6.6e-12,
-# and a gap beyond this bound, or any other kind of difference, fails
-F1_BOUND = 1e-9
-KNOWN: dict[str, Any] = {}
 
-
-def holds_a_message(cell: dict[str, str]) -> bool:
-    """A held message (``message=``, which long-term records need): the composition of #346."""
-    return cell["message"] == "on" or cell["longterm"] != "off"
-
-
-def cells(rows: list[dict[str, str]], known: dict[str, Any] | None = None) -> list[Any]:
-    known = known or {}
-    return [
-        pytest.param(row, id=cell_id(row), marks=known[cell_id(row)])
-        if cell_id(row) in known
-        else pytest.param(row, id=cell_id(row))
-        for row in rows
-    ]
+def cells(rows: list[dict[str, str]]) -> list[Any]:
+    return [pytest.param(row, id=cell_id(row)) for row in rows]
 
 
 def cell_id(cell: dict[str, str]) -> str:
@@ -319,15 +294,10 @@ def apart(a: dict[str, np.ndarray], b: dict[str, np.ndarray]) -> tuple[list[str]
     return broken, gap
 
 
-def continued_alike(a: dict[str, np.ndarray], b: dict[str, np.ndarray], known: bool) -> None:
-    """Two continued lives hold the same archives. Where ``known`` (#346), numbers within
-    ``F1_BOUND`` of each other are the known last bits and the test is an expected failure;
-    anything else that differs fails."""
+def continued_alike(a: dict[str, np.ndarray], b: dict[str, np.ndarray]) -> None:
+    """The continued lives agree even in the last bits, including a held message (#346)."""
     broken, gap = apart(a, b)
     assert not broken, f"the continued lives differ in {broken[:6]}"
-    if gap and known:
-        assert gap <= F1_BOUND, f"the continued lives lie {gap:.1e} apart: more than last bits"
-        pytest.xfail(f"{F1} (largest gap {gap:.1e})")
     assert gap == 0.0, f"the continued lives lie {gap:.1e} apart"
 
 
@@ -355,7 +325,7 @@ def test_the_array_covers_every_valid_pair():
     assert len(CELLS) <= 40
 
 
-@pytest.mark.parametrize("cell", cells(CELLS, KNOWN))
+@pytest.mark.parametrize("cell", cells(CELLS))
 def test_a_combination_lives_saves_loads_and_continues(cell, tmp_path):
     brain = compose(cell)
     brain.lesson(observation(cell, 0), labels(cell))  # nothing awaits an outcome yet
@@ -380,12 +350,7 @@ def test_a_combination_lives_saves_loads_and_continues(cell, tmp_path):
     assert np.array_equal(brain.act(x, greedy=True), loaded.act(x, greedy=True))
     if brain.bound is not None:
         assert np.array_equal(brain.say(x), loaded.say(x))
-    # the actions and the voice above are the same; with a held message the numbers differ in
-    # last bits on some machines' compiled kernel, and nothing differs on the NumPy loop
-    continued_alike(
-        arrays(brain.save(tmp_path / "a.npz")), arrays(loaded.save(tmp_path / "b.npz")),
-        known=bool(kernel._FUSED) and holds_a_message(cell),
-    )
+    continued_alike(arrays(brain.save(tmp_path / "a.npz")), arrays(loaded.save(tmp_path / "b.npz")))
 
 
 def _distinct(rows: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -585,16 +550,10 @@ def test_known_a_held_message_with_a_holding_turn_continues_as_it_lived(tmp_path
     loaded = Brain.load(brain.save(tmp_path / "brain.npz"))
     brain.step(_turns(4), reward=[0.5])
     loaded.step(_turns(4), reward=[0.5])
-    continued_alike(
-        arrays(brain.save(tmp_path / "a.npz")), arrays(loaded.save(tmp_path / "b.npz")),
-        known=bool(kernel._FUSED),
-    )
+    continued_alike(arrays(brain.save(tmp_path / "a.npz")), arrays(loaded.save(tmp_path / "b.npz")))
 
 
-def test_only_last_bits_of_numbers_are_the_known_difference():
-    """What the known difference of #346 covers: numbers within the bound, in arrays and in a
-    text of JSON. A missing array, another shape or type, another integer, flag or word, and a
-    number beyond the bound are failures with or without it."""
+def test_the_comparison_catches_even_last_bits_in_arrays_and_json():
     held = {"v": np.array([1.0, 2.0]), "count": np.array([3]), "on": np.array([True]),
             "brain": np.array(json.dumps({"steps": 4, "residual": 1e-9, "mode": "aroused"}))}
 
@@ -603,12 +562,12 @@ def test_only_last_bits_of_numbers_are_the_known_difference():
 
     assert apart(held, other()) == ([], 0.0)
     broken, gap = apart(held, other(v=np.array([1.0, 2.0 + 4e-14])))
-    assert broken == [] and 0.0 < gap <= F1_BOUND
+    assert broken == [] and 0.0 < gap < 1e-13
     text = np.array(json.dumps({"steps": 4, "residual": 1.5e-9, "mode": "aroused"}))
     broken, gap = apart(held, other(brain=text))
-    assert broken == [] and 0.0 < gap <= F1_BOUND
-    with pytest.raises(AssertionError, match="more than last bits"):
-        continued_alike(held, other(v=np.array([1.0, 2.001])), known=True)
+    assert broken == [] and 0.0 < gap < 1e-9
+    with pytest.raises(AssertionError, match="apart"):
+        continued_alike(held, other(brain=text))
     for changed in (
         {"v": np.array([1.0, 2.0, 3.0])},  # another shape
         {"v": np.array([1.0, 2.0], dtype=np.float32)},  # another type
@@ -622,9 +581,9 @@ def test_only_last_bits_of_numbers_are_the_known_difference():
     ):
         assert apart(held, other(**changed))[0], changed
         with pytest.raises(AssertionError, match="differ in"):
-            continued_alike(held, other(**changed), known=True)
-    with pytest.raises(AssertionError, match="apart"):  # not known: last bits fail too
-        continued_alike(held, other(v=np.array([1.0, 2.0 + 4e-14])), known=False)
+            continued_alike(held, other(**changed))
+    with pytest.raises(AssertionError, match="apart"):
+        continued_alike(held, other(v=np.array([1.0, 2.0 + 4e-14])))
 
 
 def test_a_held_message_with_an_emptying_turn_lives_after_a_load(tmp_path):

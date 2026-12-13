@@ -245,10 +245,9 @@ def test_a_read_credits_no_records_use_and_counts_no_fields_work(tmp_path, input
 @pytest.mark.parametrize("compiled", [False, True], ids=["general", "compiled moment"])
 @pytest.mark.parametrize("options", COMPOSITIONS.values(), ids=COMPOSITIONS)
 def test_two_lives_of_one_history_keep_the_same_bits_and_a_read_changes_none(options, compiled):
-    """Every array two brains of one history hold is the same to the bit, the products a
-    settled state keeps for the next settle among them (``fused._kept_room`` starts at zero,
-    where an uninitialized room held what the allocator left, NaN at times), and a brain that
-    reads its value lives on 20 moments as one that does not, every act and every array."""
+    """Twin histories keep identical arrays through a value read and 20 more moments.
+    The ordinary compiled solve keeps finite products. A fast solve must republish from
+    its potentials, just like a saved continuation."""
     reading, plain = composed(**options), composed(**options)
     if compiled:
         reading.retune(learning_compiled_moment=True)
@@ -259,7 +258,7 @@ def test_two_lives_of_one_history_keep_the_same_bits_and_a_read_changes_none(opt
     kept = reading.basal_ganglia._free.__dict__.get("_products")
     from cadence import brain as kernel
 
-    if kernel._FUSED:
+    if kernel._FUSED and not reading.learner.config.fast_settle:
         assert kept is not None and np.isfinite(kept[3]).all()
     else:
         assert kept is None

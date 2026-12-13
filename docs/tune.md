@@ -18,7 +18,7 @@ brain = Brain.compose(inputs=4, actions=2, arousal=True, actor_eta=0.1)  # a set
 observation = np.array([[1.0, 0.0, 0.0, 0.0]])
 action = brain.live(observation)
 assert brain.describe()["genes"]["actor_eta"] == 0.1                      # what the brain is
-brain.retune(actor_eta=0.03)                                               # the same life, another rate
+brain.retune(actor_eta=0.03, actor_eta_bias=0.003)
 assert brain.describe()["genes"]["actor_eta"] == 0.03
 assert brain.last_settlement["qualified"]                                  # what the last moment did
 ```
@@ -389,9 +389,9 @@ from cadence import Brain
 k, menu = 4, 18
 speaker = Brain.compose(inputs=35, actions=k * menu, slots=k, seed=0, efference_amplitude=1.0)
 message = np.eye(35)[[20]]                              # a meaning, as the chamber cues one
+speaker.lesson(message, np.array([[3, 12, 7, 17]]))     # the four words taught together
 window = speaker.act(message, greedy=True)              # (1, 4): four words in one settle
 assert window.shape == (1, k)
-speaker.lesson(message, np.array([[3, 12, 7, 17]]))     # the four words taught together
 copied = speaker.efference.trace[0].reshape(k, menu).argmax(axis=1)
 assert copied.tolist() == window[0].tolist()            # the window issued, in the copy
 ```

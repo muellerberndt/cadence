@@ -17,6 +17,7 @@ import dataclasses
 import json
 import os
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -198,118 +199,133 @@ def load(
     file read, and with none there the path with ``.npz`` added is read.
     """
     with np.load(Path(_written(path)), allow_pickle=False) as data:
-        meta: dict[str, Any] = json.loads(str(data["meta"]))
-        saved = meta.get("format")
-        apical_format = saved in (APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT)
-        if saved == INITIAL_DAMPING_FORMAT or "numerical_policy" in meta:
-            policy = meta.get("numerical_policy")
-            value = policy.get("initial_damping") if isinstance(policy, dict) else policy
-            release, _, instead = LearnerConfig.RETIRED["initial_damping"]
-            raise ValueError(
-                f"this checkpoint was saved under {INITIAL_DAMPING_FORMAT} with the learner's "
-                f"initial_damping={value!r}, which was retired in {release}: {instead}"
-            )
-        if saved not in (FORMAT, APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT):
-            raise ValueError(
-                f"not a checkpoint this version reads: {saved!r}; it reads {FORMAT}, "
-                f"{APICAL_FORMAT}, {CREDIT_FORMAT} and {SLOTS_FORMAT}; cadence 0.94.0 loads "
-                "cadence-checkpoint/1"
-            )
-        compartment_arrays = {"apical_synapses", "apical_groups"} & set(data.files)
-        if (
-            ("apical" in meta and compartment_arrays != {"apical_synapses", "apical_groups"})
-            or ("apical" not in meta and compartment_arrays)
-            or ("apical" in meta and not apical_format)
-        ):
-            raise ValueError(
-                "an apical compartment belongs to checkpoint format cadence-checkpoint/5"
-            )
-        depth_settings = bool(
-            meta["config"].get("normalize_relative") or meta["config"].get("nudged_fixed")
+        return _learner_from_arrays(
+            data, backend=backend, device=device, config=config, precision=precision
         )
-        if saved == APICAL_FORMAT and "apical" not in meta and not depth_settings:
-            raise ValueError(
-                "a cadence-checkpoint/5 file holds an apical compartment or the learner's "
-                "normalize_relative or nudged_fixed"
-            )
-        if depth_settings and not apical_format:
-            raise ValueError(
-                "normalize_relative and nudged_fixed belong to checkpoint format "
-                "cadence-checkpoint/5"
-            )
-        if saved == CREDIT_FORMAT and not any(meta["config"].get(name) for name in _CREDIT_FIELDS):
-            raise ValueError(f"{CREDIT_FORMAT} requires a learning credit setting")
-        if (saved == SLOTS_FORMAT) != bool(meta["config"].get("surprise_slots")):
-            raise ValueError(f"surprise_slots belongs to checkpoint format {SLOTS_FORMAT}")
-        # An ordinary checkpoint keeps the documented complete-config override, including
-        # when the saved config contains unsupported old settings.
-        effective_config = config or LearnerConfig(**_known_config(meta["config"]))
-        target_backend = backend or meta["backend"]
-        target_precision = precision if precision is not None else meta.get("precision")
 
-        connectome = Connectome(
-            n=int(meta["n"]),
-            pre=data["pre"],
-            post=data["post"],
-            count=data["count"],
-            sign=data["sign"],
-            populations={k: tuple(v) for k, v in meta["populations"].items()},
-            label=str(meta["label"]),
+
+def _learner_from_arrays(
+    data: Mapping[str, Any],
+    *,
+    backend: Backend | None,
+    device: str | None,
+    precision: str | None,
+    config: LearnerConfig | None = None,
+) -> Learner:
+    """Rebuild from the same snapshot as the rest of a composed brain."""
+    meta: dict[str, Any] = json.loads(str(data["meta"]))
+    saved = meta.get("format")
+    apical_format = saved in (APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT)
+    if saved == INITIAL_DAMPING_FORMAT or "numerical_policy" in meta:
+        policy = meta.get("numerical_policy")
+        value = policy.get("initial_damping") if isinstance(policy, dict) else policy
+        release, _, instead = LearnerConfig.RETIRED["initial_damping"]
+        raise ValueError(
+            f"this checkpoint was saved under {INITIAL_DAMPING_FORMAT} with the learner's "
+            f"initial_damping={value!r}, which was retired in {release}: {instead}"
         )
-        model: dict[str, Any] = dict(meta["neuron_model"])
-        adaptation = model.pop("adaptation", None)
-        neuron_model = NeuronModel(
-            **model, adaptation=Adaptation(**adaptation) if adaptation else None
+    if saved not in (FORMAT, APICAL_FORMAT, CREDIT_FORMAT, SLOTS_FORMAT):
+        raise ValueError(
+            f"not a checkpoint this version reads: {saved!r}; it reads {FORMAT}, "
+            f"{APICAL_FORMAT}, {CREDIT_FORMAT} and {SLOTS_FORMAT}; cadence 0.94.0 loads "
+            "cadence-checkpoint/1"
         )
-        apical = None
-        if "apical" in meta:
-            spec = meta["apical"]
-            if not isinstance(spec, dict) or set(spec) not in (
-                {"fraction", "floor"}, {"fraction", "floor", "pool_fractions"},
-            ):
-                raise ValueError("invalid checkpoint apical compartment")
-            apical = Apical(
-                np.asarray(data["apical_synapses"]),
-                np.asarray(data["apical_groups"]),
-                spec["fraction"],
-                spec["floor"],
-                spec.get("pool_fractions"),
-            )
-        brain = Brain(
-            connectome,
-            neuron_model,
-            backend=target_backend,
-            efficacy=np.asarray(data["efficacy"]),
-            log_gain=data["log_gain"],
-            bias=data["bias"],
-            device=device,
-            dense_limit=int(meta["dense_limit"]),
-            precision=target_precision,
-            apical=apical,
+    names = set(data)
+    compartment_arrays = {"apical_synapses", "apical_groups"} & names
+    if (
+        ("apical" in meta and compartment_arrays != {"apical_synapses", "apical_groups"})
+        or ("apical" not in meta and compartment_arrays)
+        or ("apical" in meta and not apical_format)
+    ):
+        raise ValueError(
+            "an apical compartment belongs to checkpoint format cadence-checkpoint/5"
         )
-        tie = data["tie_groups"]
-        rate = data["synapse_rate"] if "synapse_rate" in data.files else np.zeros(0)
-        learner = Learner(
-            brain,
-            data["outputs"].tolist(),
-            effective_config,
-            plastic_synapses=np.asarray(data["plastic_synapses"]),
-            plastic_neurons=np.asarray(data["plastic_neurons"]),
-            reciprocal=bool(meta["reciprocal"]),
-            tie_groups=tie if len(tie) else None,
-            synapse_rate=rate.astype(float) if len(rate) else None,
-            slots=meta.get("slots", 1),
-            updates=int(meta["updates"]),
-            contrast_updates=int(meta.get("contrast_updates", meta["updates"])),
+    depth_settings = bool(
+        meta["config"].get("normalize_relative") or meta["config"].get("nudged_fixed")
+    )
+    if saved == APICAL_FORMAT and "apical" not in meta and not depth_settings:
+        raise ValueError(
+            "a cadence-checkpoint/5 file holds an apical compartment or the learner's "
+            "normalize_relative or nudged_fixed"
         )
-        if learner.updates < 0 or not 0 <= learner.contrast_updates <= learner.updates:
-            raise ValueError("checkpoint update count must be nonnegative")
-        for name in ("velocity", "velocity_bias", "second_moment", "second_moment_bias"):
-            value = data[name].astype(float)
-            size = connectome.n if name.endswith("bias") else connectome.synapses
-            if value.shape != (size,) or not np.isfinite(value).all():
-                raise ValueError(f"invalid checkpoint optimizer array: {name}")
-            if name.startswith("second_moment") and (value < 0).any():
-                raise ValueError(f"negative checkpoint second moment: {name}")
-            setattr(learner, name, value)
+    if depth_settings and not apical_format:
+        raise ValueError(
+            "normalize_relative and nudged_fixed belong to checkpoint format "
+            "cadence-checkpoint/5"
+        )
+    if saved == CREDIT_FORMAT and not any(meta["config"].get(name) for name in _CREDIT_FIELDS):
+        raise ValueError(f"{CREDIT_FORMAT} requires a learning credit setting")
+    if (saved == SLOTS_FORMAT) != bool(meta["config"].get("surprise_slots")):
+        raise ValueError(f"surprise_slots belongs to checkpoint format {SLOTS_FORMAT}")
+    # An ordinary checkpoint keeps the documented complete-config override, including
+    # when the saved config contains unsupported old settings.
+    effective_config = config or LearnerConfig(**_known_config(meta["config"]))
+    target_backend = backend or meta["backend"]
+    target_precision = precision if precision is not None else meta.get("precision")
+
+    connectome = Connectome(
+        n=int(meta["n"]),
+        pre=data["pre"],
+        post=data["post"],
+        count=data["count"],
+        sign=data["sign"],
+        populations={k: tuple(v) for k, v in meta["populations"].items()},
+        label=str(meta["label"]),
+    )
+    model: dict[str, Any] = dict(meta["neuron_model"])
+    adaptation = model.pop("adaptation", None)
+    neuron_model = NeuronModel(
+        **model, adaptation=Adaptation(**adaptation) if adaptation else None
+    )
+    apical = None
+    if "apical" in meta:
+        spec = meta["apical"]
+        if not isinstance(spec, dict) or set(spec) not in (
+            {"fraction", "floor"}, {"fraction", "floor", "pool_fractions"},
+        ):
+            raise ValueError("invalid checkpoint apical compartment")
+        apical = Apical(
+            np.asarray(data["apical_synapses"]),
+            np.asarray(data["apical_groups"]),
+            spec["fraction"],
+            spec["floor"],
+            spec.get("pool_fractions"),
+        )
+    brain = Brain(
+        connectome,
+        neuron_model,
+        backend=target_backend,
+        efficacy=np.asarray(data["efficacy"]),
+        log_gain=data["log_gain"],
+        bias=data["bias"],
+        device=device,
+        dense_limit=int(meta["dense_limit"]),
+        precision=target_precision,
+        apical=apical,
+    )
+    tie = data["tie_groups"]
+    rate = data["synapse_rate"] if "synapse_rate" in names else np.zeros(0)
+    learner = Learner(
+        brain,
+        data["outputs"].tolist(),
+        effective_config,
+        plastic_synapses=np.asarray(data["plastic_synapses"]),
+        plastic_neurons=np.asarray(data["plastic_neurons"]),
+        reciprocal=bool(meta["reciprocal"]),
+        tie_groups=tie if len(tie) else None,
+        synapse_rate=rate.astype(float) if len(rate) else None,
+        slots=meta.get("slots", 1),
+        updates=int(meta["updates"]),
+        contrast_updates=int(meta.get("contrast_updates", meta["updates"])),
+    )
+    if learner.updates < 0 or not 0 <= learner.contrast_updates <= learner.updates:
+        raise ValueError("checkpoint update count must be nonnegative")
+    for name in ("velocity", "velocity_bias", "second_moment", "second_moment_bias"):
+        value = data[name].astype(float)
+        size = connectome.n if name.endswith("bias") else connectome.synapses
+        if value.shape != (size,) or not np.isfinite(value).all():
+            raise ValueError(f"invalid checkpoint optimizer array: {name}")
+        if name.startswith("second_moment") and (value < 0).any():
+            raise ValueError(f"negative checkpoint second moment: {name}")
+        setattr(learner, name, value)
     return learner

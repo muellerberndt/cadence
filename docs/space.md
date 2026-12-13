@@ -373,6 +373,13 @@ trained=["place"])` or `trained=[Map(...)]` makes the map `brain.space` and its 
 `space`; `save` and `load` keep it. The one home of a map held in a brain, with its long form, is
 [a brain that knows where things are](modules.md#a-brain-that-knows-where-things-are).
 
+Use `brain.space.reads()` to see the names and widths of the inputs the map supplies.
+The default `read="settled"` gives one value per cell (`where`) and one per code unit
+(`what`). To preserve which features occur together at each location, use
+`read="sheet"`. This gives `width * count` values. A positive `overlap` adds a second
+copy spread over neighbouring cells, doubling that input width. See the
+[example with overlapping fields](modules.md#a-brain-that-knows-where-things-are).
+
 ## Surprise on the map (opt-in)
 
 `Map(plane, surprise=True)` reads, at every moment, how far the moment moved each thing from

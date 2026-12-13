@@ -46,6 +46,14 @@ def test_several_things_are_held_for_a_thousand_moments_and_answered_both_ways()
     assert max(len(t["cells"]) for t in things) <= 4
 
 
+@pytest.mark.parametrize("record", ["null", "[]", "42"])
+def test_map_refuses_a_non_object_record(tmp_path, record):
+    path = tmp_path / "map.npz"
+    np.savez(path, record=np.array(record))
+    with pytest.raises(ValueError, match="record"):
+        Map.load(path)
+
+
 def test_an_emptied_map_reports_no_thing_and_a_file_keeps_the_map(tmp_path):
     held = Map(PLANE, cells=(16, 13), units=8)
     held.moment(seen=[(APPLE, [0.2, 0.5]), (CUP, [-0.6, 1.0])])

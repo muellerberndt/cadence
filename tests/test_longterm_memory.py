@@ -28,6 +28,59 @@ def filled(n=400, width=64, **settings):
     return keys, values, memory, slots
 
 
+@pytest.mark.parametrize("field, invalid", [
+    ("state", [-1, 3, 0]), ("state", [4, 4, 0]), ("state", [3, 2, 0]),
+    ("state", [3, 3, 3]), ("state", [3, 3, 0.5]), ("state", [3]),
+    ("faded", [0]), ("recent", [0, np.nan, 0]), ("deep", [0, -1, 0]),
+])
+def test_restore_refuses_invalid_state_without_replacing_any_records(field, invalid):
+    _, _, memory, _ = filled(n=3, width=8, cosine=True)
+    before = memory.arrays()
+    saved = memory.arrays()
+    saved["keys"][:] = 0
+    saved[field] = np.asarray(invalid)
+    with pytest.raises(ValueError):
+        memory.restore(saved)
+    for name, actual in memory.arrays().items():
+        np.testing.assert_array_equal(actual, before[name])
+
+
+def test_missing_or_empty_slot_and_invalid_credit_never_change_a_record():
+    memory = LongTermMemory(2, 1, 2)
+    missing = memory.read([0, 0]).first()
+    memory.write([1, 0], [1])
+    before = memory.arrays()
+    for credit in (memory.attend, memory.retell):
+        for slot in (missing, 1, 0.5, True):
+            with pytest.raises(ValueError, match="slot"):
+                credit(slot)
+        for amount in (np.nan, np.inf, -1):
+            with pytest.raises(ValueError):
+                credit(0, amount)
+    for name, value in memory.arrays().items():
+        np.testing.assert_array_equal(value, before[name])
+
+
+def test_rows_must_be_finite_at_the_stores_precision():
+    memory = LongTermMemory(2, 1, 2, dtype="float32")
+    memory.write([1, 0], [1])
+    large = 1e60
+    with np.errstate(over="raise", invalid="raise"):
+        with pytest.raises(ValueError, match="finite"):
+            memory.write([1, 0], [large])
+        with pytest.raises(ValueError, match="finite"):
+            memory.write([large, 0], [1])
+        with pytest.raises(ValueError, match="finite"):
+            memory.rekey([0], [[0, large]])
+        with pytest.raises(ValueError, match="finite"):
+            memory.read([0, large])
+        with pytest.raises(ValueError, match="finite"):
+            memory.read_each([[0, large]])
+    assert memory.count == memory.writes == 1
+    np.testing.assert_array_equal(memory.keys[0], [1, 0])
+    np.testing.assert_array_equal(memory.values[0], [1])
+
+
 def test_the_class_is_exported_with_its_declared_founders():
     assert cd.LongTermMemory is LongTermMemory and cd.LongTermRead is LongTermRead
     assert {"LongTermMemory", "LongTermRead"} <= set(cd.__all__)
@@ -406,6 +459,41 @@ def test_the_address_of_pairs_reads_an_exact_cue_and_most_noisy_ones_as_the_scan
     every = np.array([scan.read(c, credit=False).first() for c in noisy])
     assert np.mean(every == np.arange(300)) > 0.97
     assert np.mean(through == every) > 0.9  # the address costs a few of the scan's finds
+
+
+@pytest.mark.parametrize("bad", ["keys", "values", "sources"])
+def test_fill_refuses_a_late_invalid_row_before_filing_anything(bad):
+    memory = LongTermMemory(3, 3, 8, apart=3, direct=0, candidates=2, expansion=16, winners=4)
+    batch = {name: np.eye(3) for name in ("keys", "values", "sources")}
+    batch[bad][-1, 0] = np.nan
+    before = memory.arrays()
+    with pytest.raises(ValueError, match="finite"):
+        memory.fill(**batch, chunk=1)
+    for name, value in memory.arrays().items():
+        np.testing.assert_array_equal(value, before[name])
+
+
+@pytest.mark.parametrize("chunk", [-1, 0, 1.5, True])
+def test_fill_needs_a_positive_integer_chunk(chunk):
+    memory = LongTermMemory(2, 2, 2)
+    with pytest.raises(ValueError, match="chunk"):
+        memory.fill(np.eye(2), np.eye(2), chunk=chunk)
+
+
+def test_fill_protects_records_at_the_first_telling_threshold():
+    memory = LongTermMemory(2, 2, 2, keep=1)
+    memory.fill(np.eye(2), np.eye(2))
+    assert memory.kept.all()
+
+
+@pytest.mark.parametrize("pairs", [0, 2])
+def test_rekey_reads_the_original_keys_even_when_given_a_view(pairs):
+    memory = LongTermMemory(3, 3, 8, direct=0, candidates=2, expansion=64, winners=8, pairs=pairs)
+    memory.fill(np.eye(3), np.eye(3))
+    memory.rekey([2, 1, 0], memory.keys[:3])
+    np.testing.assert_array_equal(memory.keys[:3], np.eye(3)[::-1])
+    for slot, cue in enumerate(np.eye(3)[::-1]):
+        assert memory.read(cue).first() == slot
 
 
 def test_fill_files_records_as_writes_without_recognition_do():

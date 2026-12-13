@@ -124,7 +124,7 @@ pub(crate) unsafe fn fast(
     let up = 1.0 / (1.0 - rest);
     let down = if rest > 0.0 { leak / rest } else { 0.0 };
     let mut scratch = match Scratch::new(
-        room::<u8>(ranges) * 2 + room::<f64>(bn) * 5 + room::<f64>(batch * n.max(1))
+        room::<u8>(ranges) + room::<f64>(bn) * 5 + room::<f64>(batch * n.max(1))
             + room::<usize>(batch)
             + room::<u32>(n),
     ) {
@@ -331,52 +331,13 @@ pub(crate) unsafe fn fast(
     for b in 0..m {
         home(*rows.add(b), b);
     }
-    // what the state keeps: its publication, every product stale
-    let feeds = scratch_feeds(&mut scratch, ranges, pair_pre);
-    for b in 0..batch {
-        for r in 0..ranges {
-            if *feeds.add(r) != 0 {
-                let a0 = start(r);
-                let na = start(r + 1) - a0;
-                let base = batch * a0 + b * na;
-                for i in 0..na {
-                    kept.set(base + i, s.at(b, a0 + i));
-                }
-            }
-        }
-    }
     let stale = bn + size;
     for r in 0..ranges {
         kept.set(stale + r, 1.0);
-    }
-    let head = kept.len - RECORD;
-    kept.set(head, 1.0);
-    kept.set(head + 1, bn as f64);
-    kept.set(head + 2, slope);
-    kept.set(head + 3, threshold);
-    kept.set(head + 4, rest);
-    kept.set(head + 5, leak);
-    let mut at = head - 2 * bn;
-    for b in 0..batch {
-        for i in 0..n {
-            kept.set(at + i, v.at(b, i));
-        }
-        for i in 0..n {
-            kept.set(at + bn + i, s.at(b, i));
-        }
-        at += n;
     }
     report.set(0, used as i64);
     report.set(1, checks as i64);
     report.set(2, taken as i64);
     report.set(3, row_sweeps as i64);
     0
-}
-
-unsafe fn scratch_feeds(scratch: &mut Scratch, ranges: usize, pair_pre: View<i64>) -> *mut u8 {
-    let feeds = scratch.take::<u8>(ranges);
-    for q in 0..pair_pre.len {
-        *feeds.add(pair_pre.get(q) as usize) = 1;
-    }
-    feeds
 }

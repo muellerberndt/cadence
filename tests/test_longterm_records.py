@@ -160,6 +160,20 @@ def test_heads_read_in_turn_onto_their_own_regions():
     assert len(set(b.longterm.read_slots[0].tolist())) == 2
 
 
+@pytest.mark.parametrize("operation", ["value", "imagine"])
+def test_a_private_read_before_the_first_turn_creates_no_live_stores(operation):
+    animal = brain(longterm=16)
+    event = moment(1, streams=3)
+    if operation == "value":
+        animal.value(event)
+    else:
+        animal.imagine([event, moment(TURN, streams=3), event])
+    assert not animal.longterm.stores
+    tell(animal, 0, 0, 1)
+    assert len(animal.longterm.stores) == 1
+    np.testing.assert_array_equal(animal.longterm.stores[0].values[0], moment(11)[0])
+
+
 def test_an_imagined_branch_reads_the_records_and_writes_none():
     b = brain(longterm=16)
     tell(b, 0, 0, 1)
@@ -355,6 +369,22 @@ def test_a_write_reads_its_store_once():
     assert b.longterm.counts["revisions"] == 1 and b.longterm.stores[0].count == 2
 
 
+@pytest.mark.parametrize("weights", [[0.0, 0.0], [0.01, 1.0]])
+def test_a_new_key_outside_the_binary_index_matches_the_direct_read(weights):
+    results = []
+    for batched in (False, True):
+        records = brain(longterm=8).longterm
+        records.BATCHED = batched
+        records._streams(1)
+        keys = np.eye(records.width)[:2]
+        records.record(0, keys[0], moment(10)[0])
+        records.record(0, keys[1], moment(11)[0])
+        records.record(0, weights @ keys, moment(12)[0])
+        store = records.stores[0]
+        results.append(store.values[:store.count])
+    np.testing.assert_array_equal(*results)
+
+
 def test_the_records_read_a_contained_key_s_own_record_as_a_bank_and_one_by_one():
     picks = []
     for batched in (True, False):
@@ -384,6 +414,45 @@ def turns_brain(**settings):
 def say(b, *moments):
     for on in moments:
         b.act(moment(*on) if isinstance(on, tuple) else moment(on), greedy=True)
+
+
+def test_rehearsal_does_not_retell_facts_or_erase_a_live_turn():
+    subject = turns_brain(longterm_distinct=0.1, learning_rehearsal=1.0)
+    say(subject, 0, 6, TURN, 10)
+    subject.lesson(moment(3), [1])
+    subject.reset()
+    say(subject, 1, 7)
+    records = subject.longterm
+    before = records.arrays()
+    subject.lesson(moment(4), [2])
+    assert subject.last_learning["rehearsal_rows"] == 1
+    after = records.arrays()
+    for name, value in before.items():
+        np.testing.assert_array_equal(after[name], value, err_msg=name)
+    say(subject, TURN, 11)
+    assert records.stores[0].count == 2
+    assert len(records._members[0][1]) == 3
+
+
+def test_refused_end_preserves_the_unfinished_turn(monkeypatch):
+    subject = turns_brain(longterm_distinct=0.1, arousal={"youth": 0})
+    subject.live(moment(1))
+    subject.live(moment(7), reward=[0.0])
+    assert subject.last_arousal["mode"] == "routine"
+    before = subject.longterm.arrays()["window_entries"]
+    assert len(before) == 2
+
+    def reject(*args, **kwargs):
+        raise ValueError("refused outcome")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subject.arousal, "outcome", reject)
+        with pytest.raises(ValueError, match="refused outcome"):
+            subject.live(moment(2), reward=[0.0], done=[True])
+    np.testing.assert_array_equal(subject.longterm.arrays()["window_entries"], before)
+    subject.live(moment(TURN), reward=[0.0])
+    subject.live(moment(11), reward=[0.0])
+    assert len(subject.longterm._members[0][0]) == 3
 
 
 def test_turns_need_a_message_and_a_channel_and_name_their_settings():

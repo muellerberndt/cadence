@@ -570,7 +570,7 @@ class LongTermMemory:
         if not self.apart:
             raise ValueError("a source needs apart=its width")
         row = np.asarray(source, dtype=np.float64)
-        if row.shape != (self.apart,) or not np.isfinite(row).all():
+        if row.shape != (self.apart,) or not self._finite(row):
             raise ValueError(f"a source is one finite row of {self.apart} values")
         drive = row.astype(self.dtype) @ self._sign
         return np.sort(np.argpartition(drive, -self.SIGN)[-self.SIGN:]).astype(np.int16)
@@ -636,15 +636,19 @@ class LongTermMemory:
         together."""
         rows = np.asarray(cues, dtype=np.float64)
         if rows.ndim != 2 or rows.shape[1] != self.width or not len(rows) \
-                or not np.isfinite(rows).all():
+                or not self._finite(rows):
             raise ValueError(f"cues is one finite row of {self.width} values per head")
         heads = len(rows)
         if not self.count:
             return LongTermRead(np.zeros(0, dtype=np.int64), [np.zeros(0) for _ in range(heads)])
-        slots = np.unique(np.concatenate([self._candidates(row)[0] for row in rows]))
+        if not self.coarse or self.count <= self.candidates:
+            slots, keys = self._candidates(rows[0])
+        else:
+            slots = np.unique(np.concatenate([self._candidates(row)[0] for row in rows]))
+            keys = self.keys[slots]
         if not len(slots):
             return LongTermRead(slots, [np.zeros(0) for _ in range(heads)])
-        scores = np.asarray(self.keys[slots] @ rows.astype(self.dtype).T, dtype=np.float64).T
+        scores = np.asarray(keys @ rows.astype(self.dtype).T, dtype=np.float64).T
         if self.cosine:
             scores = np.stack([self._cosines(slots, scores[h], rows[h]) for h in range(heads)])
         if self.familiar:
@@ -744,9 +748,16 @@ class LongTermMemory:
 
     # -- the write
 
+    def _finite(self, rows: np.ndarray) -> bool:
+        """A finite input must stay finite in the store's arithmetic."""
+        if self.dtype.itemsize < rows.dtype.itemsize:
+            with np.errstate(over="ignore"):
+                rows = rows.astype(self.dtype)
+        return bool(np.isfinite(rows).all())
+
     def _key(self, key: Any, name: str = "key") -> np.ndarray:
         out = np.asarray(key, dtype=np.float64)
-        if out.shape != (self.width,) or not np.isfinite(out).all():
+        if out.shape != (self.width,) or not self._finite(out):
             raise ValueError(f"a {name} is one finite row of {self.width} values")
         return out
 
@@ -772,9 +783,12 @@ class LongTermMemory:
         slot of its own."""
         key = self._key(key)
         value = np.asarray(value, dtype=np.float64)
-        if value.shape != (self.value_width,) or not np.isfinite(value).all():
+        if value.shape != (self.value_width,) or not self._finite(value):
             raise ValueError(f"a value is one finite row of {self.value_width} values")
-        if recognised is not None and not -1 <= int(recognised) < self.count:
+        if recognised is not None and (
+            isinstance(recognised, bool) or not isinstance(recognised, (int, np.integer))
+            or not -1 <= recognised < self.count
+        ):
             raise ValueError("recognised is a held slot, or -1 for none")
         if surprise is not None:
             if isinstance(surprise, bool) or not np.isfinite(surprise) or surprise < 0:
@@ -865,8 +879,16 @@ class LongTermMemory:
         self.writes += 1
         return slot, revised
 
+    def _check_slot(self, slot: int) -> None:
+        if (isinstance(slot, bool) or not isinstance(slot, (int, np.integer))
+                or not 0 <= slot < self.count):
+            raise ValueError("slot must name a held record")
+
     def attend(self, slot: int, share: float = 1.0) -> None:
         """A read's attention of ``share`` on one slot, credited as ``read`` credits it."""
+        self._check_slot(slot)
+        if not 0 <= share <= 1:
+            raise ValueError("share must be a finite fraction in [0, 1]")
         self._credit(np.array([int(slot)]), [np.array([float(share)])])
 
     def rekey(self, slots: Any, keys: Any) -> None:
@@ -882,12 +904,14 @@ class LongTermMemory:
             raise ValueError("slots are one row of held slots")
         slots = slots.astype(np.int64)
         keys = np.asarray(keys, dtype=np.float64)
-        if keys.shape != (len(slots), self.width) or not np.isfinite(keys).all():
+        if keys.shape != (len(slots), self.width) or not self._finite(keys):
             raise ValueError(f"keys are one finite row of {self.width} values a slot")
         if len(slots) and (slots.min() < 0 or slots.max() >= self.count):
             raise ValueError("slots are held slots")
         if len(np.unique(slots)) != len(slots):
             raise ValueError("each slot is keyed again once")
+        if np.may_share_memory(keys, self.keys):
+            keys = keys.copy()
         if self.coarse:
             for slot, key in zip(slots.tolist(), keys, strict=True):
                 if self.pairs:
@@ -911,6 +935,11 @@ class LongTermMemory:
     def retell(self, slot: int, surprise: float | None = None) -> None:
         """A record told again just as it holds itself: nothing is rewritten, its depth gains
         one telling (``1 + surprise``) and its fade starts again."""
+        self._check_slot(slot)
+        if surprise is not None and (
+            isinstance(surprise, bool) or not np.isfinite(surprise) or surprise < 0
+        ):
+            raise ValueError("surprise is a finite nonnegative real")
         self.deep[slot] += 1.0 if surprise is None else 1.0 + float(surprise)
         if self.keep and self.deep[slot] >= self.keep:
             self.kept[slot] = True
@@ -982,23 +1011,32 @@ class LongTermMemory:
         empty slot as a write with ``recognised=-1`` does: nothing is read, so a key told twice
         holds two records. The memory must have the empty slots."""
         keys, values = np.asarray(keys), np.asarray(values)
-        many = len(keys)
+        if isinstance(chunk, bool) or not isinstance(chunk, (int, np.integer)) or chunk < 1:
+            raise ValueError("chunk must be a positive integer")
+        chunk = int(chunk)
         if keys.ndim != 2 or keys.shape[1] != self.width or values.shape != (
-                many, self.value_width):
+                len(keys), self.value_width):
             raise ValueError(f"fill takes rows of {self.width} values with rows of "
                              f"{self.value_width}")
+        many = len(keys)
         if sources is not None:
             sources = np.asarray(sources)
             if not self.apart or sources.shape != (many, self.apart):
                 raise ValueError("sources is one row per record of apart values")
         if self.count + many > self.capacity:
             raise ValueError("fill takes empty slots: the memory holds too few")
+        batches = range(0, many, chunk)
+        for block in (keys, values, sources):
+            if block is not None:
+                for start in batches:
+                    with np.errstate(over="ignore"):
+                        part = np.asarray(block[start : start + chunk], dtype=self.dtype)
+                    if not np.isfinite(part).all():
+                        raise ValueError("keys, values and sources must be finite")
         first = self.count
-        for start in range(0, many, int(chunk)):
+        for start in batches:
             rows = np.asarray(keys[start : start + chunk], dtype=self.dtype)
             said = np.asarray(values[start : start + chunk], dtype=self.dtype)
-            if not (np.isfinite(rows).all() and np.isfinite(said).all()):
-                raise ValueError("keys and values are finite")
             slots = np.arange(self.count, self.count + len(rows))
             if self.coarse and self.pairs:
                 drive = self._drive(rows)
@@ -1026,6 +1064,8 @@ class LongTermMemory:
                     top = np.argpartition(drive, -self.SIGN, axis=1)[:, -self.SIGN:]
                     self.signs[slots] = np.sort(top, axis=1).astype(np.int16)
             self.deep[slots], self.recent[slots], self.faded[slots] = 1.0, 0.0, 0.0
+            if self.keep:
+                self.kept[slots] = self.keep <= 1.0
             self.count += len(rows)
             self.writes += len(rows)
         if not self.fade and many:
@@ -1084,8 +1124,11 @@ class LongTermMemory:
         """The memory's state by name: its records, its sums and, with a coarse stage, the lists
         of its address; ``restore`` takes them back."""
         out = {name: np.array(getattr(self, name)) for name in self._names()}
-        out["state"] = np.array([self.count, self.writes, self._cursor], dtype=np.int64)
+        out["state"] = self._state()
         return out
+
+    def _state(self) -> np.ndarray:
+        return np.array([self.count, self.writes, self._cursor], dtype=np.int64)
 
     def _names(self) -> tuple[str, ...]:
         """The arrays a memory of these settings keeps."""
@@ -1099,18 +1142,32 @@ class LongTermMemory:
         missing = [name for name in (*names, "state") if name not in arrays]
         if missing:
             raise ValueError(f"the arrays of this memory hold {', '.join(missing)} as well")
+        state = np.asarray(arrays["state"])
+        if state.shape != (3,) or state.dtype.kind not in "iu":
+            raise ValueError("memory state holds three integers: count, writes and cursor")
+        count, writes, cursor = map(int, state)
+        if not (0 <= count <= self.capacity and count <= writes <= np.iinfo(np.int64).max
+                and 0 <= cursor < self.capacity):
+            raise ValueError("memory state has an invalid count, writes or cursor")
+        restored = {}
         for name in names:
             given, held = np.asarray(arrays[name]), getattr(self, name)
             if given.shape != held.shape and not (name == "lists" and given.ndim == 2
-                                                  and given.shape[0] == held.shape[0]):
+                                                  and given.shape[0] == held.shape[0]
+                                                  and given.shape[1] > 0):
                 raise ValueError(f"{name} has another shape: a memory of other settings")
-            if name == "cells":  # into the rows held, which lie on memory lines of their own
-                held[...] = given
-                continue
-            setattr(self, name, np.array(given, dtype=held.dtype))
-        self.count, self.writes, self._cursor = (int(v) for v in np.asarray(arrays["state"]))
-        if self.cosine:  # the keys' lengths, as their writes gave them
-            self.norms = _norms(self.keys)
+            restored[name] = np.array(given, dtype=held.dtype)
+            if name in self.ARRAYS and not np.isfinite(restored[name]).all():
+                raise ValueError(f"{name} must be finite")
+            if name in ("deep", "recent", "faded") and (restored[name] < 0).any():
+                raise ValueError(f"{name} must be nonnegative")
+        if self.cosine:
+            restored["norms"] = _norms(restored["keys"])
+        if "cells" in restored:
+            self.cells[...] = restored.pop("cells")
+        for name, array in restored.items():
+            setattr(self, name, array)
+        self.count, self.writes, self._cursor = count, writes, cursor
 
     @property
     def nbytes(self) -> int:
@@ -1414,7 +1471,7 @@ class LongTermRecords:
     def _streams(self, batch: int) -> None:
         """Every stream of a batch of ``batch`` has its records; a stream that begins holds no
         turn."""
-        if len(self.stores) < batch:
+        if not self._private and len(self.stores) < batch:
             while len(self.stores) < batch:
                 self.stores.append(self._store())
             self._bank()
@@ -1549,7 +1606,7 @@ class LongTermRecords:
         cued = np.asarray([len(c) > 0 for c in self._cues] if self.distinct is not None
                           else keys.any(axis=1), dtype=bool)
         rows = np.array([
-            int(row) for row in np.flatnonzero(reading)
+            int(row) for row in np.flatnonzero(reading[:len(self.stores)])
             if self.stores[int(row)].count and cued[row]
         ], dtype=np.int64)
         if not len(rows):
@@ -1641,17 +1698,17 @@ class LongTermRecords:
         which a record written or told again at this moment gains."""
         x = np.asarray(observations, dtype=float)
         batch = len(x)
-        self._told = None
+        told = None
+        if self.strength and surprise is not None:
+            told = np.asarray(surprise, dtype=float)
+            if told.shape != (batch,) or not np.isfinite(told).all() or (told < 0).any():
+                raise ValueError("surprise is one finite value of 0 or more per stream")
+        self._told = told
         if self.strength and not self._private:  # the accepted moment's read deepens what it used
             for at, slot in self._delivered:
                 if at < len(self.stores) and slot < self.stores[at].count:
                     self.stores[at].attend(slot)
             self._delivered = []
-        if self.strength and surprise is not None:
-            told = np.asarray(surprise, dtype=float)
-            if told.shape != (batch,) or not np.isfinite(told).all() or (told < 0).any():
-                raise ValueError("surprise is one finite value of 0 or more per stream")
-            self._told = told
         self._streams(batch)
         if self.turn is not None:
             self._hear_turns(x)
@@ -1854,8 +1911,10 @@ class LongTermRecords:
         than the record the key finds (the same key and value write nothing, the same key and
         another value revise that record, a key no record holds takes a slot)."""
         store = self.stores[row]
+        key = store._key(key)
+        binary = self.batched and bool(((key == 0) | (key == 1)).all())
         found = -1
-        if store.count and self.batched:
+        if store.count and binary and key.any():
             cached = self._cache.get(row)
             if cached is not None and cached[2] == store.writes and np.array_equal(cached[1], key):
                 found = cached[0]  # the read before the settle, of the same records and key
@@ -1887,9 +1946,10 @@ class LongTermRecords:
                     recognised = found
             slot, revised = store.write(key, value, recognised=recognised, surprise=surprise)
             if not self._store_coarse:
-                if not np.isin(key, (0.0, 1.0)).all():
+                if binary:
+                    self._index[row, :, slot] = key.astype(np.uint8)
+                else:
                     self._binary = False  # a key of other values: the stores read one by one
-                self._index[row, :, slot] = key.astype(np.uint8)
         else:
             slot, revised = store.write(key, value, surprise=surprise)
         self.counts["writes"] += 1
@@ -2009,26 +2069,32 @@ class LongTermRecords:
         self.counts = dict.fromkeys(self.counts, 0)
         self._bank()
 
+    def _reader(self) -> LongTermRecords:
+        """A private read with its own choices, work and lesson, sharing the held records."""
+        out = copy(self)
+        out.read_slots = self.read_slots.copy()
+        out._delivered = []
+        if self.attended is not None:
+            out.attended = copy(self.attended)
+            out.attended.records = out
+            out.attended.last = {}
+        out.counts = dict(self.counts)
+        out._cache = {}
+        out._private = True
+        return out
+
     def branch(self) -> LongTermRecords:
         """A private copy for an imagined branch: it reads the live records, credits none and
         writes none."""
-        out = copy(self)
-        out.since, out.read_slots = self.since.copy(), self.read_slots.copy()
+        out = self._reader()
+        out.since = self.since.copy()
         out.window, out.key, out.heard = self.window.copy(), self.key.copy(), self.heard.copy()
         out._wsets = [set(held) for held in self._wsets]
         out._cues = [held.copy() for held in self._cues]
         out._wlists = [list(held) for held in self._wlists]
         out._asked = [held.copy() for held in self._asked]
         out.asked_in = dict(self.asked_in)
-        out._delivered = []
-        if self.attended is not None:  # the heads read the branch's turns; the maps are shared
-            out.attended = copy(self.attended)
-            out.attended.records = out
-            out.attended.last = {}
         out._entries, out._codes = dict(self._entries), list(self._codes)
-        out.counts = dict(self.counts)
-        out._cache = {}
-        out._private = True
         return out
 
     def streams(self) -> dict[str, np.ndarray]:
@@ -2067,7 +2133,7 @@ class LongTermRecords:
         """What a checkpoint keeps (``Brain.save``): the streams' turns and every stream's
         records, the first ``count`` rows of each array (``store/<s>/<name>``), the store's
         counts (``store/<s>/state``) and, with an address, its lists."""
-        out = dict(self.streams())
+        out = {name: value.copy() for name, value in self.streams().items()}
         if self.turn is not None:
             out.update(heard=self.heard.copy(), moments=np.array(self.moments))
         if self.distinct is not None:
@@ -2098,12 +2164,12 @@ class LongTermRecords:
                 **self.attended.arrays(),
             )
         for s, store in enumerate(self.stores):
-            kept = store.arrays()
             by_rows, whole = self._saved(store)
             for name in (*self.SAVED_ROWS, *by_rows, *self._strong()):
-                out[f"store/{s}/{name}"] = np.array(kept[name][: store.count])
-            for name in ("state", *whole):
-                out[f"store/{s}/{name}"] = kept[name]
+                out[f"store/{s}/{name}"] = getattr(store, name)[: store.count].copy()
+            out[f"store/{s}/state"] = store._state()
+            for name in whole:
+                out[f"store/{s}/{name}"] = getattr(store, name).copy()
         return out
 
     def _strong(self) -> tuple[str, ...]:
@@ -2144,7 +2210,7 @@ class LongTermRecords:
         self.stores = []
         for s in range(int(stores)):
             store = self._store()
-            full = store.arrays()
+            full = {name: getattr(store, name) for name in store._names()}
             state = np.asarray(arrays[f"store/{s}/state"])
             if state.shape != (3,) or not 0 <= int(state[0]) <= self.capacity:
                 raise ValueError("invalid saved long-term records: counts")

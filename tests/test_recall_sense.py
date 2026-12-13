@@ -53,6 +53,18 @@ def test_it_shapes_the_brain_and_no_life_retunes_it():
     assert "recall_sense" not in compose(sense=0).connectome.populations
 
 
+@pytest.mark.parametrize("heads", [1, 3])
+def test_value_preserves_the_live_match_and_credit(heads):
+    brain = compose(recall_heads=heads, recall_importance=True, recall_consolidation=0.25)
+    brain.act(cells(0, 1, 2), greedy=True)
+    sensed(brain, cells(0, 1, 2))
+    recall = brain.recall
+    matched, credit, attention = recall.matched, recall._read_credit, recall._read_attention
+    brain.value(cells(5, 6, 7))
+    np.testing.assert_array_equal(recall.matched, matched)
+    assert recall._read_credit is credit and recall._read_attention is attention
+
+
 def test_the_match_is_the_cosine_to_what_the_read_attends():
     brain = compose()
     assert np.array_equal(sensed(brain, cells(0, 1, 2)), np.zeros(SENSE))  # no moment held

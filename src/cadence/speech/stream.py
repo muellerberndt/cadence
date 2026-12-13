@@ -52,6 +52,8 @@ class StreamReader:
         if temperature is None:
             temperature = float(brain.describe()["genes"]["temperature"])
         self.temperature = float(temperature)
+        if not np.isfinite(self.temperature) or self.temperature <= 0:
+            raise ValueError("temperature must be finite and positive")
         self._motor = np.asarray(brain.connectome.populations["motor"], dtype=np.int64)
         if len(self._motor) != self.alphabet.size:
             raise ValueError(
@@ -59,9 +61,7 @@ class StreamReader:
                 f"{self.alphabet.size}"
             )
         self._bank = mel_bank(hearing.mels)
-        # a step reads its window from the latest whole steps of frames
-        stack = hearing.stack
-        self._span = -(-hearing.window // stack) * stack
+        self._overlap = max(0, hearing.window - hearing.stack)
         self.timings: list[float] = []
         self.reset()
 
@@ -69,10 +69,7 @@ class StreamReader:
         """Begin a new utterance: the brain at rest, no samples, frames or actions held."""
         self.brain.reset()
         self._samples = np.zeros(0, dtype=np.float64)
-        self._frames: list[np.ndarray] = []  # the latest frames a later window may read
-        self._first: np.ndarray | None = None
-        self._count = 0  # frames made so far
-        self._steps = 0
+        self._frames: np.ndarray | None = None
         self.actions: list[int] = []
         self.beliefs: list[np.ndarray] = []
         self._said = ""
@@ -91,13 +88,15 @@ class StreamReader:
             made = log_mel(
                 self._samples[: FRAME + HOP * (whole - 1)], mels=self.hearing.mels, bank=self._bank
             )
-            if self._first is None:
-                self._first = made[0]
-            self._frames.extend(made)
-            self._count += whole
-            self._samples = self._samples[HOP * whole :]
-            while (self._steps + 1) * self.hearing.stack <= self._count:
-                self._step()
+            if self._frames is None:
+                self._frames = np.repeat(made[:1], self._overlap, axis=0)
+            self._samples = self._samples[HOP * whole :].copy()
+            self._frames = np.concatenate([self._frames, made])
+            end = self._overlap + self.hearing.stack
+            while len(self._frames) >= end:
+                self._step(self._frames[end - self.hearing.window : end])
+                self._frames = self._frames[self.hearing.stack :]
+            self._frames = self._frames.copy()
         return self._new_text()
 
     def text(self) -> str:
@@ -126,16 +125,9 @@ class StreamReader:
 
     # -- one step
 
-    def _step(self) -> None:
-        assert self._first is not None
-        end = (self._steps + 1) * self.hearing.stack  # the step's frames end here (exclusive)
-        held_from = self._count - len(self._frames)
-        span = [
-            self._frames[i - held_from] if i >= 0 else self._first
-            for i in range(end - self._span, end)
-        ]
+    def _step(self, window: np.ndarray) -> None:
         ticked = time.perf_counter()
-        row = self.hearing.steps(np.stack(span))[-1:]
+        row = self.hearing.rows((window - window.mean())[None])
         action = int(np.asarray(self.brain.act(row, greedy=True)).reshape(-1)[0])
         drive = np.asarray(self.brain.basal_ganglia.state.activation).reshape(-1)[self._motor]
         drive = drive / self.temperature
@@ -143,10 +135,6 @@ class StreamReader:
         self.timings.append(time.perf_counter() - ticked)
         self.beliefs.append(drive - top - np.log(np.sum(np.exp(drive - top))))
         self.actions.append(action)
-        self._steps += 1
-        # frames no later window reads leave the reader
-        keep_from = (self._steps + 1) * self.hearing.stack - self._span
-        del self._frames[: min(max(0, keep_from - held_from), len(self._frames))]
 
     def _new_text(self) -> str:
         text = self.text()

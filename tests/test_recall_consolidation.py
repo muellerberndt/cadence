@@ -199,6 +199,56 @@ def test_a_paid_act_the_brain_does_not_give_without_its_read_is_taught_from_its_
     assert np.allclose(plain.recall.worth, (worth + credit) * stay)
 
 
+def test_two_heads_teach_one_lesson_when_the_same_act_needs_the_bank_again():
+    brain = compose(recall_heads=2, recall_match=0.25)
+    rng = np.random.default_rng(1)
+    for _ in range(20):
+        told = fact(rng, 0)
+        brain.act(told, greedy=True)
+        question = cue(told)
+        first = brain.step(question)
+        used = need(brain) >= cd.Recall.USED
+        again = brain.step(question, reward=[float(used)])
+        if used and need(brain) >= cd.Recall.USED and np.array_equal(first, again):
+            break
+    else:
+        pytest.fail("no repeated paid use of the recall bank")
+    assert not brain._quiet[:, brain.recall.port_neurons].any()
+    plain = importance_alone(brain)
+    following = fact(rng, 1)
+    for held in (brain, plain):
+        held.step(following, reward=[1.0])
+    assert brain.last_learning["consolidation_taught"] == 1.0
+    assert not np.array_equal(synapses(brain), synapses(plain))
+
+
+@pytest.mark.parametrize("heads", [2, 5])
+def test_competing_heads_renew_credit_and_release_their_combined_slot_shares(heads):
+    brain = compose(recall_heads=heads, recall_position=0, recall_boundary=False)
+    recall = brain.recall
+    events = np.eye(WIDTH)
+    for event in events[:3]:
+        brain.act(event[None], greedy=True)
+    recall.depth[:] = 0.4
+    keys = recall.keys.copy()
+    question = events[3:4]
+    probe = recall.attention_of(question)
+    brain.step(question)
+    shares = np.sum(recall.attended_heads, axis=0)
+    assert shares.sum() == pytest.approx(min(heads, 3))
+    np.testing.assert_allclose(probe, shares)
+    faded = 0.4 * (1 - 1 / (recall.HOLD * recall.capacity))
+    np.testing.assert_allclose(recall.depth[:, :3], faded + shares * (1 - faded))
+    unit = keys / np.linalg.norm(keys, axis=2, keepdims=True)
+    np.testing.assert_allclose(recall._acted_credit, (shares[:, :, None] * unit).sum(axis=1))
+    marked = np.pad(shares, ((0, 0), (0, 1)))
+    np.testing.assert_allclose(recall._acted_attention, marked)
+    before = recall.depth.copy()
+    recall.paid(np.ones(1), released=np.ones(1, dtype=bool))
+    np.testing.assert_allclose(recall.depth, before * (1 - marked), atol=1e-15)
+    assert (recall.depth >= 0).all()
+
+
 def test_the_need_is_how_much_more_often_the_brain_gives_the_act_with_the_read():
     rng = np.random.default_rng(8)
     brain = compose()
@@ -402,14 +452,15 @@ def test_the_lessons_step_is_the_need_of_an_act_that_paid_before():
         assert np.array_equal(synapses(twin), before)
 
 
-def test_what_is_used_often_the_cortex_comes_to_answer_alone():
+@pytest.mark.parametrize("heads", [1, 2, 3])
+def test_what_is_used_often_the_cortex_comes_to_answer_alone(heads):
     """One fact told and asked for again and again, paid where the answer is right, on a brain
     taught to answer from its read: with consolidation the cortex alone comes to give the
     fact's value; without, it does not."""
     alone = {}
     for rate in (0.0, 2.0):
         rng = np.random.default_rng(4)
-        brain = taught(capacity=16)
+        brain = taught(capacity=16, recall_heads=heads)
         brain.retune(recall_consolidation=rate, temperature=0.05)
         told = fact(rng, 0)
         value = (int(brain.predict(cue(told))[0]) + 1) % VALUES  # not what the cortex gives
@@ -447,9 +498,10 @@ def test_with_rehearsal_a_replay_follows_and_the_streams_go_on_as_they_were():
     assert banks[0.0].shape == banks[1.0].shape
 
 
-def test_a_brain_saved_while_an_outcome_is_pending_continues(tmp_path):
+@pytest.mark.parametrize("heads", [1, 3])
+def test_a_brain_saved_while_an_outcome_is_pending_continues(tmp_path, heads):
     rng = np.random.default_rng(6)
-    brain = compose(capacity=8)
+    brain = compose(capacity=8, recall_heads=heads)
     used_before(brain, rng)
     path = tmp_path / "brain.npz"
     brain.save(path)

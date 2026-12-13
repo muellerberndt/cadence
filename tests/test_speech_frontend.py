@@ -56,6 +56,33 @@ def test_hearing_standardizes_clips_and_lays_out_bands_by_rows():
         Hearing(np.zeros(3), np.zeros(3))
 
 
+def test_a_partial_step_returns_an_empty_batch_of_the_right_width():
+    front = LogMel(Hearing(np.zeros(8), np.ones(8), window=7, stack=4))
+    for samples in (0, 80, 879):
+        rows = front.steps(np.zeros(samples))
+        assert rows.shape == (0, 56) and rows.dtype == np.float32
+    assert front.steps(np.zeros(880)).shape == (1, 56)
+
+
+def test_fit_refuses_a_single_band_broadcast_over_other_bands():
+    with pytest.raises(ValueError, match="bands"):
+        Hearing.fit([np.ones((8, 3)), np.ones((8, 1))])
+
+
+@pytest.mark.parametrize("settings", [dict(clip=np.nan), dict(scale=np.inf), dict(stack=1.5)])
+def test_hearing_checks_its_settings(settings):
+    with pytest.raises(ValueError):
+        Hearing(np.zeros(3), np.ones(3), **settings)
+
+
+@pytest.mark.parametrize("settings", [dict(window=True), dict(stack=1.5), dict(stack=0)])
+def test_window_sizes_are_checked_before_fitting_or_loading(settings):
+    with pytest.raises(ValueError, match="positive integers"):
+        Hearing.fit([np.ones((8, 3))], **settings)
+    with pytest.raises(ValueError, match="positive integers"):
+        Hearing.from_dict(dict(mean=[0], std=[1], **settings))
+
+
 def test_the_reader_front_end_turns_samples_into_the_hearings_rows():
     rng = np.random.default_rng(1)
     audio = rng.normal(size=4000)

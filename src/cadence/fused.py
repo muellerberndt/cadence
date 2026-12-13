@@ -1668,14 +1668,15 @@ if njit is not None:
         tolerance: float,
         settled: float,
         out: np.ndarray,
-    ) -> tuple[int, int, int, int, np.ndarray]:
+    ) -> tuple[int, int, int, int]:
         """A free solve at dt = 1 and no mask, in the ordinary order: every range reads the sweep
         before. A row stops at the check it is within ``settled``, or within ``tolerance`` once
         ``_FAST_PATIENCE`` sweeps are spent. Rows that stop leave
         the working arrays, so the block products cover the rows still settling. ``v``, ``s``
         and ``out`` end on every row's state and error. Returns the sweeps, the checks, the last
-        chunk's sweeps, the sweeps over the rows and what the state keeps: its publication,
-        every product stale."""
+        chunk's sweeps and the sweeps over the rows. The fast approximation
+        is not the rule's exact publication; a subsequent launch must publish from v just
+        as it does after a reload."""
         batch, n = v.shape
         ranges = starts.shape[0] - 1
         pairs = pair_pre.shape[0]
@@ -1830,19 +1831,7 @@ if njit is not None:
             row_sweeps += taken * m
         for b in range(m):  # the budget ran out: the rows still settling go home as they are
             _row_home(rows[b], b, batch, work_v, v, s, columns, starts)
-        # what the state keeps: its publication, every product stale
-        feeds = np.zeros(ranges, dtype=np.bool_)
-        size = 0
-        for q in range(pairs):
-            feeds[pair_pre[q]] = True
-            size += batch * (starts[pair_post[q] + 1] - starts[pair_post[q]])
-        kept, kept_columns, _, _, stale = _kept_room(batch * n, size, 0, ranges)
-        for b in range(batch):
-            _copy_columns(b, s, kept_columns, starts, feeds)
-        for r in range(ranges):
-            stale[r] = 1.0
-        _keep_published(v, s, kept, False, slope, threshold, rest, leak)
-        return used, checks, taken, row_sweeps, kept
+        return used, checks, taken, row_sweeps
 
 
 @functools.lru_cache(maxsize=32)
@@ -2299,10 +2288,10 @@ def fused_fast_solve(
     budget: int,
     chunk: int,
     tolerance: float,
-) -> tuple[np.ndarray, int, int, int, int, Products] | None:
+) -> tuple[np.ndarray, int, int, int, int] | None:
     """``Brain.equilibrate``'s ``fast`` solve in place on a C-ordered state of published activations
     (``_fast_solve``). Returns each row's error, the sweeps, the checks, the last chunk's sweeps,
-    the sweeps over the rows and what the state keeps; None under adaptation or another ``dt``,
+    and the sweeps over the rows; None under adaptation or another ``dt``,
     which take the ordinary solve."""
     assert available()
     batch, n = v.shape
@@ -2314,12 +2303,12 @@ def fused_fast_solve(
         return None
     _, slope, threshold, rest, leak, _, _ = _rule(neuron_model)
     out = np.empty(batch)
-    used, checks, taken, row_sweeps, kept = _fast_solve(
+    used, checks, taken, row_sweeps = _fast_solve(
         v, s, _standing(np.ascontiguousarray(drive), bias), flat, layout.starts, layout.pair_pre,
         layout.pair_post, layout.offset, slope, threshold, rest, leak, budget, chunk,
         float(tolerance), min(float(tolerance), _FAST_SETTLED), out,
     )
-    return out, used, checks, taken, row_sweeps, _kept(flat, flat, batch, kept)
+    return out, used, checks, taken, row_sweeps
 
 
 def fused_residual(

@@ -111,6 +111,29 @@ def test_the_first_format_is_refused_naming_the_release_that_loads_it(tmp_path) 
         cd.Learner.load(path)
 
 
+def test_brain_load_reads_one_snapshot_during_atomic_replacement(tmp_path, monkeypatch):
+    brain = cd.Brain.compose(3, 2, modules=(5,), backend="cpu")
+    path = brain.save(tmp_path / "life")
+    original = brain.learner.velocity.copy()
+    brain.learner.velocity = original + 0.25
+    later = brain.save(tmp_path / "later")
+    load = np.load
+    current = path
+
+    def open_snapshot(file, *args, **kwargs):
+        nonlocal current
+        if file != path:
+            return load(file, *args, **kwargs)
+        archive = load(current, *args, **kwargs)
+        current = later
+        return archive
+
+    monkeypatch.setattr(np, "load", open_snapshot)
+    loaded = cd.Brain.load(path)
+    np.testing.assert_array_equal(loaded.learner.velocity, original)
+    np.testing.assert_array_equal(cd.Brain.load(path).learner.velocity, original + 0.25)
+
+
 def test_generic_brain_resumes_identically(tmp_path) -> None:
     rng = np.random.default_rng(0)
     g = cd.Brain.compose(6, 3, modules=(16,), seed=1, recall=False)

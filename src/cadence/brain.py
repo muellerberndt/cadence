@@ -1675,12 +1675,11 @@ class Brain:
                 self.layout, compiled[0], self.neuron_model, budget, min(chunk, 16), tolerance,
             )
             if quick is not None:
-                error, used, checks, taken, row_sweeps, products = quick
+                error, used, checks, taken, row_sweeps = quick
                 result = BrainState(
                     v=current.v, activation=current.activation, adaptation=current.adaptation,
                     steps=taken,  # the fast solve keeps no running movement
                 )
-                _keep_products(result, products)
                 return Equilibrium(result, error, used, tolerance, residual_checks=checks,
                                    row_sweeps=row_sweeps)
         solved = fused_solve(

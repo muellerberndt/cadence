@@ -13,9 +13,10 @@ is installed (`[accel]` for CUDA, `[apple]` for MLX); then it takes the GPU in f
 `[fast]` adds Numba and SciPy for the CPU. `backend="cpu"` keeps a brain in NumPy float64
 ([which backend](backends.md#which-backend-should-i-use)).
 
-**Two runs read different numbers.** A run repeats to the bit on `backend="cpu"` with the same
-seeds. A brain on a device runs in float32, and a new brain chooses its backend by its size, so
-name `backend="cpu"` where the bits must repeat. A new brain also holds the recall memory with the
+**Two runs read different numbers.** For a bitwise comparison, use `backend="cpu"`, the same
+seeds, machine, libraries and [thread settings](backends.md#a-reloaded-brain-and-blas-threads).
+Automatic backend selection can put a larger brain on a device in float32.
+A new brain also holds the recall memory with the
 settings of [what `recall=True` gives a new brain](memory.md#what-recalltrue-gives-a-new-brain):
 `recall=False` composes it without the memory, and `recall_founder=True` with the memory at its
 founders. A saved brain keeps what it was saved with.
@@ -140,6 +141,17 @@ each update reaches the other, and give them disjoint plasticity masks
 ([two learners](settling.md#two-learners-on-one-graph), [heads](anatomy.md#which-synapses-a-head-owns)).
 
 ## Memory
+
+**I get a strength error with several recall heads.** The 0.108.1 package refuses this
+combination. See [multi-head consolidation](memory.md#multi-head-consolidation) for the
+checkout and an example. Keep `recall_window=1` and leave `attention`, `recall_action`
+and `recall_when` off. You can still use `learned_code`.
+
+**The journal has an entry but no lesson ran.** The first qualifying payment records the
+action. Check `brain.last_learning.get("consolidation_needed")` on later payments for the same
+action and observation. A missing value means there was no paid comparison that settled.
+A single paid row needs at least `0.05` for a lesson. With several
+streams the report adds up their needs. [How payments work](memory.md#when-a-payment-teaches-the-cortex)
 
 **A memory I switched on changes nothing.** Erase it in one of two loaded copies of the saved
 brain and compare answers ([check](memory.md#check-that-a-memory-does-the-work)).

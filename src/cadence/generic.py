@@ -1024,9 +1024,15 @@ def _saved_state(data: Mapping[str, Any], prefix: str, steps: Any) -> BrainState
     return BrainState(v, activation, adaptation, int(steps))
 
 
-def _restore_traces(held: list[tuple[Trace | History, dict[str, np.ndarray]]]) -> None:
+_HeldTraces = list[tuple[Trace | History | HeldMessage | LongTermRecords, dict[str, Any]]]
+
+
+def _restore_traces(held: _HeldTraces) -> None:
     """Return the traces ``Brain._held_traces`` held to their arrays."""
     for trace, values in held:
+        if isinstance(trace, LongTermRecords):
+            trace.resume(values)
+            continue
         for name, value in values.items():
             setattr(trace, name, value)
 
@@ -2188,7 +2194,8 @@ def _validate_recall_state(
     if "recall/mark_attention" in data:  # and its attention over the slots
         if "recall/mark" not in data:
             raise ValueError("a saved recall mark's attention belongs to a saved mark")
-        if (array("mark_attention", (batch, slots)) < 0).any():
+        attention = array("mark_attention", (batch, slots))
+        if (attention < 0).any() or (attention > 1).any():
             raise ValueError("invalid saved recall state: mark_attention")
     for name, shape in maps.items():
         array(name, shape)
@@ -2484,6 +2491,12 @@ def _validate_episodic_state(
             raise ValueError("invalid saved replay path outcomes")
 
 
+def _paid_keys(rows: np.ndarray) -> Iterator[bytes]:
+    """Keys for finite observations, with the two signs of zero comparing equal."""
+    for row in np.asarray(rows, dtype=float) + 0.0:
+        yield row.tobytes()
+
+
 def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any]) -> None:
     """The paid acts a rest replays (``recall_consolidation``), validated, into the loaded
     ``brain``: one row per observation, within the recall bank's capacity."""
@@ -2507,7 +2520,7 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         moments.shape != (count, brain.inputs)
         or moments.dtype.kind not in "biuf"
         or not np.isfinite(moments).all()
-        or len({row.tobytes() for row in np.asarray(moments, dtype=float)}) != count
+        or len(set(_paid_keys(moments))) != count
         or actions.shape != ((count,) if slots == 1 else (count, slots))
         or actions.dtype.kind not in "iu"
         or (actions < 0).any()
@@ -2515,6 +2528,7 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         or counts.shape != (count,)
         or counts.dtype.kind not in "iu"
         or (counts < 1).any()
+        or (counts > np.iinfo(np.int64).max).any()
         or drives.shape != (count, brain.connectome.n)
         or drives.dtype.kind != "f"
         or not np.isfinite(drives).all()
@@ -4621,15 +4635,16 @@ class Brain:
         greedy choices: bit for bit where the larger graph sums in the same order, within
         rounding where it does not. New slots draw random numbers of their own, so the sampled
         choices of the brain's slots follow other draws. The streams start afresh, and an
-        outcome this brain awaits stays with this brain; so does the rehearsal's reservoir
-        (``learning_rehearsal``), which the grown brain starts afresh.
+        outcome this brain awaits stays with this brain. The rehearsal reservoir
+        (``learning_rehearsal``) and journal of paid acts (``recall_consolidation``) start empty.
         Learning gives the new synapses weight: a synapse moves on what its two neurons do in the
         free and nudged phases, not on its own weight. An association's width is fixed at birth,
         so the steps its width gave keep their rates: a new slot's synapses with the association
         take the pair's, every other new synapse steps at 1. A new memory's address map takes the
         step of a new memory at this width.
 
-        Refused: a brain that records no construction (a custom anatomy); a part inside the brain's
+        Refused: a brain with a held message, bound records or learned fields; a brain that
+        records no construction (a custom anatomy); a part inside the brain's
         loop (``modules``, ``observers``, a code), which learns nothing at zero and changes the
         brain at any other start; a setting that is not a part, which ``retune`` changes; new
         slots where a memory is laid out per action (``recall_action``, ``recall_tokens``,
@@ -4688,7 +4703,8 @@ class Brain:
         Every synapse steps at this brain's rates, the grafted ones too; the donor's stay with the
         donor. The streams start afresh, as after ``reset()``.
 
-        Refused: populations either brain lacks or of different sizes; grafted regions that
+        Refused: a held message, bound records or learned fields in either brain;
+        populations either brain lacks or of different sizes; grafted regions that
         share no synapse; a donor synapse among the grafted neurons that this brain lacks, or a
         one-way donor synapse landing on half of one of this brain's reciprocal pairs; a
         different neuron model, apical compartment or apical role; a learned code's region, or
@@ -5534,11 +5550,11 @@ class Brain:
         ports = None if recall is None else (recall._device or recall).__dict__.get("trace")
         # the long-term records read as an imagined branch reads them, crediting no record's use,
         # and the learned fields' count of work returns as it was
-        kept, private = self.longterm, None
-        if kept is not None:
-            private, kept._private = kept._private, True
+        kept = self.longterm
         work = None if self.fields is None else dict(self.fields.work)
         try:
+            if kept is not None:
+                self.longterm = kept._reader()
             with self._code_attempt():
                 self._prepare(x)
                 drive = self._moment_drive(x)
@@ -5549,11 +5565,10 @@ class Brain:
                 warm = agent.state
             return np.asarray(agent.value(self.learner.free(drive, warm=warm)), dtype=float)
         finally:
+            self.longterm = kept
             self._resume(held)
             if recall is not None and ports is not None:
                 (recall._device or recall).__dict__["trace"] = ports
-            if kept is not None and private is not None:
-                kept._private = private
             if self.fields is not None and work is not None:
                 self.fields.work.clear()
                 self.fields.work.update(work)
@@ -6086,9 +6101,9 @@ class Brain:
         found = _moment.one_call(self, x, state, 0, spans, after)
         if found is None or found[3][0] != 0:
             return None
-        c, rooms, flat, out, begun = found
+        c, rooms, _, out, begun = found
         (_, drive, key, q, attention, ports, v, a, s, residual, used, checks, taken, row_sweeps,
-         kept, action, clear, stepped, source, cortex, focus) = out
+         action, clear, stepped, source, cortex, focus) = out
         if begun:
             attention.flags.writeable = False
             recall._attended = attention
@@ -6097,7 +6112,7 @@ class Brain:
         recall._head_reads = None
         if recall.drive_gain:
             recall.trace = ports
-        free = _moment.solved_state(flat, rows, v, a, s, taken, kept)
+        free = BrainState(v=v, activation=s, adaptation=a, steps=taken)
         self._last_settlement = MappingProxyType(
             self._settlement("act", residual, used, checks, row_sweeps)
         )
@@ -6165,9 +6180,9 @@ class Brain:
         found = _moment.one_call(self, x, state, 1, spans, motor)
         if found is None or found[3][0] != 0:
             return None
-        c, _, flat, out, _ = found
+        c, _, _, out, _ = found
         _, drive, key, q, attention, ports, v, a, s, residual, used, checks, taken = out[:13]
-        row_sweeps, kept, answer = out[13:16]
+        row_sweeps, answer = out[13:15]
         recall.last = _Moment(x, c, q, key, x)
         attention.flags.writeable = False
         recall._attended = attention
@@ -6189,7 +6204,7 @@ class Brain:
             self._read_key(x, x, recall, trace, store), drive.copy(), recall.last,
             recall._attended, recall.trace, self._read_named(recall, trace, store),
         )
-        free = _moment.solved_state(flat, rows, v, a, s, taken, kept)
+        free = BrainState(v=v, activation=s, adaptation=a, steps=taken)
         graph = self.brain
         self._judged = (
             graph, graph._efficacy, graph._bias, self.learner.config, "act", state,
@@ -6987,8 +7002,11 @@ class Brain:
         report = dict.fromkeys(("rows", "moments", *presentations), 0.0)
         lengths = [len(episode) for episode in moments]
         held = self._streams()
+        records = self.longterm
         private, self._surprise_private = self._surprise_private, True  # no moment of the streams
         try:
+            if records is not None:
+                self.longterm = records.branch()
             for length in dict.fromkeys(lengths):
                 rows = [row for row, count in enumerate(lengths) if count == length]
                 episode = np.stack([moments[row] for row in rows], axis=1)
@@ -7005,14 +7023,14 @@ class Brain:
             report["refused"] = 1.0
         finally:
             self._surprise_private = private
+            self.longterm = records
             self._resume(held)
         return report
 
-    def _held_traces(self) -> list[tuple[Trace | History, dict[str, np.ndarray]]]:
-        """The working trace, the efference copy and the heard history with copies of their
-        arrays (``arrays()``), for ``_restore_traces`` after settling a moment that is not the
-        stream's own."""
-        held: list[tuple[Any, dict[str, np.ndarray]]] = [
+    def _held_traces(self) -> _HeldTraces:
+        """The stream traces, including turns and unfinished questions, for
+        ``_restore_traces`` after settling a moment that is not the stream's own."""
+        held: _HeldTraces = [
             (trace, {name: value.copy() for name, value in trace.arrays().items()})
             for trace in (self.working_memory, self.efference, self.history)
             if trace is not None
@@ -7022,9 +7040,7 @@ class Brain:
                 (self.message, {n: v.copy() for n, v in self.message.streams().items()})
             )
         if self.longterm is not None:  # its turns; the records keep what was written
-            held.append(
-                (self.longterm, {n: v.copy() for n, v in self.longterm.streams().items()})
-            )
+            held.append((self.longterm, self.longterm.snapshot()))
         return held
 
     def _streams(self) -> tuple[Any, ...]:
@@ -8253,15 +8269,31 @@ class Brain:
         needed = np.maximum(gave - self._given(state, action, heat, vote=self._quiet_vote), 0.0)
         return (x, action, needed, quiet)
 
+    def _paid_matches(self, observations: np.ndarray, *, advance: bool) -> list[int]:
+        """The previous row for each observation, or -1. Lessons use the old journal;
+        recording also sees earlier payments in this batch, in order."""
+        moments = self.paid_moments
+        if len(observations) == 1:
+            same = np.flatnonzero((moments == observations[0]).all(axis=1))
+            return [int(same[0]) if len(same) else -1]
+        latest = {key: index for index, key in enumerate(_paid_keys(moments))}
+        matches = []
+        for index, key in enumerate(_paid_keys(observations), start=len(moments)):
+            matches.append(latest.get(key, -1))
+            if advance:
+                latest[key] = index
+        return matches
+
     def _paid_before(self, x: np.ndarray, action: np.ndarray) -> np.ndarray:
         """How often each row's act paid before on its observation, as the journal of paid
         acts holds it (``paid_counts``): zero for an observation it does not hold, or holds
         with another act."""
         before = np.zeros(len(x))
-        for row in range(len(x)):
-            same = np.flatnonzero((self.paid_moments == x[row]).all(axis=1))
-            if len(same) and np.array_equal(self.paid_actions[same[0]], action[row]):
-                before[row] = self.paid_counts[same[0]]
+        if not len(x) or not len(self.paid_counts):
+            return before
+        for row, previous in enumerate(self._paid_matches(x, advance=False)):
+            if previous >= 0 and np.array_equal(self.paid_actions[previous], action[row]):
+                before[row] = self.paid_counts[previous]
         return before
 
     def _consolidate(
@@ -8358,36 +8390,33 @@ class Brain:
             votes = np.zeros((len(counts), vote.shape[1]))
         if votes is not None and vote is None:
             vote = np.zeros((len(x), votes.shape[1]))
-        drawn = np.asarray(heat, dtype=float).reshape(1, -1)
-        for row in range(len(x)):
-            count = 1
-            same = np.flatnonzero((moments == x[row]).all(axis=1))
-            if len(same):
-                at = int(same[0])
-                if np.array_equal(actions[at], action[row]):
-                    count = int(counts[at]) + 1
-                moments, actions = np.delete(moments, at, axis=0), np.delete(actions, at, axis=0)
-                counts, drives = np.delete(counts, at, axis=0), np.delete(drives, at, axis=0)
-                heats, shares = np.delete(heats, at, axis=0), np.delete(shares, at, axis=0)
-                if votes is not None:
-                    votes = np.delete(votes, at, axis=0)
-            moments = np.concatenate([moments, x[row : row + 1]])
-            actions = np.concatenate([actions, np.asarray(action[row : row + 1], np.int64)])
-            counts = np.append(counts, count)
-            drives = np.concatenate([drives, np.asarray(quiet[row : row + 1], dtype=float)])
-            heats = np.concatenate([heats, drawn])
-            shares = np.append(shares, float(gave[row]))
-            if votes is not None and vote is not None:
-                votes = np.concatenate([votes, vote[row : row + 1]])
-        keep = slice(max(len(counts) - recall.capacity, 0), None)
-        self.paid_moments, self.paid_actions, self.paid_counts = (
-            moments[keep], actions[keep], counts[keep].astype(np.int64)
-        )
-        self.paid_drives, self.paid_heats, self.paid_shares = (
-            drives[keep], heats[keep], shares[keep]
-        )
-        if votes is not None:
-            self._paid_votes = votes[keep]
+        drawn = np.broadcast_to(np.asarray(heat, dtype=float).reshape(1, -1),
+                                (len(x), heats.shape[1]))
+        start = len(counts)
+        actions = np.concatenate([actions, np.asarray(action, np.int64)])
+        counts = np.concatenate([counts, np.ones(len(x), dtype=np.int64)])
+        latest = np.ones(len(counts), dtype=bool)
+        limit = np.iinfo(counts.dtype).max
+        for row, previous in enumerate(self._paid_matches(x, advance=True), start=start):
+            if previous >= 0:
+                latest[previous] = False
+                if np.array_equal(actions[previous], actions[row]):
+                    counts[row] = min(int(counts[previous]) + 1, limit)
+        keep = np.flatnonzero(latest)[-recall.capacity:]
+        old = keep[keep < start]
+        new = keep[keep >= start] - start
+
+        def joined(held: np.ndarray, added: np.ndarray) -> np.ndarray:
+            return np.concatenate([held if len(old) == start else held[old],
+                                   added if len(new) == len(x) else added[new]])
+
+        self.paid_moments = joined(moments, x)
+        self.paid_actions, self.paid_counts = actions[keep], counts[keep]
+        self.paid_drives = joined(drives, np.asarray(quiet, dtype=float))
+        self.paid_heats = joined(heats, drawn)
+        self.paid_shares = joined(shares, np.asarray(gave, dtype=float))
+        if votes is not None and vote is not None:
+            self._paid_votes = joined(votes, vote)
 
     def _rest_arguments(self, rest: Any) -> dict[str, Any] | None:
         """``step``'s and ``live``'s ``rest=``, as ``rest``'s arguments, refused before
@@ -9096,17 +9125,17 @@ class Brain:
         """
         import json
 
-        from .checkpoint import _written
+        from .checkpoint import _learner_from_arrays, _written
 
         path = _written(path)
         with np.load(path, allow_pickle=False) as archive:
             data: Mapping[str, Any] = archive
-            if "generic" in archive:
+            if "generic" in archive.files:
                 raise ValueError(
                     "this checkpoint is a cadence-generic file, which 0.84.3 and earlier wrote: "
                     "cadence 0.94.0 loads it and saves the format this version reads"
                 )
-            if "brain" not in archive:
+            if "brain" not in archive.files:
                 raise ValueError("not a Brain checkpoint; use Learner.load for a learner")
             saved = json.loads(str(archive["brain"]))
             readable = (
@@ -9164,8 +9193,8 @@ class Brain:
                 asked = "cpu" if run is None else run.backend
                 device = None if run is None else run.device
                 place_later = run is None
-            learner = Learner.load(
-                path, backend=cast(Backend, asked), device=device, precision=precision
+            learner = _learner_from_arrays(
+                data, backend=cast(Backend, asked), device=device, precision=precision
             )
             if "learning_credit" in named:
                 from .checkpoint import _has_learning_credit

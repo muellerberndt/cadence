@@ -1,5 +1,7 @@
 """Run the reader's actual introductory snippets and check local documentation links."""
 
+import ast
+import inspect
 import re
 import runpy
 from pathlib import Path
@@ -107,6 +109,47 @@ def test_introductory_python_snippets(page, tmp_path, monkeypatch):
         exec(compile(code, f"{page}:python-block-{index + 1}", "exec"), namespace)
     if page == "README.md":
         assert namespace["brain"].last_arousal is not None
+
+
+def test_api_signatures_match_the_public_calls():
+    """Check parameter order, defaults and keyword-only arguments without running the prose."""
+    import cadence as cd
+    from cadence.blocks import block_contrast
+    from cadence.space.map import Map
+    from cadence.space.physics import Physics
+    from cadence.stream import Message
+
+    page = (ROOT / "docs/api.md").read_text()
+
+    def parameters(text):
+        return ast.unparse(ast.parse(f"def documented({text}): pass").body[0].args)
+
+    def check(call, text):
+        actual = inspect.signature(call)
+        params = [param.replace(annotation=inspect.Parameter.empty)
+                  for param in actual.parameters.values() if param.name != "self"]
+        signature = inspect.Signature(params)
+        assert parameters(text) == parameters(str(signature)[1:-1]), call.__qualname__
+
+    for call in (cd.Brain, Message, cd.Recall, cd.SynapticMemory, Map, Physics,
+                 cd.LearnerConfig, cd.ActorCriticConfig, block_contrast):
+        match = re.search(rf"^{call.__name__}\((.*?)\)(?: -> [^\n]+)?$", page, re.M | re.S)
+        assert match, call.__name__
+        check(call, match[1])
+
+    for owner, start, end in [
+        (cd.Brain, "### Methods", "### Attributes"),
+        (cd.Recall, 'Recall(connectome,', 'FastSynapses(pre,'),
+        (Map, "## The map of things", "### Learned physics"),
+        (cd.Learner, "| `Learner` member", "Construction refuses duplicate"),
+    ]:
+        section = page.split(start, 1)[1].split(end, 1)[0]
+        methods = re.findall(r"^\| ([^|]+)\|", section, re.M)
+        calls = re.findall(r"`(?:\w+\.)?(\w+)\((.*?)\)(?: -> [^`]+)?`", "\n".join(methods))
+        assert calls, owner.__name__
+        for name, text in calls:
+            if name != "deepcopy":
+                check(getattr(owner, name), text)
 
 
 def test_every_guide_opens_with_its_title():

@@ -952,14 +952,15 @@ What holding a map means:
   brain's connectome. A brain holds one map.
 - **Saved with the brain.** `brain.save` writes the map's settings, codes and carried state
   under `space/`, and `Brain.load` restores them. A brain without a map saves no `space/` key.
-- **What the brain reads.** `brain.space.observation()` gives `where`, one value a cell (832
-  for the built-in map), and `what`, one a code unit (16), as the latest moment settled them.
+- **What the brain reads.** By default, `brain.space.observation()` gives `where`, one value
+  per cell (832 for the built-in map), and `what`, one per code unit (16). With
+  `read="sheet"` the input consists of `sheet` and optionally `fields`, as above.
   With the map in `trained=` the read is the sense `space`, after the brain's own inputs
   (`brain.senses["space"]`): an observation carries the brain's own senses, as a dict or as
   rows of their width, and the brain reads its map at every operation that takes observations.
   A row of the whole width (`brain.inputs`) is taken as it is, the map's part as given: the
   form of a recorded row, and of a read the caller imagines. A brain composed with
-  `inputs=map.count + map.units` and `brain.space = map` takes the read from its caller (the
+  `inputs=sum(map.reads().values())` and `brain.space = map` takes the read from its caller (the
   long form above).
 - **Beside trained modules.** `trained=[module, "place"]` builds the brain around the module
   with the map among its senses: the brain's own inputs, the map's read, then the module's

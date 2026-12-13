@@ -181,9 +181,9 @@ of a stem and a number that leaves the number of a word without one open
 
 ## Teaching inside a stream: `step(teacher=...)`
 
-`step(observations, *, reward=None, done=None, teacher=None, salience=None, bootstrap=None)`
-does a whole moment: it learns from the preceding action's outcome, teaches the label of the
-present observation, then samples and returns the next action.
+`step` learns from the preceding action's outcome, teaches the label of the present
+observation, then samples and returns the next action. Here the teacher labels the second
+cue. The body executes the action the brain actually returns.
 
 ```python
 cue_now, cue_next = cues[[0]], cues[[1]]
@@ -191,9 +191,7 @@ cue_now, cue_next = cues[[0]], cues[[1]]
 stepped = Brain.compose(4, 2, modules=(16, 8), seed=7)
 action = stepped.step(cue_now)
 reward = (action == 0).astype(float)                # the body pays action 0
-action = stepped.step(cue_next, reward=reward, done=np.array([False]))
-stepped.act(cue_next, greedy=True)                  # a teacher acted instead; nothing to credit
-shown = stepped.lesson(cue_next, np.array([1]))     # teach the shown action
+action = stepped.step(cue_next, reward=reward, done=np.array([False]), teacher=np.array([1]))
 assert stepped.last_learning["demonstrations"] == 1.0
 ```
 
@@ -204,6 +202,7 @@ assert stepped.last_learning["demonstrations"] == 1.0
 | `bootstrap` | an ended row | per-row value of a truncated episode's last observation; omitted, an ended row bootstraps from zero |
 | `salience` | the preceding outcome | nonnegative per row; defaults to `abs(reward)` for consolidation |
 | `teacher` | the present observation | changes graph parameters |
+| `rest` | a pause after feedback and before teaching or acting | with [consolidation](memory.md#consolidation-at-rest-opt-in), pass `True`, a lesson limit or the arguments of `rest()` |
 
 Call `step` once per real transition. `act(observations, *, greedy=False, temperature=None)` and
 `learn(reward, done, next_observations, *, bootstrap=None, salience=None)` split the moment when
@@ -212,10 +211,12 @@ labels; the brain's own guesses can reinforce mistakes. A `teacher` label writes
 record, except under `memory_choice=True`, where it is recorded and zero outcomes in the middle
 of an attempt write nothing ([episodic memory](memory.md#how-it-works)).
 
-When a teacher's action ran in place of the issued one, as at the end of the example, replace the
-issued action with a greedy `act`, which learns nothing from it, and teach the shown action with
-`lesson(observations, labels)`; the next `step` takes no reward. A reward reported for the shown
-action would credit an action that did not run.
+**When the teacher takes control.** If a teacher will execute the move, first deliver any
+pending outcome with `learn`. Teach the shown move with `lesson(observations, labels)`, then
+use a greedy `act` to advance the stream without awaiting a reward. If the teacher intervened
+after a sampled action was issued, a greedy `act` clears that pending action but also records
+another moment. Never pay the brain for an action it did not execute. The next `step` after
+a greedy act takes no reward.
 
 **Saying a symbol once per event.** A label at one step of an event, with blank on the rest, teaches
 the brain *when* to answer as well as *what*. Put that step where the input marks the event: in
@@ -397,17 +398,17 @@ A curriculum is the order in which lessons come. Three rules of thumb:
 
 `learning_rehearsal=r` (opt-in, founder 0) replays earlier lessons alongside the new ones.
 
-- **The reservoir.** A uniform sample of every lesson row (512 rows, a constant), each row with
-  its episode: the moments its stream heard since the episode began (at a
-  `reset`, or where a `done` ended the stream's attempt), at most as many as the recall memory
-  keeps slots (its `capacity`, 128 in a new brain; 64 without a recall memory), then the moment it
-  was taught on. The reservoir holds up to 512 episodes of up to that many moments each.
+- **The reservoir.** A uniform sample of lesson rows, up to `LearnerConfig.rehearsal_capacity`
+  (512 by default). Each row holds the latest moments its stream heard since a `reset` or
+  `done`, followed by the moment it was taught on. The total **including the taught moment**
+  is at most the recall memory's `capacity` (128 in a new brain; 64 without a recall memory).
 - **The replay.** After each lesson `r` times the lesson's rows (at least one) are drawn. The rows
   of equally long episodes replay together on fresh streams, as after `reset`. They hear every
   moment before the last as a greedy `act` hears it (a learned code takes no step on them) and are
   taught at the last as a lesson teaches, under the same rule, so with `learning_surprise=True`
   only the rows the brain answers wrong move it. The memories are read under the present
-  parameters, and a recall read's maps take their lesson with the cortex.
+  parameters, and a recall read's maps take their lesson with the cortex. Replay reads
+  long-term records without writing them, deepening them or advancing their age.
 - **The live streams.** Every stream then returns to the state it was in, the recall memory's
   slots, `told` and `focus` among it, and continues under the parameters the replay taught.
 - **Limits.** A replayed lesson writes no demonstration to the episodic records. A refused act or

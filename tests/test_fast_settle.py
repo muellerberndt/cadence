@@ -71,10 +71,12 @@ def test_the_state_it_leaves_reads_as_any() -> None:
     fast = graph.equilibrate(drive, budget=256, tolerance=3e-3, fast=True)
     plain = cd.BrainState(np.array(fast.state.v), np.array(fast.state.activation),
                           np.array(fast.state.adaptation), fast.state.steps)
-    np.testing.assert_allclose(graph.residual(drive, fast.state), graph.residual(drive, plain),
-                               atol=1e-11)
-    np.testing.assert_allclose(graph.settle_batch(drive, steps=4, state=fast.state).v,
-                               graph.settle_batch(drive, steps=4, state=plain).v, atol=1e-11)
+    for steps in (0, 4):
+        warm = graph.settle_batch(drive, steps=steps, state=fast.state)
+        rebuilt = graph.settle_batch(drive, steps=steps, state=plain)
+        np.testing.assert_array_equal(warm.activation, rebuilt.activation)
+        np.testing.assert_array_equal(warm.v, rebuilt.v)
+    np.testing.assert_array_equal(graph.residual(drive, fast.state), graph.residual(drive, plain))
     # a second solve from it, and the fast solve from a state another solve left
     fast2 = graph.equilibrate(drive, state=fast.state, budget=64, tolerance=1e-6, fast=True)
     assert fast2.qualified.all()

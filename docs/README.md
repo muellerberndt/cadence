@@ -10,8 +10,9 @@ Cadence is a Python library for building brains that learn while they live. A br
 observation, **settles** (its neurons drive each other until their activity comes to rest), reads
 an action off the settled state, and learns from what that action brings.
 
-Animal and human brains learn from experience and not by backpropagation with gradient descent.
-Cadence is designed the same way: its connections change locally while the brain keeps running.
+Cadence takes inspiration from how animals learn from experience. Its connections change locally
+while the brain keeps running. [How learning works](settling.md#learning-the-freenudged-rule)
+explains what each connection measures.
 
 There is no separate training phase and no inference mode: the brain you train is the brain that
 acts, and it keeps its memories from one moment to the next. The default brain, **System 1**,
@@ -135,6 +136,7 @@ Then, as your brain needs them:
 | To train on a dataset, a teacher, rewards or another brain | `lesson`, `step`, `targets=`, `weights=` | [Train a brain](teach.md) |
 | The world to pay for good actions | `step(reward=...)`, `live`, `actor_eta` | [Learning from reward](reward.md) |
 | A memory for a task | the comparison table | [Memory](memory.md) |
+| To read several facts together and learn repeated answers from reward | `recall_heads`, `recall_strength`, `recall_importance`, `recall_consolidation` | [Multiple heads and consolidation](memory.md#multi-head-consolidation) |
 | Senses: images, continuous readings, codes | image `inputs`, `cd.PopulationCode`, `code=units`, `learned_code=units` | [Senses](senses.md) |
 | Several senses, each declared once and given by name; a brain that reads a map of things itself | `senses={name: width}`, `trained=["place"]` | [Senses by name](senses.md#senses-by-name), [a brain that knows where things are](modules.md#a-brain-that-knows-where-things-are) |
 | A body that acts on where things are from it (a bearing, a distance), its memories keyed on a fixed code | `code=units, cortex_reads="both"` (opt-in) | [What the cortex reads](senses.md#what-the-cortex-reads), [a body that acts on what it senses](assembly.md#a-body-that-acts-on-what-it-senses) |

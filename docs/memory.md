@@ -7,6 +7,12 @@ Everything else is computed again from the present observation. A new brain hold
 away. This page starts with what each memory is, in plain words, then helps you choose, with a
 minimal example of each; the reference for every memory follows.
 
+- [Choose a memory by task](#by-situation) and [check what it contributes](#check-that-a-memory-does-the-work).
+- [Configure the recall bank](#recall-settings), [read several facts](#several-heads-opt-in)
+  or [combine multiple heads with consolidation](#multi-head-consolidation).
+- [Keep frequently needed answers](#consolidation-what-the-memory-is-used-for-often-opt-in)
+  and [replay them at rest](#consolidation-at-rest-opt-in).
+
 Here a brain hears a name stated with a value, then something else, and later the name alone: the
 recall memory brings the value back into the settle.
 
@@ -1064,8 +1070,13 @@ read on the moment's input.
 
 ### Several heads (opt-in)
 
-One held read delivers one record cleanly, or a weighted mixture of several whose bindings the
-cortex has to untangle. `recall_heads=k` reads the same bank through k heads in one moment:
+One head returns a record or a weighted mixture of records. Set `recall_heads=k` to read
+the same bank through k heads in one moment. Choose the kind of key first.
+
+| Each slot represents | Settings |
+| --- | --- |
+| A single event | `recall_heads=2` with the default window of 1. This supports [consolidation](#multi-head-consolidation). |
+| A sequence of events | `learned_code=8, attention=True, recall_heads=2` as below. This recipe requires a window of at least 2. |
 
 ```python
 heads_brain = Brain.compose(
@@ -1528,8 +1539,13 @@ in a hundred of its last 128 moments, and a taught answer about a fact told once
 since falls from .93 to .33 right at a gap of 0.875 of the capacity. Within the protected half
 the answers are those of the bank without the option.
 
-**Where it holds.** The law holds for a memory of one head over single events: `recall_heads`
-above 1, `recall_window` above 1 (so `attention=True`), `recall_action` and `recall_when` are
+**Several heads.** With `recall_heads` above 1, `p` is the sum of the heads' shares of that
+slot. Each head takes only what earlier heads left, so a slot can be renewed or released at most
+once per moment. Importance credits the same combined shares. The relative focus and the optional
+match sense still follow the first head.
+
+**Where it holds.** The law holds over single events:
+`recall_window` above 1 (so `attention=True`), `recall_action` and `recall_when` are
 refused beside it by name, and so is `Lives`. Its bank stays on the host. With
 `learning_compiled_moment` its moments run in turn on the general path, and on a torch device
 the solve runs there and the bank beside it on the host. `recall_again` and `recall_kept` retune
@@ -1589,8 +1605,9 @@ maps that learn from the reward (`recall_position_reward`) can teach a read that
 at a place instead, and then the place's moments are credited. A memory keyed on raw observations
 credits their raw cells; keyed on a learned code (`learned_code=units`), it credits what the code
 holds. A hurt credits a read as a pay does, so a memory whose read avoided harm is kept only where
-that read was followed by an outcome. It needs `recall_strength` and holds where that holds: one
-head over single events, on the host, without `Lives`. `recall_importance_most` retunes in a life;
+that read was followed by an outcome. Importance requires [strength](#a-slots-strength-opt-in).
+One or more heads read single events on the host, outside `Lives`. With several heads the
+combined attention on each slot determines its credit. `recall_importance_most` retunes in a life;
 `recall_importance` is a construction setting. A brain with the option saves the feature
 `recall_importance` in its record and the worth in `memories/recall/worth` and
 `memories/recall/worth_stats`.
@@ -1606,6 +1623,43 @@ reads the memory, so a row the memory answers teaches the cortex nothing however
 With `recall_consolidation=rate` (beside `recall_importance`) an act that keeps paying because of
 the memory's read is taught to the cortex, one small lesson at each payment after the first. It is
 off at 0, and off a brain is the brain with importance alone, to the bit.
+
+#### Multi-head consolidation
+
+The combination below requires a checkout containing this change. The published 0.108.1
+package rejects multiple heads with strength. From the repository root, install the checkout
+with `python -m pip install -e .`.
+
+```python
+import numpy as np
+from cadence import Brain
+
+reader = Brain.compose(
+    inputs=8, actions=2, modules=(16,), seed=1,
+    recall_heads=2, recall_strength=True, recall_importance=True,
+    recall_consolidation=0.25,
+)
+observations = np.eye(8)
+choice = reader.step(observations[[0]])
+reward = np.array([0.25, 1.0])[choice]
+reader.step(observations[[1]], reward=reward)
+assert len(reader.recall.attended_heads) == 2
+assert reader.last_learning["consolidation_taught"] == 0.0
+```
+
+Here either action pays, with a larger reward for action 1. Strength helps a slot survive
+repeated use. Importance credits the records that contributed
+to an outcome. Consolidation compares the chosen action with what the brain would do if
+**all** heads were silent. The first payment can enter the journal. A later payment for
+the same observation and action can teach one lesson, even when several heads contributed.
+The longer example below shows how to check that learning occurred.
+
+Use the default single-event keys or add `learned_code` on its own. Leave `attention=True`
+off because its [windowed keys](#single-head-learned-code-attention-opt-in) require at least
+two events. The separate settings `consolidation` and [`actor_consolidation`](reward.md#consolidation-opt-in)
+control the associative store and actor respectively.
+
+#### When a payment teaches the cortex
 
 | What happens | What it does |
 | --- | --- |
@@ -1705,9 +1759,11 @@ it was observed, at most `recall_capacity` rows, and the row paid least recently
 that pays again after its row left begins anew. The lesson is judged and given on the moment
 without the recall memory's read alone: the associative store's read and every carried trace stay
 in it. `predict`, which reads no memory and no trace, is another reading and can differ from it.
-In `last_learning`, `report["consolidation_paid"]` counts the paid rows of the latest outcome,
+When a sampled action pays and the comparison settles, `brain.last_learning` includes
+consolidation counters. Otherwise those keys are absent. `"consolidation_paid"` counts the paid rows,
 `"..._needed"` sums their need, and `"..._taught"` and `"..._rehearsed"` count the rows taught and
-replayed. It needs `recall_importance`, holds where that holds, and retunes in a life.
+replayed. In a batch, the lesson rate uses the mean need of the rows taught.
+`recall_consolidation` requires `recall_importance` and can be retuned during a life.
 
 ### Consolidation at rest (opt-in)
 
@@ -1853,9 +1909,9 @@ against the observer's .686 ([the protocol and its outcome](../benchmarks/system
 The chamber builds the one-way return by setting and freezing the relevant synapses after
 composition.
 
-**What it needs and where it holds.** It needs `recall_strength` and holds where that holds: one
-head over single events, on the host. It is a construction setting: the region is part of the
-anatomy. A brain with it saves the feature `recall_sense` in its record.
+**What it needs and where it holds.** The sense requires [strength](#a-slots-strength-opt-in)
+and reads single events on the host. With several heads it reports the first head's match.
+Choose it at construction. A brain with it saves the feature `recall_sense` in its record.
 
 ### Recall cost
 
@@ -3374,7 +3430,7 @@ copy stays behind to split the read.
 | `direct` | twice the expansion | A memory of at most this many slots scores every slot |
 | `depth` | `2.0` | The depth at which a record fades at half the rate; `inf` reads recent use alone |
 | `hold` | 8 capacities | Moments the depth is kept over; `inf` keeps the whole sum |
-| `idle` | a sixteenth of the capacity | Moments the recent use is kept over |
+| `idle` | a sixteenth of the capacity, at least 2 | Moments the recent use is kept over |
 | `revise` | `0.9` | The cosine at which a written key is a held record told again; 0 appends every write |
 | `fade` | `True` | `False` replaces the slot written longest ago, as the recall memory drops its oldest |
 | `seed` | `0` | Draws the address's projection |

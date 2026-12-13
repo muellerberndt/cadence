@@ -68,6 +68,36 @@ def test_finish_reads_the_beliefs_against_a_word_list_where_one_is_given():
     assert reader.finish() == "ab" and words.seen == [(len(reader.actions), ALPHABET.size)]
 
 
+@pytest.mark.parametrize("window", [2, 4, 7, 24])
+def test_streamed_windows_match_full_audio_without_retaining_the_block(window, monkeypatch):
+    front = Hearing(np.zeros(MELS), np.ones(MELS), window=window, stack=4)
+    brain = Brain.compose(MELS * window, ALPHABET.size, modules=(8,), recall=False, backend="cpu")
+    reader = StreamReader(brain, front, alphabet=ALPHABET)
+    sound = audio(3, 1.07)
+    seen = []
+    original = front.rows
+
+    def capture(held):
+        result = original(held)
+        seen.append(result)
+        return result
+
+    expected = front.steps(log_mel(sound, mels=MELS))
+    with monkeypatch.context() as patch:
+        patch.setattr(front, "rows", capture)
+        for block in np.split(sound, [401, 811, 1253, 6421]):
+            reader.push(block)
+    np.testing.assert_array_equal(np.concatenate(seen), expected)
+    assert reader._samples.base is None and reader._frames.base is None
+    assert len(reader._frames) < max(window, front.stack)
+
+
+@pytest.mark.parametrize("temperature", [0, -1, np.nan, np.inf])
+def test_invalid_temperature_is_refused_before_reading(temperature):
+    with pytest.raises(ValueError, match="temperature"):
+        StreamReader(ears(2), hearing(), alphabet=ALPHABET, temperature=temperature)
+
+
 def test_a_brain_of_another_symbol_count_is_refused():
     with pytest.raises(ValueError):
         StreamReader(ears(2), hearing())

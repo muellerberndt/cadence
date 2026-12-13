@@ -104,6 +104,31 @@ def test_a_paid_read_credits_the_keys_it_attended():
     assert np.allclose(brain.recall.worth, (before + 2.0 * credit) * stay)
 
 
+def test_invalid_credit_and_release_leave_the_pending_read_available():
+    brain = compose(recall_heads=3, recall_consolidation=0.25)
+    told = fact(np.random.default_rng(4), 0)
+    brain.act(told, greedy=True)
+    brain.step(cue(told))
+    recall = brain.recall
+    credit = recall._acted_credit.copy()
+    depth, worth = recall.depth.copy(), recall.worth.copy()
+    for invalid in (np.nan, np.inf, -1.0):
+        with pytest.raises(ValueError, match="salience"):
+            recall.paid(np.array([invalid]))
+        with pytest.raises(ValueError, match="attention"):
+            recall.release(np.full_like(depth, invalid))
+    with pytest.raises(ValueError, match="attention"):
+        recall.release(np.full_like(depth, 1.01))
+    with pytest.raises(ValueError, match="boolean"):
+        recall.paid(np.ones(1), released=np.ones(2, dtype=bool))
+    np.testing.assert_array_equal(recall.depth, depth)
+    np.testing.assert_array_equal(recall.worth, worth)
+    np.testing.assert_array_equal(recall._acted_credit, credit)
+    recall.paid(np.ones(1))
+    np.testing.assert_array_equal(recall.worth, worth + credit[0])
+    assert recall._acted_credit is None
+
+
 def test_harm_credits_as_pay_does_and_zero_credits_nothing():
     worths = {}
     for reward in (1.0, -1.0, 0.0):
@@ -331,3 +356,8 @@ def test_a_saved_mark_is_refused_without_its_option_or_its_pending_action(tmp_pa
     np.savez(tmp_path / "wrong.npz", **wrong)
     with pytest.raises(ValueError, match="mark"):
         cd.Brain.load(tmp_path / "wrong.npz")
+    attention = next(name for name in arrays if name.endswith("recall/mark_attention"))
+    arrays[attention][0, 0] = 1.1
+    np.savez(tmp_path / "overpaid.npz", **arrays)
+    with pytest.raises(ValueError, match="mark_attention"):
+        cd.Brain.load(tmp_path / "overpaid.npz")
