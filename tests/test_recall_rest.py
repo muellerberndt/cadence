@@ -585,6 +585,13 @@ def _share_over_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarra
     return float(np.prod([p[slot, choice] for slot, choice in enumerate(act)]))
 
 
+def _shares_of_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarray) -> np.ndarray:
+    """Each motor slot's share of its choice in ``act`` on ``drive`` at the slots' ``heat``."""
+    p = np.asarray(brain.basal_ganglia.probabilities(
+        brain._qualified(drive, operation="predict"), heat))[0]
+    return np.array([p[slot, choice] for slot, choice in enumerate(act)])
+
+
 def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
     """A brain that answers in two motor slots keeps a paid act as a row of the slots' choices
     with a temperature for each slot, saves and loads it, and a rest teaches it as it teaches
@@ -605,9 +612,9 @@ def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
             again = np.asarray(brain.step(question)).reshape(-1).tolist()
             agent = brain.basal_ganglia
             with_read = np.asarray(agent.probabilities(agent.state, brain._heat))[0]
-            given = float(np.prod([with_read[slot, choice] for slot, choice in enumerate(again)]))
-            alone = _share_over_slots(brain, brain._quiet, brain._heat, np.array(again))
-            pays = given - alone >= cd.Recall.USED and act in (None, again)
+            given = np.array([with_read[slot, choice] for slot, choice in enumerate(again)])
+            alone = _shares_of_slots(brain, brain._quiet, brain._heat, np.array(again))
+            pays = (given - alone).max() >= cd.Recall.USED and act in (None, again)
             if act is None and not pays:
                 brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
                 break

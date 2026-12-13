@@ -275,7 +275,7 @@ def test_the_need_is_how_much_more_often_the_brain_gives_the_act_with_the_read()
     assert brain._heat.tolist() == [0.0] and brain._gave.tolist() == [1.0]  # its best guess
 
 
-def test_over_motor_slots_the_share_is_their_product():
+def test_over_motor_slots_each_slot_keeps_its_share():
     rng = np.random.default_rng(8)
     brain = cd.Brain.compose(WIDTH, 6, slots=(4, 2), modules=(8,), seed=5, backend="cpu",
                              episodic=False, recall_capacity=8, recall_strength=True,
@@ -288,7 +288,7 @@ def test_over_motor_slots_the_share_is_their_product():
     for first in range(4):
         for second in range(2):
             share = brain._given(state, np.array([[first, second]]), heat)[0]
-            assert share == pytest.approx(p[0, first] * p[1, second])
+            assert share == pytest.approx([p[0, first], p[1, second]])  # the act's: product
 
 
 def test_a_paid_act_is_judged_on_its_moment_without_the_read():
@@ -437,7 +437,8 @@ def test_the_lessons_step_is_the_need_of_an_act_that_paid_before():
     for share in (1.0, 0.2):
         twin = copy.deepcopy(brain)
         before = synapses(twin)
-        report = twin._consolidate(x, action, np.array([share]), quiet, reward=paid)
+        report = twin._consolidate(x, action, np.array([share]), quiet, np.array([[True]]),
+                                   reward=paid)
         assert report["consolidation_taught"] == 1.0
         assert report["consolidation_needed"] == pytest.approx(share)
         moved[share] = float(np.abs(synapses(twin) - before).sum())
@@ -447,7 +448,8 @@ def test_the_lessons_step_is_the_need_of_an_act_that_paid_before():
                                (1.0, action, np.array([0.0]))):
         twin = copy.deepcopy(brain)
         before = synapses(twin)
-        report = twin._consolidate(x, act, np.array([share]), quiet, reward=reward)
+        decided = np.array([[share >= cd.Recall.USED]])
+        report = twin._consolidate(x, act, np.array([share]), quiet, decided, reward=reward)
         assert report["consolidation_taught"] == 0.0
         assert np.array_equal(synapses(twin), before)
 
@@ -519,3 +521,109 @@ def test_a_brain_saved_while_an_outcome_is_pending_continues(tmp_path, heads):
     assert np.array_equal(loaded.recall.depth, brain.recall.depth)
     assert np.array_equal(loaded.recall.worth, brain.recall.worth)
     assert np.array_equal(loaded.paid_counts, brain.paid_counts)
+
+
+def _slotted(**options):
+    """A brain that answers in four motor slots of nine choices each."""
+    for name in ("recall_position_reward", "actor_eta", "actor_eta_bias"):
+        options.setdefault(name, 0.0)
+    return cd.Brain.compose(WIDTH, 36, slots=(9, 9, 9, 9), modules=(8,), seed=5,
+                            backend="cpu", episodic=False, recall_capacity=16,
+                            recall_strength=True, recall_importance=True,
+                            recall_consolidation=0.25, **options)
+
+
+def test_a_read_that_decides_one_slot_of_several_is_needed():
+    """Over several motor slots the share of the whole act is the product of its slots'
+    shares, which a read that decides one slot of four moves by far less than ``Recall.USED``;
+    the need is the most a slot's share rises, and the lesson teaches the slots the read
+    decided and leaves the others open (cadence#420, a body of four slots of 27 choices)."""
+    from cadence.learning import OPEN
+
+    brain = _slotted()
+    gave, without = np.array([[0.6, 0.11, 0.11, 0.11]]), np.full((1, 4), 0.11)
+    assert np.prod(gave) - np.prod(without) < cd.Recall.USED / 50  # the whole act barely moves
+    rise = brain._rise(gave, without)
+    assert rise.max(axis=1) == pytest.approx([0.49])
+    decided = rise >= cd.Recall.USED
+    assert decided.tolist() == [[True, False, False, False]]
+    act = np.array([[3, 5, 1, 8]])
+    assert brain._decided(act, decided).tolist() == [[3, OPEN, OPEN, OPEN]]
+    assert brain._same_act(np.array([3, 0, 0, 0]), act[0], decided[0])  # the decided slot
+    assert not brain._same_act(np.array([3, 0, 0, 0]), act[0])  # the whole act
+    rng = np.random.default_rng(12)
+    brain.step(fact(rng, 0))
+    judged = brain._judged_alone(np.array([1.0]))
+    assert judged is not None and judged[4].shape == (1, 4)
+    assert judged[2] == pytest.approx(
+        brain._rise(brain._gave, brain._given(
+            brain._qualified(brain._quiet, operation="predict"), judged[1], brain._heat
+        )).max(axis=1)
+    )
+    # a lesson of the decided slot alone moves the cortex toward its choice there
+    quiet = brain._quiet.copy()
+    first = np.asarray(brain.basal_ganglia.probabilities(
+        brain._qualified(quiet, operation="predict"), brain._heat))[0, 0, 3]
+    before = synapses(brain)
+    report = brain._consolidation_lesson(quiet, brain._decided(act, decided), 1.0)
+    assert report["consolidation_taught"] == 1.0 and not np.array_equal(synapses(brain), before)
+    after = np.asarray(brain.basal_ganglia.probabilities(
+        brain._qualified(quiet, operation="predict"), brain._heat))[0, 0, 3]
+    assert after > first
+
+
+def test_the_journal_counts_a_moment_told_again():
+    """The journal of paid acts matches a paid moment to the row most alike it at the recall
+    memory's ``again`` or above, the strength law's reading of a moment told again: a body
+    whose senses never repeat bit for bit counts the act that pays there again. A moment less
+    alike begins a row of its own, and an equal moment, one of no length too, counts as
+    before; in a batch a later moment pays again the row an earlier one wrote."""
+    brain = compose()
+    n, heat = brain.connectome.n, np.array([0.5])
+    rng = np.random.default_rng(13)
+
+    def note(x, act=1):
+        rows = len(x)
+        brain._noted(x, np.full(rows, act), np.zeros((rows, n)), heat, np.full(rows, 0.5))
+
+    def alike(a, b):
+        return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+    told = rng.random((1, WIDTH)) + 0.5
+    again = told * (1.0 + 0.01 * rng.standard_normal(told.shape))  # never the same bits
+    assert not np.array_equal(again, told) and alike(told[0], again[0]) >= brain.recall.again
+    note(told)
+    note(again)
+    assert brain.paid_counts.tolist() == [2] and np.array_equal(brain.paid_moments, again)
+    assert brain._paid_before(told, np.array([1])).tolist() == [2.0]
+    assert brain._paid_before(told, np.array([2])).tolist() == [0.0]  # another act
+    other = np.zeros((1, WIDTH))
+    other[0, :3] = 1.0
+    assert alike(other[0], told[0]) < brain.recall.again
+    note(other)
+    assert brain.paid_counts.tolist() == [2, 1]
+    note(np.zeros((1, WIDTH)))
+    note(np.zeros((1, WIDTH)))
+    assert brain.paid_counts.tolist() == [2, 1, 2]
+    pair = np.concatenate([other, other * 1.001])  # the second tells the first again
+    note(pair)
+    assert brain.paid_counts.tolist() == [2, 2, 3]
+    assert np.array_equal(brain.paid_moments[-1], pair[1])
+
+
+def test_a_whole_act_share_saved_earlier_loads_per_slot(tmp_path):
+    """A brain of several motor slots saved by 0.108.1 or earlier kept one share of each paid
+    act, the product over its slots; it loads with each slot at the geometric mean."""
+    brain = _slotted()
+    n = brain.connectome.n
+    brain._noted(np.ones((1, WIDTH)), np.array([[1, 2, 3, 4]]), np.zeros((1, n)),
+                 np.full(4, 0.5), np.array([[0.2, 0.5, 0.4, 0.5]]))
+    path = brain.save(tmp_path / "slots.npz")
+    arrays = dict(np.load(path, allow_pickle=False))
+    assert arrays["rest/shares"].shape == (1, 4)
+    loaded = cd.Brain.load(path)
+    assert np.array_equal(loaded.paid_shares, brain.paid_shares)
+    arrays["rest/shares"] = np.prod(arrays["rest/shares"], axis=1)  # the earlier save
+    np.savez(tmp_path / "earlier.npz", **arrays)
+    earlier = cd.Brain.load(tmp_path / "earlier.npz")
+    assert earlier.paid_shares == pytest.approx(np.full((1, 4), 0.02 ** 0.25))
