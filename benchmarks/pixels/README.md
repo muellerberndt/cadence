@@ -52,11 +52,13 @@ random actions read 1/3.
 
 Two conditions: `lesson` (each batch of 8 frames one `lesson`, the baseline one cross-entropy
 step) and `reward` (8 streams through `step`, reward 1 for the right action and 0 otherwise,
-each frame an episode; the baseline a one-step actor-critic). Panels are read by `predict` at
-each budget, on the life without changing it. `--probe` adds ridge readouts of the representation
-the cortex reads and of the association, and for a brain with learned fields of its pools summed
-over the pool rows, fitted on 2,048 training-range frames: readings that locate a failure, never
-part of a life. Every life under lessons reports its parameters and its analytic
+each frame an episode; the baseline a one-step actor-critic). Every brain under reward in the
+readings below lived at `arousal=True, actor_eta=0.1, actor_eta_bias=0.01` (named with
+`--extra`), a tenth of the composed actor's step until 0.108.1 and the composed step of 0.109.0.
+Panels are read by `predict` at each budget, on the life without changing it. `--probe` adds
+ridge readouts of the representation the cortex reads and of the association, and for a brain
+with learned fields of its pools summed over the pool rows, fitted on 2,048 training-range
+frames: readings that locate a failure, never part of a life. Every life under lessons reports its parameters and its analytic
 multiply-accumulates per lesson frame and per read frame: a brain's phases' row sweeps of its
 synapses and the fields' reading and learning of the frame, the baseline's forward pass and a
 backward pass at twice the forward.

@@ -97,7 +97,6 @@ brain = Brain.compose(
     4, 2, modules=(16,), seed=0,
     consolidation=0.25,                  # lasting memory takes half of a witnessed unit outcome
     arousal=True, arousal_youth=30,      # a short youth for a short life
-    actor_eta=0.1, actor_eta_bias=0.01,  # one stream's operating point on the odour nursery
 )
 rng = np.random.default_rng(0)
 cue = 0
@@ -116,10 +115,11 @@ assert modes[-50:].count("routine") >= 45 and sum(hits[-50:]) >= 45        # rep
 assert brain.arousal.moments["routine"] > 4 * brain.arousal.moments["aroused"]
 ```
 
-`consolidation` and the actor rates above are one stream's operating point on the
-[odour nursery](../benchmarks/reversal/README.md), where the composed actor rate locks a single
-stream's policy. Select them per task; [`retune`](tune.md#retune-the-same-life) changes them in
-the same life.
+`consolidation` above is one stream's operating point on the
+[odour nursery](../benchmarks/reversal/README.md). The actor's rates are the composed ones since
+0.109.0, 0.1 with a bias rate of 0.01; the composed rate of 1.0 until 0.108.1 locked a single
+stream's policy on the odour nursery. Select them per task;
+[`retune`](tune.md#retune-the-same-life) changes them in the same life.
 
 The law, per outcome with unsigned temporal-difference error `error`:
 
@@ -276,7 +276,7 @@ from reward):
 | --- | --- | --- |
 | A reversal whose failures pay nothing: the paid arm's record keeps voting after the pay moves | `memory_choice=True, memory_extinction=0.5` | [extinction](../benchmarks/extinction/README.md); [a paid action that stops paying](memory.md#a-paid-action-that-stops-paying-extinction) |
 | A chain whose stages look alike and whose misses leave the observation as it was | `memory_choice=True, memory_context_hold="unchanged"` | [context key](../benchmarks/context_key/README.md); [stages that look alike](memory.md#stages-that-look-alike-the-context-hold) |
-| A choice that depends on a cue the answer does not show, from the terminal reward alone | `actor_eta=0.1, actor_eta_bias=0.01, memory_choice=True` | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
+| A choice that depends on a cue the answer does not show, from the terminal reward alone | `memory_choice=True` (the composed actor step of 0.1) | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
 | The same cue carried through distractors, taught by a lesson at the answer | nothing: a new brain's memory has no age charge (`recall_recency=0.0`) | the same chamber and section |
 | A skill taught by lessons, kept while the brain lives on rewards | `actor_consolidation=1.0, temperature=0.05, arousal_heat=0.0, memory_amplitude=0.0` | [forager life](../benchmarks/forager/README.md#life); [consolidation](reward.md#consolidation-opt-in) |
 | Which of two writes a read finds, from reward alone | nothing: a new brain holds `recall_position_reward=4.0` and the anchor; the chamber's recipe adds `recall_address_reward=1.0, recall_next=False` | [ordered recall](../benchmarks/sequence/README.md#ordered-recall-orderpy); [position](memory.md#position-how-long-ago-a-moment-happened) |

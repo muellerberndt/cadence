@@ -635,6 +635,51 @@ The second grammar: about 9,200 lessons; the recovery: about 2,900. No act or le
 refused; about 30 lessons of the first grammar used their whole free budget. A saved and
 loaded copy continues exactly as the live one (`continuation`, every life).
 
+## Readings on 0.109.0
+
+The composed actor step is 0.1 with a bias step of 0.01 from 0.109.0 (it was 1.0 and 0.05 on
+0.94.0). The paid practice of the **Maturity** paragraph above was read again at that step, on
+the source of 0.109.0 before its release (version string 0.108.1), founder 0, one process a life
+on one thread of an AWS c8g machine (Graviton4, Linux aarch64, Python 3.11.18). No plan of the
+0.94.0 reading was committed, so the plan follows the paragraph's words
+([plans and lives](results/paid-practice-0.109)): a `recipe` life and a `maturity` life take
+4,000 lesson batches of the first grammar, then forks of each take 300 paid batches of it
+(`g1:reward`, through `practise`). The `recipe` forks: as composed; with the actor's steps off
+(`actor_eta=0`, `actor_eta_bias=0`); with credit to the last action only (`actor_lam=0`); at a
+temperature of 0.1. The `maturity` forks: each `maturity_scale`, the founder's 10 continued to
+1,000 paid batches.
+
+After the 4,000 lesson batches both lives read `clause` .72, `dyck` .31 and `path` .61; lessons
+do not move the actor, so the step does not reach these (0.94.0 read the clauses at .78).
+
+After 300 paid batches of the first grammar, on the `recipe` life:
+
+| Fork | `clause` | `dyck` | `path` |
+| --- | --- | --- | --- |
+| before practice | .72 | .31 | .61 |
+| as composed | .69 | .28 | .11 |
+| the actor's steps off (critic only) | .72 | .31 | .61 |
+| credit to the last action only | .72 | .23 | .56 |
+| temperature 0.1 | .70 | .36 | .02 |
+
+On the `maturity` life, 300 paid batches:
+
+| `maturity_scale` | use at the end | step factor | `clause` | `dyck` | `path` |
+| --- | --- | --- | --- | --- | --- |
+| 10 (the founder) | 1.44 | 1.00 | .67 | .17 | .03 |
+| 1 | 1.07 | .43 | .72 | .23 | .00 |
+| 0.1 | .23 | .04 | .77 | .47 | .39 |
+| 0.01 | .04 | .01 | .77 | .31 | .67 |
+
+At the founder scale, 1,000 paid batches read `clause` .53, `dyck` .31 and `path` .70, at a use
+of 3.85 and a step factor of .98.
+
+At the step of 0.1, 300 paid batches keep the clauses near their level before practice (.69
+against .72) where the step of 1.0 took them from .78 to .05 on 0.94.0, and 1,000 leave them at
+.53 where 0.94.0 read .06; the loss now falls on the paths (.61 to .11 as composed), and maturity
+engaged within the practice keeps them (.39 and .67 at the scales 0.1 and 0.01, against .03 at
+the founder's 10, where it still does not engage).
+
 ## State across moments
 
 Which state carried from one moment to the next lifts the brain, read on the base composition of

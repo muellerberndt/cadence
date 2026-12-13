@@ -107,7 +107,8 @@ choice read greedy at the last budget.
 | a tenth of the step, `memory_choice=True`, `actor_hold=1.0` | T-maze | 50 | 20,040 | 6 of 6 | 1.00 | .13 | +.87 / -1.00 | +.13 / +.13 |
 | a tenth of the step, `memory_choice=True`, `actor_hold=1.0` | key-door | 50 | 20,846 | 5 of 6 | .92 | .50 | +.75 / -.81 | +.25 / +.12 |
 
-A tenth of the step is `actor_eta=0.1, actor_eta_bias=0.01`.
+A tenth of the step is `actor_eta=0.1, actor_eta_bias=0.01`. On 0.96.0 the composed actor
+stepped 1.0 with bias 0.05.
 
 - **The eligibility's decay loses the credit.** The composed actor's eligibility decays by
   `actor_gamma * actor_lam`, .72 a moment; fifty moments after the decision its contrast is a
@@ -130,7 +131,8 @@ A tenth of the step is `actor_eta=0.1, actor_eta_bias=0.01`.
 ## The declared run (0.96.0, fresh founders 2830 to 2835)
 
 Declared on [issue 283](https://github.com/muellerberndt/cadence/issues/283) before its first
-life. Every brain is the 0.96.0 default composition (no heard history) with the arm's settings.
+life. Every brain is the 0.96.0 default composition (no heard history, the actor at a step of
+1.0 with bias 0.05) with the arm's settings.
 The candidate: `actor_eta=0.1, actor_eta_bias=0.01, memory_choice=True, actor_hold=1.0`; beside
 it the same without the hold and the default. 4,096 episodes through `step`, the choice read
 greedy at the last budget; the conventional learners sized to the candidate's parameter count.
@@ -204,3 +206,49 @@ PYTHONPATH=src python benchmarks/delayed_credit/chamber.py --kinds lstm --tag ls
 ```
 
 `--skip-done FILE` resumes a run, leaving out the lives a file holds.
+
+## Readings on 0.109.0
+
+The rows whose actor step the release changes ran again on commit 3d016c41, the source of
+0.109.0 before its release, whose composed actor steps 0.1 with bias 0.01 (AWS c8g, Python 3.11,
+NumPy path, one core a life): the development table's default, `recall=False`,
+`actor_gamma=1, actor_lam=1` and `actor_hold=1.0` rows, and the declared run's default column.
+Every brain names `history_decays=[]` and `memory_rate=1.0`, the 0.96.0 composition (15,962 and
+16,772 parameters; 0.109.0 composes 16,548 and 17,488 by default). 4,096 episodes through
+`step`, the choice read greedy at the last budget; the diagnostics are the mean over founders of
+the last window of 128 episodes.
+
+Development founders 0 to 5:
+
+| learner | world | delay | parameters | founders at .90 | choice | the decision's share of the actor's eligibility at the outcome | outcome dopamine, right / wrong | critic value before the outcome, right / wrong |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| default | T-maze | 10 | 15,962 | 2 of 6 | .67 | .17 | +.67 / -.99 | +.32 / +.32 |
+| default | T-maze | 50 | 15,962 | 0 of 6 | .42 | 1.4e-6 | +.98 / -.97 | -.02 / .00 |
+| default | key-door | 10 | 16,772 | 6 of 6 | 1.00 | .14 | +.16 / -.84 | +.84 / +.48 |
+| default | key-door | 50 | 16,772 | 5 of 6 | .92 | 1.9e-6 | +.56 / -.70 | +.43 / +.14 |
+| `recall=False` | T-maze | 50 | 5,022 | 0 of 6 | .50 | 4.3e-7 | +.98 / -.97 | -.01 / .00 |
+| `actor_gamma=1, actor_lam=1` | T-maze | 10 | 15,962 | 5 of 6 | .92 | .31 | -.50 / -1.00 | +511 / +513 |
+| `actor_gamma=1, actor_lam=1` | key-door | 10 | 16,772 | 5 of 6 | .92 | .23 | +.34 / -.32 | -474 / -408 |
+| `actor_hold=1.0` | T-maze | 50 | 15,962 | 6 of 6 | 1.00 | .068 | +.84 / -1.00 | +.16 / +.16 |
+| `actor_hold=1.0` | key-door | 10 | 16,772 | 5 of 6 | .92 | .31 | +.24 / -.66 | +.76 / +.35 |
+
+The declared run's default, fresh founders 2830 to 2835, founders at .90 and the mean choice:
+
+| world | delay | default on 0.109.0 | default on 0.96.0 |
+| --- | --- | --- | --- |
+| T-maze | 10 | 5 of 6 (.92) | 4 of 6 (.83) |
+| T-maze | 50 | 0 of 6 (.50) | 0 of 6 (.42) |
+| key-door | 10 | 6 of 6 (1.00) | 5 of 6 (.92) |
+| key-door | 50 | 6 of 6 (1.00) | 2 of 6 (.67) |
+
+At the composed step of 0.1 the default learns the key-door at 50 on 5 of 6 development and 6 of
+6 fresh founders, against 2 of 6 each on 0.96.0, and the T-maze at 50 on none, as before.
+
+- The hold at the composed step has the settings of 0.96.0's row "a tenth of the step,
+  `actor_hold=1.0`" and reads its 6 of 6 (1.00) and its outcome dopamine (+.84 / -1.00) on the
+  T-maze at 50; the decision's share reads .068 against .059.
+- The eligibility's decay still loses the T-maze's credit at 50: the decision's share at the
+  outcome is 1.4e-6 while the outcome's dopamine keeps its sign and size (+.98 / -.97).
+- At delay 10 the T-maze reads 2 of 6 development founders (5 of 6 on 0.96.0) and 5 of 6 fresh
+  ones (4 of 6). `actor_gamma=1, actor_lam=1` reads 5 of 6 on both worlds at 10 (1 of 6 on
+  0.96.0), with the critic's values diverging as before.

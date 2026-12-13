@@ -20,6 +20,25 @@
 
 ### Changed
 
+- **The composed actor steps 0.1, its bias 0.01.** `Brain.compose`, and `Brain(...)` without a
+  `reward=` config, build the actor at `actor_eta` 0.1 and `actor_eta_bias` 0.01, where 0.108.1
+  built 1.0 and 0.05. Over a long life of outcomes the step of 1.0 walked the policy to one held
+  action (#296), and in a continuing life (`done=False` at every outcome) it lost tasks a linear
+  actor-critic learns. On the new [continuing-life chamber](benchmarks/continuing_life/README.md),
+  five founders, the step of 1.0 lost the forage alternation on three and read 0.12 to 0.50 on
+  a lookup of 11 situations; the composed step reads 0.46 to 0.47 and 0.74 to 0.88, beside 0.49
+  to 0.50 and 0.85 to 0.95 for the linear actor-critic. A five-step chain paid at its end is
+  learned on 2 founders of 5, against 5 for the linear reference. Where a short life suited the
+  larger step the composed one learns more slowly: the delayed cue of
+  `tests/test_context_defaults.py` takes 2,000 episodes where 1,500 sufficed, and a changed
+  reward rule 1,000 moments of 32 rows where 300 sufficed (then three seeds of six stayed on the
+  first rule). A brain that names `actor_eta` alone keeps the composed bias, now 0.01. A saved
+  brain loads with the rates it was saved with. To compose the actor of 0.108.1, name
+  `actor_eta=1.0, actor_eta_bias=0.05`. The reward chambers whose readings the step changes were
+  read again on this source, and their READMEs and the guides give the new readings. Among them:
+  the forager's taught brain living through `live` eats 3.50 plants per 100 moments against 2.16
+  at the step of 1.0 (its frozen twin 5.77), and `actor_consolidation` adds little to that (3.58);
+  in the Doom battery the composed brain still holds one button at .9 or more in 6 of 9 lives.
 - **A fast solve's state carries no activations of its own into the next settle.** On the
   compiled CPU kernel (Numba) and the browser's WebAssembly kernel, a state the fast solve
   leaves (`learning_fast_settle`, which a new brain composed with its recall memory takes) no
