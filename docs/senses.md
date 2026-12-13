@@ -639,9 +639,11 @@ eigenvalues decide where the step changes by more or lies a hair from a bound, a
 the same integer. A step that changes keeps the sub-network's layout, and on the host the
 dictionary's Gram matrix is made once per dictionary: it is kept with a copy of the dictionary
 it was made from, which costs one more copy of the dictionary, and is made again where the
-dictionary reads otherwise. A phase that does not qualify is settled once more at
-the step the dictionary's negative modes allow over every state (`LearnedCode.rest_stability`).
-If it does not qualify there either, the moment is refused with `RuntimeError` before anything
+dictionary reads otherwise. Where NumPy multiplies without BLAS, as Pyodide's does in a
+browser, it is renewed in the columns that changed and in their rows, the same to the bit as the
+whole product; a lesson changes the columns of the units that fired. A phase that does not
+qualify is settled once more at the step the dictionary's negative modes allow over every state
+(`LearnedCode.rest_stability`). If it does not qualify there either, the moment is refused with `RuntimeError` before anything
 changes, as a refused free solve is. A world of one input needs this from its first moment.
 Local contraction also requires the largest slope-weighted coupling eigenvalue below one.
 The expert `LearnedCode` constructor's step bounds include the neuron model's actual

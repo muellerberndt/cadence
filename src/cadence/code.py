@@ -126,6 +126,23 @@ __all__ = ["LearnedCode"]
 _CODE_STREAM = 7109
 
 
+def _numpy_without_blas() -> bool:
+    """Whether this NumPy multiplies matrices without BLAS, as Pyodide's does. Its product then
+    sums each entry over the shared index in that index's order, so a column of ``A.T @ A`` is
+    the same to the bit made alone or with the whole; with BLAS the order of summing is the
+    library's own. A NumPy that does not say how it was built counts as one with BLAS."""
+    try:
+        blas = np.show_config(mode="dicts")["Build Dependencies"]["blas"]
+    except Exception:  # an older NumPy, or one built without its build record
+        return False
+    return blas.get("found") is not True
+
+
+# Where NumPy multiplies without BLAS, a kept Gram matrix is renewed in the columns and rows of
+# the dictionary columns that changed (``LearnedCode._renewed_gram``); elsewhere it is made whole.
+_GRAM_BY_COLUMNS = _numpy_without_blas()
+
+
 def _unit_columns(values: np.ndarray) -> np.ndarray:
     """Each column scaled to unit length; a zero column stays zero."""
     with np.errstate(over="ignore", under="ignore", invalid="ignore"):
@@ -710,17 +727,48 @@ class LearnedCode:
         while the dictionary reads the same: the step's tests, an install and a restep read it
         at one dictionary, and it is made once for them. It is kept with a copy of the
         dictionary it was made from and returned only where the dictionary equals that copy,
-        entry for entry, so a dictionary replaced or written in place is read anew. On a
-        device the kernel holds the lateral weights (``_coupled``) and nothing is kept here."""
+        entry for entry, so a dictionary replaced or written in place is read anew
+        (``_renewed_gram``). On a device the kernel holds the lateral weights (``_coupled``) and
+        nothing is kept here."""
         if self.__dict__.get("_device") is not None:
             return self._gram_product()
         kept = self._kept_gram
         if kept is None or not np.array_equal(kept[0], self.dictionary):
-            kept = self._kept_gram = (self.dictionary.copy(), self._gram_product())
+            kept = self._kept_gram = (self.dictionary.copy(), self._renewed_gram(kept))
         return kept[1]
+
+    def _renewed_gram(self, kept: tuple[np.ndarray, np.ndarray] | None) -> np.ndarray:
+        """The Gram matrix of the present dictionary, given the matrix ``kept`` with the copy of
+        the dictionary it was made from. Where NumPy multiplies without BLAS (``_GRAM_BY_COLUMNS``,
+        Pyodide), a kept matrix of a dictionary of the same shape is renewed in the columns that
+        differ from that copy and in their rows, each entry the same to the bit as in the whole
+        product: an entry is summed over the dictionary's rows in their order either way, and the
+        two products of an entry and its mirror are the same numbers. A learning step changes the
+        columns of the units that fired, so the work falls with their share. Elsewhere, where
+        every column changed, and where the dictionary's shape or type changed, the whole product
+        is made."""
+        dictionary = self.dictionary
+        if (
+            _GRAM_BY_COLUMNS
+            and kept is not None
+            and kept[0].shape == dictionary.shape
+            and kept[0].dtype == dictionary.dtype
+        ):
+            changed = np.flatnonzero((kept[0] != dictionary).any(axis=0))
+            if 0 < len(changed) < dictionary.shape[1]:
+                gram = np.array(kept[1], copy=True)
+                columns = self._gram_columns(changed)
+                gram[:, changed] = columns
+                gram[changed, :] = columns.T
+                return gram
+        return self._gram_product()
 
     def _gram_product(self) -> np.ndarray:
         return np.asarray(self.dictionary.T @ self.dictionary)
+
+    def _gram_columns(self, changed: np.ndarray) -> np.ndarray:
+        """The Gram matrix's columns ``changed``, ``Phi^T Phi[:, changed]``."""
+        return np.asarray(self.dictionary.T @ self.dictionary[:, changed])
 
     def lateral(self) -> np.ndarray:
         """The lateral weight from unit ``j`` to unit ``k``, ``-(Phi_j . Phi_k)``, as a

@@ -92,7 +92,8 @@ jobs:
   browser-kernel:
     # the WebAssembly kernels built from kernels/wasm and read under Pyodide in headless
     # Chromium: every kernel call of the suite's lives and launches against fused.py's own
-    # Python, the map's and the records' kernels against theirs, to the bit. The built module
+    # Python, the map's and the records' kernels against theirs, a learned code's Gram renewed by
+    # columns against the whole product, to the bit. The built module
     # is kept as the run's artifact; a release attaches the one built on its tag's commit.
     runs-on: ubuntu-latest
     steps:
@@ -110,7 +111,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Read the kernels in the browser
         run: |
-          for script in shadow.py direct.py maps.py records.py pieces.py; do
+          for script in shadow.py direct.py maps.py records.py pieces.py gram.py; do
             echo "::group::$script"
             python kernels/wasm/browser/run.py --timeout 900 "$script"
             echo "::endgroup::"
