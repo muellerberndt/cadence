@@ -4,7 +4,7 @@
 
 # Cadence
 
-[**Live demos**](https://cadence.floatingpragma.ai/) · [Pragma Research](https://floatingpragma.ai/) · [Documentation](https://github.com/muellerberndt/cadence/blob/main/docs/README.md) · [Application demos](https://github.com/muellerberndt/cadence-demos) · [Paper](https://philpapers.org/rec/MUECAP-2) · [PyPI](https://pypi.org/project/cadence-net/) · [Contact](mailto:info@floatingpragma.ai)
+[**Web demos**](https://cadence.floatingpragma.ai/) · [Demo code](https://github.com/muellerberndt/cadence-demos) · [Pragma Research](https://floatingpragma.ai/) · [Documentation](https://github.com/muellerberndt/cadence/blob/main/docs/README.md) · [Paper](https://philpapers.org/rec/MUECAP-2) · [PyPI](https://pypi.org/project/cadence-net/) · [Contact](mailto:info@floatingpragma.ai)
 
 [![CI](https://github.com/muellerberndt/cadence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muellerberndt/cadence/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](https://github.com/muellerberndt/cadence/blob/main/LICENSE)
@@ -50,7 +50,7 @@ is no backward pass and no switch between training and use.
 | 2 | [Assemble a brain](https://github.com/muellerberndt/cadence/blob/main/docs/assembly.md) | senses by name, a map of things, memories, attention, an ear and a voice, in four whole brains |
 | 3 | [Space: tracking what is where](https://github.com/muellerberndt/cadence/blob/main/docs/space.md) | a map that keeps things out of view and follows a hidden thing that moves |
 | 4 | [Sounds as symbols](https://github.com/muellerberndt/cadence/blob/main/docs/memory.md#records-of-bound-moments-opt-in) | a sound heard alone brings its thing back, a voice says it, a reward makes it the answer |
-| | [Live demos](https://cadence.floatingpragma.ai/) | brains that see, move, play and keep learning, in the browser |
+| | [Web demos](https://cadence.floatingpragma.ai/) | brains that see, move, play and keep learning, in the browser |
 | | [API reference](https://github.com/muellerberndt/cadence/blob/main/docs/api.md) | every public name, with its signature and refusals |
 
 More guides: [a continuing life](https://github.com/muellerberndt/cadence/blob/main/docs/life.md), [train a brain](https://github.com/muellerberndt/cadence/blob/main/docs/teach.md), [learning from reward](https://github.com/muellerberndt/cadence/blob/main/docs/reward.md),
@@ -59,8 +59,6 @@ More guides: [a continuing life](https://github.com/muellerberndt/cadence/blob/m
 [released documentation](https://github.com/muellerberndt/cadence/blob/v0.108.1/docs/README.md)
 describes the installed package. Integrated learned world prediction, repair localized to what
 failed and cheap stable operation are work in progress; Cadence is alpha research software.
-
-<h3 align="center">▶ <a href="https://cadence.floatingpragma.ai/">Try the brains live: cadence.floatingpragma.ai</a></h3>
 
 <a id="get-started"></a>
 
