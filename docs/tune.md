@@ -353,7 +353,10 @@ by surprise at its own forecasts ([reset and save](life.md#reset-and-save)).
 removes those synapses and keeps the association and motor feedback. A negative weight makes the
 actions of a slot compete, but at -0.5 the undamped free solve oscillates from 4 actions on:
 acts settle only under the damping fallback, at many times the sweeps, and lessons run out
-their budget. Choose a competing readout against `0.0` on development tasks.
+their budget. The actor's nudged phases then run undamped from such a state, so its reward step
+reads an oscillation rather than a settled contrast and can drive the weights to their rails; a
+sampled act that settled only under the rescue warns. Choose a competing readout against
+`0.0` on development tasks.
 
 `slots` groups the motor neurons into readouts that settle together, one softmax each: a count
 of equal groups or one size per group. An action with parts (kind, pitch, octave) is one slot

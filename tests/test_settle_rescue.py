@@ -4,6 +4,7 @@ settle needed more sweeps at the full step than the budget left them)."""
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import replace
 
 import numpy as np
@@ -71,3 +72,21 @@ def test_a_state_that_is_not_finite_is_refused_without_a_rescue(monkeypatch):
         brain.act(np.random.default_rng(0).random((1, 6)), greedy=True)
     assert "rescue" not in str(refused.value)
     assert "rescue_steps" not in brain.last_settlement
+
+
+def test_a_sampled_act_under_the_rescue_warns_that_its_reward_step_reads_unsettled_phases():
+    # the actor's nudged phases run undamped from the free state, so a free solve that needed
+    # the damping makes them read an oscillation (a negative lateral on a large slot)
+    tight = brain(8)
+    with pytest.warns(RuntimeWarning, match="settled only under the damping rescue"):
+        tight.act(X)
+    assert tight.last_settlement["rescue_steps"] > 0
+
+
+def test_a_greedy_act_under_the_rescue_and_a_settled_sampled_act_do_not_warn():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        brain(8).act(X, greedy=True)
+        roomy = brain()
+        roomy.act(X)
+        assert "rescue_steps" not in roomy.last_settlement

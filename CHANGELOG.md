@@ -18,6 +18,15 @@
   new feature name, so 0.108.1 refuses its file with the same "strength and heads do not
   compose" error. The guide is [docs/memory.md](docs/memory.md#multi-head-consolidation).
 
+- **A sampled act that settles only under the damping rescue warns.** Its reward step reads
+  the actor's nudged phases, which run their `nudged_steps` sweeps undamped from that state:
+  where the free solve needed the damping they read an oscillation, not a settled contrast,
+  and the reward steps can drive the weights to their rails. A negative `lateral` on a slot of
+  many actions is the usual cause (on a 27-way slot at -0.5 the nudged phases still moved by up
+  to 0.78 after their budget, and the contrasts were 30 to 100 times the settled ones). A greedy
+  act and an act that settles within its budget do not warn. The guide is
+  [docs/tune.md](docs/tune.md#operating-point-and-motor-competition).
+
 ### Changed
 
 - **A fast solve's state carries no activations of its own into the next settle.** On the

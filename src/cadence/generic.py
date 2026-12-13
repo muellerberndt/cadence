@@ -8028,6 +8028,22 @@ class Brain:
         self.basal_ganglia._free = free
         self.basal_ganglia._free_brain = self.brain
         self.basal_ganglia._drive = _held_drive(drive)
+        settled = self._last_settlement
+        if (
+            not greedy and settled is not None and settled.get("rescue_steps")
+            and self.basal_ganglia.config.eta > 0
+        ):
+            # the sampled act's nudged phases start from this state and run their sweeps
+            # undamped (``nudged_steps``), where the free solve needed the damping
+            warnings.warn(
+                "a sampled act settled only under the damping rescue: its reward step reads "
+                "nudged phases that run undamped from that state, so it can read an "
+                "oscillation rather than a settled contrast and drive the weights to their "
+                "rails. A negative lateral on a slot of many actions is the usual cause; see "
+                "docs/tune.md, 'Operating point and motor competition'.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
         recall = self.recall
         # with ``recall_consolidation``: the moment as the brain has it without the read
         self._quiet = (
