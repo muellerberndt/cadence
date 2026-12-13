@@ -440,12 +440,13 @@ constant observation whose paying arm moved after 300 moments
 - Reset with `keep=()`, adults chose the newly paying arm at none of the next 120 moments.
 - Reset keeping the arousal, they fell short of the income they were used to, woke and chose as
   they did living on without the reset at every one of the 120 moments, the newly paying arm at
-  each of the last 40. Uniform random chooses it at half the moments.
+  38 to 40 of the last 40. Uniform random chooses it at half the moments.
 - Reset into a stream that paid as the old one did, they kept their arm, calm, at all 120 moments.
-- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at 9 of 600 moments and at
-  none of the last 40 of any seed; adults living on without the reset were aroused at 6 of 600.
+- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at none of 600 moments, nor
+  were adults living on without the reset (9 and 6 of 600 at the actor step of 1.0, composed until
+  0.108.1).
 
-Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 5 to 12
+Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 7 to 12
 moments after a reset settled from rest at 32 sweeps each, where the continuing stream needed no
 sweep.
 
