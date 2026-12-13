@@ -29,30 +29,27 @@ if engine.BROWSER:
     assert cadence_code._GRAM_BY_COLUMNS, "this NumPy says it multiplies with BLAS"
 else:
     cadence_code._GRAM_BY_COLUMNS = True
-renewals, by_columns, columns, apart, worst = 0, 0, 0, 0, 0.0
-spent = {"renewed": 0.0, "whole": 0.0}
 renew, take_columns = LearnedCode._renewed_gram, LearnedCode._gram_columns
+life: dict[str, float] = {}
 
 
 def counted(self, changed):
-    global by_columns, columns
-    by_columns += 1
-    columns += len(changed)
+    life["by columns"] += 1
+    life["columns"] += len(changed)
     return take_columns(self, changed)
 
 
 def both(self, kept):
-    global renewals, apart, worst
     t = time.perf_counter()
     renewed = renew(self, kept)
-    spent["renewed"] += time.perf_counter() - t
+    life["renewed"] += time.perf_counter() - t
     t = time.perf_counter()
     whole = self._gram_product()
-    spent["whole"] += time.perf_counter() - t
-    renewals += 1
+    life["whole"] += time.perf_counter() - t
+    life["renewals"] += 1
     if not np.array_equal(renewed.view(np.uint64), whole.view(np.uint64)):
-        apart += 1
-        worst = max(worst, float(np.abs(renewed - whole).max()))
+        life["apart"] += 1
+        life["gap"] = max(life["gap"], float(np.abs(renewed - whole).max()))
     return renewed
 
 
@@ -60,7 +57,10 @@ LearnedCode._renewed_gram, LearnedCode._gram_columns = both, counted
 VOICED = dict(senses={"eyes": 48, "heard": 32, "body": 4}, actions=4, learned_code=96,
               bound=32, voice="heard", recall_capacity=8)
 SMALL = dict(inputs=48, actions=6, modules=(24,), learned_code=24, recall=False)
+passed = True
 for label, options in (("a code of 24", SMALL), ("a voice and records, a code of 96", VOICED)):
+    life.update(dict.fromkeys(("renewals", "by columns", "columns", "apart", "gap", "renewed",
+                               "whole"), 0))
     brain = cd.Brain.compose(**options, backend="cpu", seed=5, arousal=True)
     rng = np.random.default_rng(9)
     for _ in range(MOMENTS):
@@ -69,8 +69,11 @@ for label, options in (("a code of 24", SMALL), ("a voice and records, a code of
             brain.live(x, reward=[float(rng.random() < 0.4)])
         else:
             brain.live(x)
-    print(f"{label:34s} renewals {renewals}, by columns {by_columns} ({columns} columns), "
-          f"apart {apart}, largest gap {worst:.2e}; {1000 * spent['renewed']:.0f} ms renewed "
-          f"against {1000 * spent['whole']:.0f} ms whole", flush=True)
+    print(f"{label:34s} renewals {life['renewals']:.0f}, by columns {life['by columns']:.0f} "
+          f"({life['columns']:.0f} columns), apart {life['apart']:.0f}, largest gap "
+          f"{life['gap']:.2e}; {1000 * life['renewed']:.0f} ms renewed against "
+          f"{1000 * life['whole']:.0f} ms whole", flush=True)
+    passed &= life["by columns"] > 0 and (
+        life["apart"] == 0 if engine.BROWSER else life["gap"] < 1e-9)
 LearnedCode._renewed_gram, LearnedCode._gram_columns = renew, take_columns
-engine.finish(by_columns > 0 and (apart == 0 if engine.BROWSER else worst < 1e-9))
+engine.finish(passed)

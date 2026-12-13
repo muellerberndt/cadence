@@ -643,8 +643,8 @@ dictionary reads otherwise. Where NumPy multiplies without BLAS, as Pyodide's do
 browser, it is renewed in the columns that changed and in their rows, the same to the bit as the
 whole product; a lesson changes the columns of the units that fired. A phase that does not
 qualify is settled once more at the step the dictionary's negative modes allow over every state
-(`LearnedCode.rest_stability`). If it does not qualify there either, the moment is refused with `RuntimeError` before anything
-changes, as a refused free solve is. A world of one input needs this from its first moment.
+(`LearnedCode.rest_stability`). If it does not qualify there either, the moment is refused with
+`RuntimeError` before anything changes, as a refused free solve is. A world of one input needs this from its first moment.
 Local contraction also requires the largest slope-weighted coupling eigenvalue below one.
 The expert `LearnedCode` constructor's step bounds include the neuron model's actual
 synaptic gain and the standing anchor separately; `Brain.compose` uses unit synaptic gain.

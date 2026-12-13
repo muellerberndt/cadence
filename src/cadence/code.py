@@ -734,7 +734,10 @@ class LearnedCode:
             return self._gram_product()
         kept = self._kept_gram
         if kept is None or not np.array_equal(kept[0], self.dictionary):
-            kept = self._kept_gram = (self.dictionary.copy(), self._renewed_gram(kept))
+            kept = (self.dictionary.copy(), self._renewed_gram(kept))
+            for held in kept:  # a renewal starts from them, so neither is written
+                held.flags.writeable = False
+            self._kept_gram = kept
         return kept[1]
 
     def _renewed_gram(self, kept: tuple[np.ndarray, np.ndarray] | None) -> np.ndarray:

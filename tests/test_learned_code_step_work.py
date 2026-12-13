@@ -299,12 +299,19 @@ def test_a_gram_renewed_by_columns_is_the_whole_product_to_the_bit_where_numpy_s
     code.take(code.dictionary[::-1].copy(), code.weights, code.thresholds)
     np.testing.assert_array_equal(code._gram().view(np.uint64), whole().view(np.uint64))
     assert renewed == [1]
-    # a matrix kept of a dictionary of another type is not renewed
+    # a matrix kept of a dictionary of another type is not renewed: its copy reads the same but
+    # in the one column written
+    code.dictionary[:] = code.dictionary.astype(np.float32)  # values a float32 holds exactly
     kept = (code.dictionary.astype(np.float32), whole().astype(np.float32))
     kept[0][:, 0] += 1.0
     made = code._renewed_gram(kept)
     assert made.dtype == code.dictionary.dtype and renewed == [1]
     np.testing.assert_array_equal(made.view(np.uint64), whole().view(np.uint64))
+    # what a renewal starts from is not written
+    held = code._gram()
+    assert not held.flags.writeable and not code._kept_gram[0].flags.writeable
+    with pytest.raises(ValueError):
+        held[0, 0] = 1.0
 
 
 def test_the_gram_is_renewed_by_columns_only_where_numpy_has_no_blas(monkeypatch):
