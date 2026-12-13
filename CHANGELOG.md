@@ -1,5 +1,112 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Consolidation across several recall heads** (`Brain.compose(recall_heads=k,
+  recall_strength=True, recall_importance=True, recall_consolidation=rate)`). `recall_strength`
+  no longer refuses `recall_heads` above 1, so `recall_importance`, `recall_consolidation` with
+  its rest, `recall_match` and `recall_sense` compose with several heads; 0.108.1 refused each
+  with "strength and heads do not compose". A slot's renewal, its importance credit and both of
+  its releases (after a payment the read was not needed for, and at rest) read the sum of the
+  heads' shares of that slot, at most 1, and with strength `Recall.attention_of` returns that
+  sum; the relative focus and the match sense follow head zero, and the comparison without the
+  read silences every head. With two or three heads a fact used often comes to be answered by
+  the cortex alone, as with one. Still refused beside `recall_strength`: `recall_window` above 1
+  (and so `attention=True`), `recall_action`, `recall_when` and `Lives`; such a brain saves no
+  new feature name, so 0.108.1 refuses its file with the same "strength and heads do not
+  compose" error. The guide is [docs/memory.md](docs/memory.md#multi-head-consolidation).
+
+### Changed
+
+- **A fast solve's state carries no activations of its own into the next settle.** On the
+  compiled CPU kernel (Numba) and the browser's WebAssembly kernel, a state the fast solve
+  leaves (`learning_fast_settle`, which a new brain composed with its recall memory takes) no
+  longer keeps the activations it ended on; the next settle computes them from the potentials,
+  as it does after a save and load. The fast solve's activations differ from those in the last
+  bits, so a life continued in the same process and one continued after a reload could part
+  (#346); `tests/test_fast_settle.py` now asserts the two settles are the same to the bit, and
+  the combinations panel no longer tolerates last-bit gaps for a held message. A life with
+  `learning_fast_settle` on these kernels therefore reads other numbers than under 0.108.1; on
+  the NumPy path, and without the setting, it is unchanged.
+- **Faster reads of several heads and a faster journal of paid acts.** With `recall_heads` above
+  1 each head scores the bank once per read, where every head after the first scored it twice.
+  The journal of paid acts (`recall_consolidation`) takes a batch of payments in one pass, where
+  it deleted and appended each row in turn, copying its six arrays per row, and found earlier
+  payments with one scan of the journal per row; `paid_moments`, `paid_drives` and the other
+  journal arrays no longer hold views of earlier arrays. Both give the same bits as before.
+- **The guides and the API reference follow the implementation.** [docs/api.md](docs/api.md)
+  gives each constructor's and method's signature as the code has it (among them
+  `Brain(..., returns=0.0)`, `Recall(..., motor_slots=1, key_norm=False, sense=0, match=0.0)`,
+  `SynapticMemory(..., fade_depth=None, fade_recent=None)`, `Map(..., read="settled",
+  overlap=0.0)` and the credit fields of `LearnerConfig`), and `tests/test_documentation.py`
+  compares them. [docs/memory.md](docs/memory.md#multi-head-consolidation) adds the multi-head
+  consolidation recipe, [docs/troubleshooting.md](docs/troubleshooting.md) the strength error
+  with several heads and a paid act that taught no lesson, and [docs/backends.md](docs/backends.md)
+  what a bitwise comparison needs, `VECLIB_MAXIMUM_THREADS=1` among the thread variables.
+
+### Fixed
+
+- `brain.value()` leaves the recall read as it found it: `recall.matched` (with `recall_sense`)
+  and the credit and attention a payment of the read would use (with `recall_importance`), which
+  it replaced with its own read's. It reads the long-term records through a private copy, so the
+  record heads' latest turn and count of work (`longterm_attention`) stay as the live read left
+  them, and neither `value()` nor `imagine()` creates a store for each stream it reads before the
+  brain's first moment; an `imagine` of three streams followed by a telling on one stream failed
+  with IndexError. The read `live(..., done=True)` holds for the next episode now carries the
+  forecast read's match and credit as well.
+- A rehearsal replay (`learning_rehearsal`) reads the long-term records (`longterm=`) through a
+  private branch: it no longer retells the facts it replays, counts reads, or deepens and ages
+  records, and the live stream's unfinished turn survives it. A brain with both options
+  therefore reads other numbers than under 0.108.1. A refused `live(..., done=True)` keeps the
+  records' unfinished turn, which the forecast of the ended episode emptied; every operation that
+  sets the streams aside now puts back the turn's word sets and questions and the reads
+  `longterm_strength` deepens at the next moment, not only the windows and keys.
+- Under the batched read of keys of zeros and ones (`LongTermRecords.BATCHED`, on by default),
+  the first statement whose key holds other values is matched as the one-by-one read matches it,
+  so a key close to a held record revises that record where it took a slot of its own, and an
+  all-zero key no longer raises IndexError. `LongTermRecords.hear` checks `surprise` before it
+  deepens the records the accepted moment read, so a refused surprise no longer spends that
+  deepening, and `LongTermRecords.arrays()` returns copies of the streams' arrays.
+- `LongTermMemory` refuses bad input before it changes a record. `restore` checks the `state` row
+  (three integers: a count within the capacity, writes at least the count, a cursor inside the
+  capacity) and finite, nonnegative sums, and changes nothing when it refuses; it took a count of
+  -1, and could refuse after it had replaced the keys. `attend` and `retell` take only a held slot
+  and a share in [0, 1] or a finite nonnegative surprise; the -1 an empty read returns credited
+  the last slot of the capacity. `write`, `rekey`, `read` and `read_each` refuse a row that is
+  finite in float64 but not at the store's precision, and `write`'s `recognised` must be an
+  integer.
+- `LongTermMemory.fill` checks every row of `keys`, `values` and `sources` before it files any,
+  where a non-finite row in a later chunk was refused after the earlier chunks were filed, and
+  needs a positive integer `chunk`. It protects the records it files where `keep` is 1 or less,
+  as `write` does. `rekey` given a view of the store's own keys reads them as they were; a
+  reordering such as `rekey([2, 1, 0], memory.keys[:3])` read rows it had already rewritten.
+- `Brain.load` builds the learner from the same open file as the rest of the brain. It opened
+  the path a second time for the learner, so a file replaced in between (an atomic save over it)
+  gave a brain whose learner came from the newer file. It also refuses a saved recall mark whose
+  attention exceeds 1 (`recall/mark_attention`), a journal of paid acts that holds one
+  observation twice as 0.0 and -0.0, and a paid count beyond the int64 range; in a life, a paid
+  count stops at the int64 maximum.
+- `Recall.paid` refuses a salience that is not one finite, nonnegative value per stream or that
+  would make `worth` non-finite, and a `released` that is not one boolean per stream; a refused
+  call leaves the mark, `worth` and the depths as they were. It spent the mark first, credited
+  nothing without an error for a salience of another batch, and took a NaN into `worth`.
+  `Recall.release` refuses an attention of another shape, non-finite or outside [0, 1], which it
+  ignored or applied. A brain passes valid values, so its lives are unchanged.
+- `Hearing.steps` and `LogMel.steps` on fewer frames than one step return an empty float32 batch of
+  width `mels * window`, where they raised ValueError from a reshape. `Hearing` refuses a `window`
+  or `stack` that is not a positive integer (it took 1.5 and `True`, and `Hearing.from_dict`
+  truncated 1.5 to 1) and a NaN or infinite `clip` or `scale`, `windows` refuses the same sizes, and
+  `Hearing.fit` refuses utterances of different band counts, which it broadcast together.
+  `StreamReader` refuses a temperature that is not finite and positive, standardizes one window per
+  step where it standardized ceil(window / stack) and kept the last, and keeps only the samples and
+  frames the next step reads, not a view of each pushed block; the rows it gives the brain are the
+  same as before.
+- `Map.load` refuses a file whose record is not a JSON object with ValueError, where a `null`,
+  list or number record failed with AttributeError or TypeError. A file `Map.save` wrote loads as
+  before.
+
 ## 0.108.1 - 2026-12-13
 
 ### Changed
