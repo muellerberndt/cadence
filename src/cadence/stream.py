@@ -1443,10 +1443,11 @@ class Recall:
     brain gives the act without the read: the slots the read attended give up their depth by
     their share of it (``release``), so a full bank lets them go first. Where the need is
     ``USED`` or more, the brain notes the act in its journal of paid acts, one row per moment
-    (a moment at cosine ``again`` or above to a row's pays that row again, as a moment is told
-    again), and from the second time the act pays on that moment, with the same choices in
-    the slots the read decided, the cortex takes one lesson of it on the moment without the
-    read, in those slots, at ``consolidation`` times a lesson's step times the need; with
+    keyed on this memory's key of it, the brain's code of its senses (a moment whose key lies
+    at cosine ``again`` or above to a row's pays that row again, as a moment is told again),
+    and from the second time the act pays on that moment, with the same choices in the slots
+    the read decided, the cortex takes one lesson of it on the moment without the read, in
+    those slots, at ``consolidation`` times a lesson's step times the need; with
     ``learning_rehearsal`` a replay of earlier lessons' rows follows. An act that paid once
     moves nothing; what is used again and again comes to be answered without the read.
 

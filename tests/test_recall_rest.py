@@ -508,6 +508,13 @@ def test_a_saved_brain_rests_as_the_brain_that_went_on(tmp_path):
     assert np.array_equal(loaded.paid_drives, brain.paid_drives)
     assert np.array_equal(loaded.paid_heats, brain.paid_heats) and loaded.paid_heats.all()
     assert np.array_equal(loaded.paid_shares, brain.paid_shares) and loaded.paid_shares.all()
+    assert np.array_equal(loaded.paid_keys, brain.paid_keys)
+    # a save of 0.108.1 or earlier holds no keys: its rows are keyed from their moments
+    arrays = _arrays(tmp_path / "brain.npz")
+    np.savez(tmp_path / "keyless.npz",
+             **{name: value for name, value in arrays.items() if name != "rest/keys"})
+    keyless = cd.Brain.load(tmp_path / "keyless.npz")
+    assert np.array_equal(keyless.paid_keys, keyless.observation_code(keyless.paid_moments))
     assert loaded.rest() == brain.rest()
     assert np.array_equal(synapses(loaded), synapses(brain))
     empty = cd.Brain.load(newborn().save(tmp_path / "empty.npz"))
@@ -546,16 +553,19 @@ def test_saved_paid_acts_are_checked(tmp_path):
     paid_for(brain, rng, times=2)
     paid_for(brain, rng, times=2)
     arrays = _arrays(brain.save(tmp_path / "brain.npz"))
-    duplicates = np.repeat(arrays["rest/moments"][:1], 2, axis=0)
-    duplicates[:, 0] = [0.0, -0.0]
     wrong = {
         "counts": np.full(2, 2**63, dtype=np.uint64),
         "actions": np.full(2, VALUES, dtype=np.int64),  # no such act
-        "moments": duplicates,
+        "moments": np.full_like(arrays["rest/moments"], np.nan),
         "drives": arrays["rest/drives"][:, :-1],  # not the brain's neurons
         "heats": -arrays["rest/heats"],  # no temperature
         "shares": 1.0 + arrays["rest/shares"],  # no share
+        "keys": arrays["rest/keys"][:, :-1],  # not the memory's keys
     }
+    for keys in (arrays["rest/keys"][:1], np.full_like(arrays["rest/keys"], np.nan)):
+        np.savez(tmp_path / "keys.npz", **{**arrays, "rest/keys": keys})
+        with pytest.raises(ValueError, match="paid acts"):
+            cd.Brain.load(tmp_path / "keys.npz")
     np.savez(tmp_path / "zero.npz", **{**arrays, "rest/counts": np.zeros(2, dtype=np.int64)})
     with pytest.raises(ValueError, match="paid acts"):
         cd.Brain.load(tmp_path / "zero.npz")

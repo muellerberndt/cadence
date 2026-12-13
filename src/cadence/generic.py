@@ -2491,12 +2491,6 @@ def _validate_episodic_state(
             raise ValueError("invalid saved replay path outcomes")
 
 
-def _paid_keys(rows: np.ndarray) -> Iterator[bytes]:
-    """Keys for finite observations, with the two signs of zero comparing equal."""
-    for row in np.asarray(rows, dtype=float) + 0.0:
-        yield row.tobytes()
-
-
 def _slot_shares(shares: np.ndarray, slots: int) -> np.ndarray:
     """Saved shares of paid acts (``paid_shares``, ``_gave``) in the shape of the acts: with
     several motor slots, a save of 0.108.1 or earlier held one share of the whole act, the
@@ -2509,7 +2503,9 @@ def _slot_shares(shares: np.ndarray, slots: int) -> np.ndarray:
 
 def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any]) -> None:
     """The paid acts a rest replays (``recall_consolidation``), validated, into the loaded
-    ``brain``: one row per observation, within the recall bank's capacity."""
+    ``brain``: one row per observation, within the recall bank's capacity, with the recall
+    memory's key of each row's moment (``paid_keys``; a save of 0.108.1 or earlier holds none,
+    and its rows are keyed once from their moments)."""
     learner, recall = brain.learner, brain.recall
     names = ("moments", "actions", "counts", "drives", "heats", "shares")
     count = meta.get("rest_acts")
@@ -2519,18 +2515,18 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         or isinstance(count, bool) or not isinstance(count, int)
         or not 1 <= count <= recall.capacity
         or any("rest/" + name not in data for name in names)
-        or any(name.startswith("rest/") and name[5:] not in (*names, "votes") for name in data)
+        or any(name.startswith("rest/") and name[5:] not in (*names, "votes", "keys")
+               for name in data)
     ):
         raise ValueError("invalid saved paid acts")
     moments, actions, counts, drives, heats, shares = (
         data["rest/" + name] for name in names
     )
-    votes = data.get("rest/votes")
+    votes, keys = data.get("rest/votes"), data.get("rest/keys")
     if (
         moments.shape != (count, brain.inputs)
         or moments.dtype.kind not in "biuf"
         or not np.isfinite(moments).all()
-        or len(set(_paid_keys(moments))) != count
         or actions.shape != ((count,) if slots == 1 else (count, slots))
         or actions.dtype.kind not in "iu"
         or (actions < 0).any()
@@ -2557,7 +2553,14 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
             not brain.memory_choice or votes.shape != (count, len(brain.motor_index))
             or votes.dtype.kind != "f" or not np.isfinite(votes).all()
         ))
+        or (keys is not None and (
+            keys.ndim != 2 or len(keys) != count or keys.dtype.kind != "f"
+            or not np.isfinite(keys).all()
+        ))
     ):
+        raise ValueError("invalid saved paid acts")
+    keyed = brain._journal_keys(moments[:1].astype(float))
+    if keys is not None and keys.shape[1] != keyed.shape[1]:
         raise ValueError("invalid saved paid acts")
     brain.paid_drives = drives.astype(float)
     brain.paid_heats = heats.astype(float)
@@ -2565,6 +2568,8 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
     brain.paid_moments = moments.astype(float)
     brain.paid_actions = actions.astype(np.int64)
     brain.paid_counts = counts.astype(np.int64)
+    brain.paid_keys = (np.array(keys, dtype=float) if keys is not None
+                       else brain._journal_keys(brain.paid_moments))
     if votes is not None:
         brain._paid_votes = np.asarray(votes, dtype=float)
 
@@ -3670,6 +3675,9 @@ class Brain:
             dtype=np.int64,
         )
         self.paid_counts = np.zeros(0, dtype=np.int64)
+        # the recall memory's key of each row's moment (``observation_code``): the journal
+        # matches a moment told again on it (``_paid_matches``)
+        self.paid_keys = np.zeros((0, 0))
         self._paid_votes: np.ndarray | None = None
         self.last_rest: dict[str, float] = {}  # the latest rest's report
         # a map of things this brain holds (``cadence.space.map.Map``, opt-in): a graph of its
@@ -8201,7 +8209,7 @@ class Brain:
                 needed=None if judged is None else judged[2],
             )
         if judged is not None:
-            report.update(self._consolidate(*judged, reward=reward))
+            report.update(self._consolidate(*judged[:5], reward=reward, keys=judged[5]))
             self.last_learning.update(
                 {name: value for name, value in report.items() if name.startswith("consolid")}
             )
@@ -8211,7 +8219,8 @@ class Brain:
             rows = (judged[2] >= recall.USED) & (reward > 0)
             self._noted(judged[0][rows], judged[1][rows], judged[3][rows], heat,
                         None if gave is None else gave[rows],
-                        vote=None if vote is None else vote[rows], decided=judged[4][rows])
+                        vote=None if vote is None else vote[rows], decided=judged[4][rows],
+                        keys=judged[5][rows])
         return report
 
     def _drawn(
@@ -8291,12 +8300,13 @@ class Brain:
 
     def _judged_alone(
         self, reward: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
         """With ``recall_consolidation``, at an outcome that paid a sampled act: the
         observations the act was chosen on, the act, per stream how far the read was needed,
         the drive of the act without the recall memory's read (``Recall.silenced``: the
         working trace, the heard history and the copy of the last command as the act had
-        them) and the motor slots the read decided, ``(streams, slots)``. A slot's rise is how
+        them), the motor slots the read decided, ``(streams, slots)``, and the recall
+        memory's key of the act's moment (``_journal_keys``). A slot's rise is how
         much more often the brain gives the slot's choice with the read than without it: its
         share of the brain's acts on the act's own settle (``_gave``) less that share on the
         settle of the drive without the read, for acts drawn as the paid act was
@@ -8324,47 +8334,65 @@ class Brain:
         except RuntimeError:
             return None
         rise = self._rise(gave, self._given(state, action, heat, vote=self._quiet_vote))
-        return (x, action, rise.max(axis=1), quiet, rise >= recall.USED)
+        return (x, action, rise.max(axis=1), quiet, rise >= recall.USED, self._journal_keys(x))
 
-    def _paid_matches(self, observations: np.ndarray, *, advance: bool) -> list[int]:
-        """The journal row each observation pays again, or -1: the row equal to it, else the
-        row most alike it at a cosine of the recall memory's ``again`` or above (the strength
-        law's reading of a moment told again), the latest among equals. Lessons use the old
-        journal; recording also sees earlier payments in this batch, in order, each in place
-        of the row it paid again."""
+    def _journal_keys(self, x: np.ndarray) -> np.ndarray:
+        """The recall memory's key of observations ``x`` (``observation_code``), for the
+        journal of paid acts: the observations themselves without a code, their fixed code, or
+        their learned code settled from rest on the observations alone; the moment's own
+        report of its code stays the moment's."""
+        rows = np.asarray(x, dtype=float)
+        if self.learned_code is None:
+            return np.array(self._code(rows), dtype=float)
+        report = self._code_settlement
+        try:
+            key, _ = self._independent_code(rows)
+        finally:
+            self._code_settlement = report
+        return np.array(key, dtype=float)
+
+    def _paid_matches(self, keys: np.ndarray, *, advance: bool) -> list[int]:
+        """The journal row each moment pays again, or -1: the row whose key lies most alike
+        the moment's key (``keys``, the recall memory's, ``_journal_keys``) at a cosine of the
+        memory's ``again`` or above, the latest among equals. The journal reads a moment told
+        again as the memory's strength law does, on what the brain makes of its senses: the
+        observations themselves for a brain without a code, else their code. Lessons use the
+        old journal; recording also sees earlier payments in this batch, in order, each in
+        place of the row it paid again."""
         recall = self.recall
         assert recall is not None
-        moments = np.asarray(self.paid_moments, dtype=float)
-        rows = np.asarray(observations, dtype=float)
-        pool = np.concatenate([moments, rows]) if advance else moments
+        keys = np.asarray(keys, dtype=float)
+        held = self.paid_keys if len(self.paid_counts) else np.zeros((0, keys.shape[1]))
+        pool = np.concatenate([held, keys]) if advance else held
         live = np.zeros(len(pool), dtype=bool)
-        live[: len(moments)] = True
+        live[: len(held)] = True
         lengths = np.linalg.norm(pool, axis=1)
         matches = []
-        for index, x in enumerate(rows):
-            length = lengths * np.linalg.norm(x)
-            alike = np.where(length > 0, (pool @ x) / np.where(length > 0, length, 1.0), 0.0)
-            alike = np.where((pool == x).all(axis=1), 2.0, np.minimum(alike, 1.0))
+        for index, key in enumerate(keys):
+            length = lengths * np.linalg.norm(key)
+            alike = np.where(length > 0, (pool @ key) / np.where(length > 0, length, 1.0), 0.0)
             found = np.flatnonzero(live & (alike >= recall.again))[::-1]
             previous = int(found[np.argmax(alike[found])]) if len(found) else -1
             matches.append(previous)
             if advance:
                 if previous >= 0:
                     live[previous] = False
-                live[len(moments) + index] = True
+                live[len(held) + index] = True
         return matches
 
     def _paid_before(
-        self, x: np.ndarray, action: np.ndarray, decided: np.ndarray | None = None
+        self, x: np.ndarray, action: np.ndarray, decided: np.ndarray | None = None, *,
+        keys: np.ndarray | None = None,
     ) -> np.ndarray:
-        """How often each row's act paid before on its observation, as the journal of paid
-        acts holds it (``paid_counts``, ``_paid_matches``): zero for an observation it does
-        not hold, or holds with another act; with ``decided`` the act in the motor slots the
-        read decided."""
+        """How often each row's act paid before on its moment, as the journal of paid acts
+        holds it (``paid_counts``, ``_paid_matches`` on the moments' keys ``keys``,
+        ``_journal_keys`` of ``x`` when None): zero for a moment it does not hold, or holds
+        with another act; with ``decided`` the act in the motor slots the read decided."""
         before = np.zeros(len(x))
         if not len(x) or not len(self.paid_counts):
             return before
-        for row, previous in enumerate(self._paid_matches(x, advance=False)):
+        keys = self._journal_keys(x) if keys is None else keys
+        for row, previous in enumerate(self._paid_matches(keys, advance=False)):
             if previous >= 0 and self._same_act(
                 self.paid_actions[previous], action[row],
                 None if decided is None else decided[row],
@@ -8374,7 +8402,7 @@ class Brain:
 
     def _consolidate(
         self, x: np.ndarray, action: np.ndarray, needed: np.ndarray, quiet: np.ndarray,
-        decided: np.ndarray, *, reward: np.ndarray,
+        decided: np.ndarray, *, reward: np.ndarray, keys: np.ndarray | None = None,
     ) -> dict[str, float]:
         """With ``recall_consolidation``, after an outcome is learned and before its act joins
         the journal: the cortex takes one lesson of each paid act the brain does not give
@@ -8383,13 +8411,16 @@ class Brain:
         the slots the read decided (``decided``, ``_paid_before``), on the moment without the
         read (``quiet``); the lesson teaches those slots and leaves the others open. The step
         is ``consolidation`` times a lesson's step times that need (the mean over the rows
-        taught), given by ``_consolidation_lesson``. Returns the rows paid, the need summed
-        over them and the rows taught."""
+        taught), given by ``_consolidation_lesson``. ``keys`` are the recall memory's keys of
+        the moments (``_journal_keys`` when None). Returns the rows paid, the need summed over
+        them and the rows taught."""
         recall = self.recall
         assert recall is not None
         paid = reward > 0
         rows = paid & (needed >= recall.USED)
-        rows[rows] = self._paid_before(x[rows], action[rows], decided[rows]) > 0
+        rows[rows] = self._paid_before(
+            x[rows], action[rows], decided[rows], keys=None if keys is None else keys[rows]
+        ) > 0
         report = {
             "consolidation_paid": float(paid.sum()),
             "consolidation_needed": float(needed[paid].sum()),
@@ -8446,17 +8477,18 @@ class Brain:
     def _noted(
         self, x: np.ndarray, action: np.ndarray, quiet: np.ndarray | None,
         heat: np.ndarray | None, gave: np.ndarray | None, *, vote: np.ndarray | None = None,
-        decided: np.ndarray | None = None,
+        decided: np.ndarray | None = None, keys: np.ndarray | None = None,
     ) -> None:
         """With ``recall_consolidation``: paid acts join the acts a rest replays
         (``paid_moments``, ``paid_actions``, ``paid_counts``, ``paid_drives``,
         ``paid_heats``, ``paid_shares``), one row per observation, with ``quiet``, the drive of
         each paid moment without the recall memory's read, ``heat``, how the acts were drawn
         (``_drawn``), and ``gave``, the share of the brain's acts on each moment that gave each
-        motor slot the act's choice (``_given``). An observation paid again (``_paid_matches``)
-        for the same act, with ``decided`` the same choices in the slots the read decided,
-        counts once more and keeps its latest observation, act, drive, heat and share; paid for
-        another act it begins anew with that act.
+        motor slot the act's choice (``_given``), and ``keys``, the recall memory's key of each
+        moment (``paid_keys``; ``_journal_keys`` when None). An observation paid again
+        (``_paid_matches``, on those keys) for the same act, with ``decided`` the same choices
+        in the slots the read decided, counts once more and keeps its latest observation, key,
+        act, drive, heat and share; paid for another act it begins anew with that act.
         The latest paid is last, and beyond the recall bank's capacity the least recent
         leaves."""
         recall = self.recall
@@ -8468,6 +8500,8 @@ class Brain:
             return
         moments, actions, counts = self.paid_moments, self.paid_actions, self.paid_counts
         drives, heats, shares = self.paid_drives, self.paid_heats, self.paid_shares
+        keys = self._journal_keys(x) if keys is None else np.asarray(keys, dtype=float)
+        held = self.paid_keys if len(counts) else np.zeros((0, keys.shape[1]))
         votes = self._paid_votes
         if votes is None and vote is not None:
             votes = np.zeros((len(counts), vote.shape[1]))
@@ -8480,7 +8514,7 @@ class Brain:
         counts = np.concatenate([counts, np.ones(len(x), dtype=np.int64)])
         latest = np.ones(len(counts), dtype=bool)
         limit = np.iinfo(counts.dtype).max
-        for row, previous in enumerate(self._paid_matches(x, advance=True), start=start):
+        for row, previous in enumerate(self._paid_matches(keys, advance=True), start=start):
             if previous >= 0:
                 latest[previous] = False
                 if self._same_act(actions[previous], actions[row],
@@ -8495,6 +8529,7 @@ class Brain:
                                    added if len(new) == len(x) else added[new]])
 
         self.paid_moments = joined(moments, x)
+        self.paid_keys = joined(held, keys)
         self.paid_actions, self.paid_counts = actions[keep], counts[keep]
         self.paid_drives = joined(drives, np.asarray(quiet, dtype=float))
         self.paid_heats = joined(heats, drawn)
@@ -8637,6 +8672,7 @@ class Brain:
             self.paid_moments, self.paid_actions, self.paid_counts = (
                 x[needed], action[needed], counts[needed]
             )
+            self.paid_keys = self.paid_keys[needed]
             self.paid_drives, self.paid_heats, self.paid_shares = (
                 drives[needed], heats[needed], shares[needed]
             )
@@ -9138,6 +9174,7 @@ class Brain:
             # saves none
             metadata["rest_acts"] = len(self.paid_counts)
             data["rest/moments"] = self.paid_moments
+            data["rest/keys"] = self.paid_keys
             data["rest/actions"] = self.paid_actions
             data["rest/counts"] = self.paid_counts
             data["rest/drives"] = self.paid_drives

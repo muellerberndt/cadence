@@ -1666,7 +1666,7 @@ control the associative store and actor respectively.
 | An outcome pays a sampled act (a reward above zero) | The act is judged against what the brain does on the same moment without the recall memory's read: the settle of the act's own drive with the read at zero (`brain.recall.silenced(drive)`), the senses, the working trace, the heard history and the copy of the last command as the act had them. The read's **need** is how much more often the brain gives the paid act with the read than without it: the probability its policy gave the act, less the probability it gives the act there, at the act's temperature, never below zero. With several motor slots each slot is judged on its own choice, and the need is the most any slot rises ([over several motor slots](#consolidation-over-several-motor-slots)) |
 | The read's worth | The read is paid its need's share of what importance pays it |
 | The need is below a twentieth | The brain gives the act without the read. The slots the read attended give up their depth by their share of the read (`depth * (1 - p)`), so a full bank lets them go first |
-| The need is a twentieth or more | The act joins the brain's journal of paid acts: one row per moment, with the act and how often it paid there (`brain.paid_moments`, `brain.paid_actions`, `brain.paid_counts`). A moment pays a row again where it lies at the recall memory's `again` (cosine .95) or above to the row's, as the memory reads a moment told again |
+| The need is a twentieth or more | The act joins the brain's journal of paid acts: one row per moment, with the act and how often it paid there (`brain.paid_moments`, `brain.paid_actions`, `brain.paid_counts`) and the recall memory's key of the moment (`brain.paid_keys`, the brain's code of its senses, `brain.observation_code`). A moment pays a row again where its key lies at the memory's `again` (cosine .95) or above to the row's, as the memory reads a moment told again |
 | The need is a twentieth or more, and the act paid on that moment before | The cortex takes one lesson of the act on that moment without the read, at `rate` times a lesson's step times the need. With several motor slots "the act" is its choices in the slots the read decided, and the lesson leaves the others open. With `learning_rehearsal` a replay of earlier lessons' rows follows, so what was taught stays |
 | An outcome of zero or a hurt | Nothing is consolidated |
 
@@ -1766,9 +1766,11 @@ A chance answer is right one time in eight.
 **What it needs and where it holds.** The brain must answer from its read: an act the read does
 not make more likely has no need and moves nothing. The acting brain gives what its cortex has
 come to hold only where the read does not answer in its place, so beside consolidation the memory
-is read as a cache ([`recall_match`](#a-caches-read-opt-in)). The journal holds one row per moment, a moment
-at cosine .95 or above to a row's (`again`) paying that row again, so senses that never repeat bit
-for bit still count what pays again; at most `recall_capacity` rows, and the row paid least
+is read as a cache ([`recall_match`](#a-caches-read-opt-in)). The journal holds one row per moment, keyed as the
+memory keys it, on the brain's code of its senses (the observations themselves for a brain without a
+code): a moment whose key lies at cosine .95 or above to a row's (`again`) pays that row again, so
+senses that never repeat bit for bit still count what pays again, and with a code two moments that
+mean alike count as one; at most `recall_capacity` rows, and the row paid least
 recently leaves; an act that pays again after its row left begins anew. The lesson is judged and given on the moment
 without the recall memory's read alone: the associative store's read and every carried trace stay
 in it. `predict`, which reads no memory and no trace, is another reading and can differ from it.

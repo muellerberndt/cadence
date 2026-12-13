@@ -575,11 +575,12 @@ def test_a_read_that_decides_one_slot_of_several_is_needed():
 
 
 def test_the_journal_counts_a_moment_told_again():
-    """The journal of paid acts matches a paid moment to the row most alike it at the recall
-    memory's ``again`` or above, the strength law's reading of a moment told again: a body
-    whose senses never repeat bit for bit counts the act that pays there again. A moment less
-    alike begins a row of its own, and an equal moment, one of no length too, counts as
-    before; in a batch a later moment pays again the row an earlier one wrote."""
+    """The journal of paid acts matches a paid moment to the row whose key lies most alike
+    it at the recall memory's ``again`` or above, the strength law's reading of a moment told
+    again: a body whose senses never repeat bit for bit counts the act that pays there again.
+    A moment less alike begins a row of its own, and so does a moment of no length, which the
+    memory never reads as told again; in a batch a later moment pays again the row an earlier
+    one wrote."""
     brain = compose()
     n, heat = brain.connectome.n, np.array([0.5])
     rng = np.random.default_rng(13)
@@ -606,10 +607,10 @@ def test_the_journal_counts_a_moment_told_again():
     assert brain.paid_counts.tolist() == [2, 1]
     note(np.zeros((1, WIDTH)))
     note(np.zeros((1, WIDTH)))
-    assert brain.paid_counts.tolist() == [2, 1, 2]
+    assert brain.paid_counts.tolist() == [2, 1, 1, 1]  # nothing to tell again
     pair = np.concatenate([other, other * 1.001])  # the second tells the first again
     note(pair)
-    assert brain.paid_counts.tolist() == [2, 2, 3]
+    assert brain.paid_counts.tolist() == [2, 1, 1, 3]
     assert np.array_equal(brain.paid_moments[-1], pair[1])
 
 
@@ -629,3 +630,48 @@ def test_a_whole_act_share_saved_earlier_loads_per_slot(tmp_path):
     np.savez(tmp_path / "earlier.npz", **arrays)
     earlier = cd.Brain.load(tmp_path / "earlier.npz")
     assert earlier.paid_shares == pytest.approx(np.full((1, 4), 0.02 ** 0.25))
+
+
+def test_the_journal_reads_a_moment_by_the_memorys_key():
+    """The journal matches a moment told again on the recall memory's key, the brain's code of
+    its senses (``observation_code``), and not on their raw values. A fixed code reads each
+    named sense at unit length, so the same sight with a sound ten times as loud is the moment
+    told again, though the raw values lie far apart; another sight is another moment though
+    its raw values lie close. Each row keeps the key the memory wrote, and the act's own key
+    reaches the journal (cadence#420: senses that never repeat, read through a code)."""
+    brain = cd.Brain.compose(
+        senses={"eyes": 16, "ear": 16}, actions=2, modules=(8,), code=64, seed=5,
+        backend="cpu", episodic=False, recall_capacity=16, recall_strength=True,
+        recall_importance=True, recall_consolidation=0.25, recall_position_reward=0.0,
+        actor_eta=0.0, actor_eta_bias=0.0,
+    )
+    n, heat = brain.connectome.n, np.array([0.5])
+    rng = np.random.default_rng(21)
+
+    def note(x):
+        brain._noted(x, np.ones(len(x), dtype=np.int64), np.zeros((len(x), n)), heat,
+                     np.full(len(x), 0.5))
+
+    def alike(a, b):
+        return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+    sight, sound = rng.random(16) + 0.1, rng.random(16) + 0.1
+    soft = np.concatenate([sight, 0.1 * sound])[None]
+    loud = np.concatenate([sight, 10.0 * sound])[None]
+    assert alike(soft[0], loud[0]) < brain.recall.again  # far apart as given
+    keys = brain.observation_code(np.vstack([soft, loud]))
+    assert alike(keys[0], keys[1]) >= brain.recall.again  # one moment to the brain
+    note(soft)
+    note(loud)
+    assert brain.paid_counts.tolist() == [2] and np.array_equal(brain.paid_moments, loud)
+    assert np.allclose(brain.paid_keys, brain.observation_code(loud))
+    other = np.concatenate([rng.random(16) + 0.1, 10.0 * sound])[None]
+    other_key = brain.observation_code(other)[0]
+    assert alike(other[0], loud[0]) >= brain.recall.again  # close as given
+    assert alike(other_key, keys[1]) < brain.recall.again  # another sight
+    note(other)
+    assert brain.paid_counts.tolist() == [2, 1] and len(brain.paid_keys) == 2
+    # the act's key, as the memory wrote it, travels with the paid outcome
+    brain.step(soft)
+    judged = brain._judged_alone(np.array([1.0]))
+    assert judged is not None and np.allclose(judged[5], brain.observation_code(soft))

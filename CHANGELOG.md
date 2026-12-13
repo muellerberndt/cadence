@@ -56,11 +56,14 @@
   paid read was released. Each slot is now judged on its own choice: the need is the most any
   slot rises, a consolidation lesson teaches the slots the read decided and leaves the others
   open, and an act paid before is one with the same choices in those slots. The journal of paid
-  acts matched a moment bit for bit; a moment now pays the row most alike it at the recall
-  memory's `again` (cosine .95) or above, as the memory reads a moment told again. With several
+  acts matched a moment bit for bit; it now keys each row on the recall memory's key of its moment
+  (`observation_code`: the brain's code of its senses, the observations themselves without a
+  code), saved with the journal as `paid_keys`, and a moment pays the row whose key lies most
+  alike its own at the memory's `again` (cosine .95) or above, as the memory reads a moment told
+  again. A moment of no length is never told again. A save of 0.108.1 or earlier keys its rows
+  from their moments on load. With several
   slots `paid_shares` holds one share a slot, shaped as `paid_actions`; a save of 0.108.1 or
-  earlier loads each slot at the geometric mean of the whole act's share. One-slot brains on
-  moments that repeat exactly read as before.
+  earlier loads each slot at the geometric mean of the whole act's share.
 - `brain.value()` leaves the recall read as it found it: `recall.matched` (with `recall_sense`)
   and the credit and attention a payment of the read would use (with `recall_importance`), which
   it replaced with its own read's. It reads the long-term records through a private copy, so the
