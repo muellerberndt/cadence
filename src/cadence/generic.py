@@ -10451,6 +10451,7 @@ def _grown_checkpoint(
     # the reservoir of episodes starts afresh, as the rows' does, and the paid acts of a rest
     life.pop("rehearsal", None)
     life.pop("rest_acts", None)
+    life.pop("rest_keyed", None)
     if "rehearsal" in life_new:
         life["rehearsal"] = life_new["rehearsal"]
     # a feature the grown memories hold (a slot's strength added by grow) names the file's format

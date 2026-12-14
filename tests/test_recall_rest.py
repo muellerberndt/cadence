@@ -707,3 +707,16 @@ def test_a_refused_settle_of_a_moments_key_journals_nothing_and_learns_on(tmp_pa
     with pytest.warns(RuntimeWarning, match="loads without it"):
         earlier = cd.Brain.load(tmp_path / "earlier.npz")
     assert len(earlier.paid_counts) == 0
+
+
+def test_a_grown_brain_begins_with_an_empty_journal():
+    """``grow`` lays the brain out again and begins it with no paid acts, whatever its journal
+    held, and its file names no keyed journal."""
+    brain = compose(consolidation=0.25)
+    n = brain.connectome.n
+    for k in range(3):
+        brain._noted(np.eye(WIDTH)[[k]], np.array([k]), np.zeros((1, n)), np.array([HEAT]),
+                     np.array([0.5]))
+    assert len(brain.paid_counts) == 3
+    grown = brain.grow(efference_amplitude=0.5)
+    assert len(grown.paid_counts) == 0 and len(grown.paid_keys) == 0
