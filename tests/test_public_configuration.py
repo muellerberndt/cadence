@@ -48,8 +48,8 @@ def test_plain_compose_keeps_the_released_founders():
     assert brain.arousal is None and brain.efference is None
     assert brain.learner.config.eta == 0.5
     assert brain.learner.config.eta_bias == 0.05
-    assert brain.basal_ganglia.config.eta == 1.0
-    assert brain.basal_ganglia.config.eta_bias == 0.05
+    assert brain.basal_ganglia.config.eta == 0.1  # 1.0 until 0.108.1
+    assert brain.basal_ganglia.config.eta_bias == 0.01  # 0.05 until 0.108.1
     assert brain.working_memory.amplitude == 3.0
     assert brain.working_memory.decay == 0.0  # 0.2 before 0.82.0
     # the projection that reads the carried interpretation back: 12 before 0.82.0

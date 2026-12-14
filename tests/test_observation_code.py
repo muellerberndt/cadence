@@ -125,6 +125,9 @@ def lived(brain: cd.Brain) -> list[int]:
 # Re-recorded at 0.95.2, where a lesson's free phase starts from the stream's activity the act
 # settles from: the lives that teach after an act read new checkpoint digests (their efficacies
 # move by at most 0.0021) and the image life's twelfth act reads 1 where it read 0.
+# Re-recorded at 0.109.0, where the composed actor steps 0.1 and its bias 0.01 (1.0 and 0.05 until
+# 0.108.1): every checkpoint saves the new steps, and the lives that learn from outcomes read
+# new acts.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -133,7 +136,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "dbc33a362fd9ececbb345250a557e7012fe3e301c6cbeefc54e0dab16af0d79d",
+        "checkpoint": "8f1a5d90895bb3e70babcb04b5401423d7cd7dc104db7899000cf7468473f5d9",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
@@ -143,7 +146,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "819a806d35bf843679477ab0595e97fe8140ca880de3dc0791800e4c6befe72a",
+        "checkpoint": "107e020565692865bc2f29320e9fd62d55657cde641660141308b5ea91ad1f78",
     },
     "recalled": {  # recall without the position term of 0.89.0: these records predate it
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True, "recall": True, "recall_founder": True,
@@ -163,7 +166,7 @@ FOUNDERS: dict[str, dict] = {
                            "recall_position": 0, "arousal": True}),
         "life": lived,
         "parameters": "2682044117eb96655f6d3e084c547a516c88d0987409bde96cf07d7074f5c49f",
-        "acts": [2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "acts": [2, 1, 2, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 2, 0, 0, 0],
         "format": "cadence-brain/1",
         "names": "8fc6ffe8ac86a1d325e454c2f5b06d31316374fd1b83a5c3ee68e0cbefd5c1c2",
         "checkpoint": None,
@@ -175,10 +178,10 @@ FOUNDERS: dict[str, dict] = {
                              "arousal": True, "recall": False}),
         "life": lived,
         "parameters": "1eac71c04400948031c90dc1b00bd09f3cc5068037a88e69e6d3af225e0b89ae",
-        "acts": [2, 2, 2, 2, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "acts": [2, 2, 2, 2, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "d26023c492f2b68d4117f558bb347716da946a4b3aaed192b56e865b2001fd29",
+        "checkpoint": "0dd66ff8d1b027dd6da6f06db6a87bf840b52b72574c61733db4b214f2700472",
     },
     "image": {
         # the single-region image brain of earlier releases, wired by hand: the hippocampus
@@ -187,10 +190,10 @@ FOUNDERS: dict[str, dict] = {
         "builder": "single",
         "life": stepped,
         "parameters": "aecb598d8fbf5218c210bd2ad264206e9aae0e706105a6e1255a5c44316abe54",
-        "acts": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "acts": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
         "format": "cadence-brain/1",
         "names": "5f1e68f8add8efd7df5ddde72592d0f57cc6dd16035815256ce47ee57a92ca83",
-        "checkpoint": "3186d899d314813649ea17d9e73f5ac866d03bb6194e983e432b38b2a6e03728",
+        "checkpoint": "b68749f85831346d79e62acaa51083aa56d78af8dc0aa594e52afdceb9c0074a",
     },
 }
 
@@ -282,10 +285,12 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
         assert acts == provenance["continuation"]["recalled"]["acts"]
         inputs, actions, options = FOUNDERS["recalled"]["build"]
         # the fixture's genes: its life began under 0.84.3, whose need scale of zero is the
-        # expert route's value since the constant of 0.93.0 (the founder's arousal law otherwise)
+        # expert route's value since the constant of 0.93.0 (the founder's arousal law otherwise),
+        # and its actor stepped at 1.0 and 0.05, the composed steps until 0.108.1
         founder = cd.Brain.compose(inputs, actions, **{"recall": False, **options}).arousal.config
         relived = cd.Brain.compose(
-            inputs, actions, **{"recall": False, **{**options, "arousal": replace(founder, need_scale=0.0)}}
+            inputs, actions, **{"recall": False, **{**options, "arousal": replace(founder, need_scale=0.0)}},
+            actor_eta=1.0, actor_eta_bias=0.05,
         )
         FOUNDERS["recalled"]["life"](relived)
         assert checkpoint_digest(relived.save(tmp_path / "relived.npz")) == (

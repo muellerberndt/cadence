@@ -46,7 +46,10 @@ back (`units`), one new combination of the inputs the cycle's own patterns use t
 curve of deviant against standard moments (0.5: the two cannot be told apart), the mean with the
 range over the seeds; the means are the reading at the deviants / at the moment after one / at
 the standards, with the ratio of the first to the last. Lived by greedy acts (the weights stay)
-or by `live` with reward only.
+or by `live` with reward only. A `live` life learns from its reward at the composed actor step,
+so its rows are those of commit 3d016c41, the source of 0.109.0 before its release (the
+composed actor at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11, NumPy
+path), one core. That run reads every other row of (a), (b) and (c) as before.
 
 | Stream | Deviant, one in | Lived by, read over | residual: area | residual: means | move: area | move: means |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -60,9 +63,9 @@ or by `live` with reward only.
 | cycle | combination, 10 | act, senses | 0.50 (0.50 to 0.50) | 0.00 / 0.00 / 0.00 | 0.50 (0.50 to 0.50) | 0.00 / 0.00 / 0.00 |
 | cycle | fresh, 10 | act, whole brain | 0.50 (0.49 to 0.52) | 0.01 / 0.06 / 0.01 (1) | 0.57 (0.50 to 0.65) | 0.05 / 0.13 / 0.01 (4) |
 | cycle | fresh, 10 | act, senses | 0.50 (0.50 to 0.50) | 0.00 / 0.00 / 0.00 | 0.50 (0.50 to 0.50) | 0.00 / 0.00 / 0.00 |
-| repeat | units, 10 | live, whole brain | 0.55 (0.54 to 0.55) | 0.30 / 0.24 / 0.01 (45) | 0.54 (0.53 to 0.55) | 0.22 / 0.18 / 0.01 (35) |
+| repeat | units, 10 | live, whole brain | 0.56 (0.55 to 0.57) | 0.32 / 0.28 / 0.01 (34) | 0.55 (0.54 to 0.55) | 0.22 / 0.22 / 0.01 (30) |
 | repeat | units, 10 | live, senses | 0.52 (0.52 to 0.53) | 0.13 / 0.00 / 0.00 | 0.52 (0.52 to 0.53) | 0.09 / 0.00 / 0.00 |
-| cycle | fresh, 10 | live, whole brain | 0.53 (0.49 to 0.55) | 0.02 / 0.04 / 0.01 (4) | 0.55 (0.49 to 0.59) | 0.04 / 0.07 / 0.01 (6) |
+| cycle | fresh, 10 | live, whole brain | 0.51 (0.51 to 0.52) | 0.02 / 0.07 / 0.01 (2) | 0.55 (0.51 to 0.58) | 0.05 / 0.12 / 0.01 (4) |
 | cycle | fresh, 10 | live, senses | 0.50 (0.50 to 0.50) | 0.00 / 0.00 / 0.00 | 0.50 (0.50 to 0.50) | 0.00 / 0.00 / 0.00 |
 
 At the senses no standard moment reads in either measure, so those rows carry no ratio. Over
@@ -146,8 +149,17 @@ its saved file, without the surprise's own arrays and record.
 - The option unnamed and `surprise=False` give one digest.
 - `surprise=True` gives that digest: the signal changes no action, weight or saved array beside
   its own.
-- The unnamed life under the source of release 0.99.1 (`--main`, a checkout of `v0.99.1`) gives
-  that digest: with the option unset a brain is that release's, to the bit.
+- The life learns from reward at the composed actor step, 0.1 with a bias step of 0.01 since
+  0.109.0 and 1.0 with 0.05 until 0.108.1. On commit 3d016c41, the source of 0.109.0 before
+  its release, on an AWS c8g (Graviton, Python 3.11, NumPy path), the unnamed life differs
+  from the one under the same source with only the composed step put back to 1.0 and 0.05
+  (`--main` that tree): the step reaches this life, and a release before 0.109.0 is no
+  reference for its digest. From 0.109.0 on, `--main` a checkout of a release compares the
+  life with that release's.
+- When this section was first read, at the actor step of 1.0 composed until 0.108.1, the
+  unnamed life under the source of release 0.99.1 (`--main`, a checkout of `v0.99.1`) gave the
+  digest of the source read then: with the option unset a brain was that release's, to the
+  bit.
 
 ## Where the two measures agree, and where they differ
 
@@ -189,8 +201,8 @@ its saved file, without the surprise's own arrays and record.
 - **A deviant that returns is usual by its third coming.** The patterns are zeros and ones, so
   an input changes by one size, and the founder genes take half of an excess at once and give
   back a hundredth a moment. One in ten moments a deviant on spare inputs reads at its first
-  two comings and at none after (on the repeating stream areas of 0.52 to 0.55, with a ratio of
-  means of 19 to 45); one in sixty it reads again (0.70 and 0.71).
+  two comings and at none after (on the repeating stream areas of 0.52 to 0.56, with a ratio of
+  means of 19 to 34); one in sixty it reads again (0.70 and 0.71).
 - **The moment after a change reads as high as the change.** The neurons the memories drive
   (the heard history, the recall memory's ports, the working trace) take the change in one
   moment later, at amplitude 3, so `moment` over the whole brain reads the echo (0.27 after a

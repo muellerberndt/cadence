@@ -43,7 +43,7 @@ An outcome, in its simplest form. The reward passed to `step` always belongs to 
 brain returned on the call before:
 
 ```python
-player = Brain.compose(inputs=4, actions=2, seed=0, actor_eta=0.1, actor_eta_bias=0.01)
+player = Brain.compose(inputs=4, actions=2, seed=0)
 rng = np.random.default_rng(0)
 cue = int(rng.integers(4))
 action = player.step(cues[[cue]])                      # the first moment has no outcome yet
@@ -294,9 +294,9 @@ error turns the traces into weight changes ([learning from reward](reward.md)).
 
 Two settings matter most:
 
-- **`actor_eta`, the actor's step.** The composed 1.0 learns fast and suits short lives. For long
-  reward training use a tenth of it or less, with the bias rate a tenth of that, as the example at
-  the top does: a long life of rewards at 1.0 can drive the motor neurons to the limits of their
+- **`actor_eta`, the actor's step.** The composed 0.1, with a bias rate of 0.01, suits long
+  reward lives and continuing streams. Raise it only for short lives: a long life of rewards at
+  1.0, the composed step until 0.108.1, can drive the motor neurons to the limits of their
   activation, where the greedy answer is the same whatever the observation
   ([actor rates](reward.md#actor-rates)).
 - **`actor_lam` and `actor_gamma`, how far back credit reaches.** A reward a few moments after the
@@ -992,14 +992,15 @@ are right.
 
 ### Reward training pins the answer
 
-At the composed `actor_eta` of 1.0 a long life of rewards can drive the motor neurons to the
-limits of their activation. There a nudge has no slope: the greedy answer is the same whatever
-the observation, and the contrast that would move it back is near zero. The reward report shows
-`saturation` near 1 and `trace` near 0. Train long lives at a tenth of the composed rate or less,
-with the bias rate a tenth of that ([actor rates](reward.md#actor-rates)).
+At a raised `actor_eta`, such as the 1.0 composed until 0.108.1, a long life of rewards can drive
+the motor neurons to the limits of their activation. There a nudge has no slope: the greedy
+answer is the same whatever the observation, and the contrast that would move it back is near
+zero. The reward report shows `saturation` near 1 and `trace` near 0. Train long lives at the
+composed step of 0.1 or less, with the bias rate a tenth of the step
+([actor rates](reward.md#actor-rates)).
 
 ```python
-calm = Brain.compose(inputs=4, actions=2, seed=0, actor_eta=0.1, actor_eta_bias=0.01)
+calm = Brain.compose(inputs=4, actions=2, seed=0)
 assert calm.describe()["genes"]["actor_eta"] == 0.1
 ```
 

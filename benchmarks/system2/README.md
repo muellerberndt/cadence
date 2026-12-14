@@ -293,9 +293,10 @@ The same slot with no lesson, paid for its sampled act:
   stand .12 above the offered ones within a gap and the brain is paid .585 against .573.
 - **What reward needs here.** Three settings, each read by its own screen on founder 0. Only the
   slot's synapses and biases may move: with all of System 1 learning under reward (through
-  `live`) its answers fall to .49 where passing is not offered. The actor needs ten times the
-  composed rate: at the composed rate the slot's synapses move by a mean of .006 over 600
-  questions, and thirty times the rate is unstable. The pay needs `actor_gamma=0`: learned at the
+  `live`) its answers fall to .49 where passing is not offered. The actor needs a step of 10
+  with a bias step of 0.5, ten times the step of 1.0 composed until 0.108.1 and a hundred times
+  the composed step of 0.1: at the step of 1.0 the slot's synapses move by a mean of .006 over
+  600 questions, and a step of 30 is unstable. The pay needs `actor_gamma=0`: learned at the
   moment after the question with the composed 0.9, the critic bootstraps from a next moment whose
   value no outcome corrects, and its value runs to 3 and above. With these settings the critic's
   value separates right answers from wrong ones at .82 to .90 within 100 questions, before the

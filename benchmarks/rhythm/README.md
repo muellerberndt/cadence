@@ -478,6 +478,16 @@ evidence; the recorded confirmations contain no refusals. Corrected runs carry a
 explicit instrument revision and separate receipts. Gate checks also require the
 declared control and the same founders to satisfy all criteria.
 
+The `defaults` columns of the development table and of reward/1, reward/2 and reward/3
+ran again on commit 3d016c41, the source of 0.109.0 before its release (the composed actor
+at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11, NumPy path), one core a
+life: the same protocols (each development variant's as its receipt records it) with
+`--arms defaults`, under instrument revision 2. Every other column is the 0.76.0 receipt's,
+and the receipts in `results/` keep the `defaults` cells of 0.76.0, whose composed actor
+stepped 1.0 with a bias step of 0.05. At the step of 0.1 the composed actor matches the
+declared point's actor rate, so `defaults` differs from `live` only in its eligibility
+decay (0.8), discount (0.9) and critic rate (0.3).
+
 ### Development, seeds 0 to 5
 
 The operating point is the key-door nursery's declared point (`benchmarks/keydoor`:
@@ -490,10 +500,10 @@ aroused for the brain arms:
 
 | variant | live | nocopy | defaults | step | eligibility 0 | frozen | tabular | random |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| need 0.5 (declared) | **1.00** / 1.00 / 0.00 | 0.46 / 0.00 / 0.82 | 0.82 / 0.67 / 0.31 | 0.98 / 1.00 / 1.00 | 1.00 / 1.00 / 0.00 | 0.00 | 0.95 | 0.50 |
-| need 0 | 1.00 / 1.00 / 0.00 | 0.02 / 0.00 / 0.03 | 0.78 / 0.77 / 0.00 | 0.98 / 1.00 / 1.00 | 0.78 / 0.78 / 0.00 | 0.00 | 0.95 | 0.50 |
-| youth 0 (born calm) | 0.83 / 0.83 / 0.00 | 0.46 / 0.00 / 0.86 | 0.82 / 0.67 / 0.27 | 0.98 / 1.00 / 1.00 | 0.94 / 0.94 / 0.00 | 0.00 | 0.95 | 0.50 |
-| working trace 3.0 (the supervised recipe) | 0.62 / 0.44 / 0.17 | 0.61 / 0.45 / 0.59 | 0.59 / 0.22 / 0.74 | 0.34 / 0.53 / 1.00 | 0.63 / 0.47 / 0.29 | 0.18 | 0.95 | 0.50 |
+| need 0.5 (declared) | **1.00** / 1.00 / 0.00 | 0.46 / 0.00 / 0.82 | 1.00 / 1.00 / 0.00 | 0.98 / 1.00 / 1.00 | 1.00 / 1.00 / 0.00 | 0.00 | 0.95 | 0.50 |
+| need 0 | 1.00 / 1.00 / 0.00 | 0.02 / 0.00 / 0.03 | 1.00 / 1.00 / 0.00 | 0.98 / 1.00 / 1.00 | 0.78 / 0.78 / 0.00 | 0.00 | 0.95 | 0.50 |
+| youth 0 (born calm) | 0.83 / 0.83 / 0.00 | 0.46 / 0.00 / 0.86 | 0.94 / 0.95 / 0.00 | 0.98 / 1.00 / 1.00 | 0.94 / 0.94 / 0.00 | 0.00 | 0.95 | 0.50 |
+| working trace 3.0 (the supervised recipe) | 0.62 / 0.44 / 0.17 | 0.61 / 0.45 / 0.59 | 0.64 / 0.59 / 0.15 | 0.34 / 0.53 / 1.00 | 0.63 / 0.47 / 0.29 | 0.18 | 0.95 | 0.50 |
 
 At the declared point all six founders learn the beat from reward alone within their
 youth, walk it for the remaining 500 moments without a single aroused moment, and their
@@ -521,7 +531,7 @@ greedy-probe alternation / share of the window aroused.
 
 | seed | live | eligibility 0 | defaults | frozen | nocopy | step | tabular | random |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 301 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.56 / 0.00 / 0.81 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.84 | 1.00 / 1.00 / 1.00 | 0.97 | 0.48 |
+| 301 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.84 | 1.00 / 1.00 / 1.00 | 0.97 | 0.48 |
 | 302 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | **1.00** / 1.00 / 0.00 | 0.40 / 0.00 / 0.73 | 0.97 / 1.00 / 1.00 | 0.95 | 0.30 |
 | 303 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.84 | 0.98 / 1.00 / 1.00 | 0.95 | 0.44 |
 | 304 | 0.67 / 0.65 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.48 / 0.00 / 0.86 | 1.00 / 1.00 / 1.00 | 0.95 | 0.49 |
@@ -535,9 +545,10 @@ random projection into the association region can make a two-cycle on its own. S
 304 and 305 ended in a limp, `RLLRLLRLL`, two changed steps in three, paid 0.67 per
 moment, above the need of 0.5, and calm in it. Two of five fresh founders learned the
 beat; reward/1 stands as a failed freeze. The eligibility-0 arm reached 1.00 on all five
-founders on these seeds, which is the hypothesis reward/2 declares; the composed
-defaults reached 4/5 and the frozen founders 2/5 from birth, which is why reward/2
-gates learning, not acquisition.
+founders on these seeds, which is the hypothesis reward/2 declares. The composed
+defaults reach 5/5 at the step of 0.1 (4/5 at the step of 1.0 composed until 0.108.1, on
+0.76.0) and the frozen founders 2/5 from birth, which is why reward/2 gates learning, not
+acquisition.
 
 ### reward/2: confirmation on fresh seeds 401 to 405, gate passed
 
@@ -554,8 +565,8 @@ completed, none capped, no refused answer, 21 seconds.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 401 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.73 | 1.00 / 1.00 / 1.00 | 0.97 | 0.57 |
 | 402 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.49 / 0.00 / 0.72 | 0.84 / 1.00 / 1.00 | 0.95 | 0.54 |
-| 403 | 0.67 / 0.68 / 0.00 | 1.00 / 1.00 / 0.00 | 0.67 / 0.68 / 0.00 | 0.00 / 0.00 / 0.00 | 0.37 / 0.00 / 0.72 | 1.00 / 1.00 / 1.00 | 0.90 | 0.43 |
-| 404 | **1.00** / 1.00 / 0.00 | 0.67 / 0.68 / 0.00 | 0.51 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.89 | 0.97 / 1.00 / 1.00 | 0.95 | 0.52 |
+| 403 | 0.67 / 0.68 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.37 / 0.00 / 0.72 | 1.00 / 1.00 / 1.00 | 0.90 | 0.43 |
+| 404 | **1.00** / 1.00 / 0.00 | 0.67 / 0.68 / 0.00 | 0.49 / 0.48 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.89 | 0.97 / 1.00 / 1.00 | 0.95 | 0.52 |
 | 405 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.46 / 0.00 / 0.88 | 1.00 / 1.00 / 1.00 | 0.97 | 0.51 |
 
 Gates: learned 4/5, greedy 4/5, calm 5/5, continued 5/5, against 4 of 5 required:
@@ -565,18 +576,21 @@ second block of 100 moments, 0.03 of the third, none afterwards), walk it for th
 of the life at routine cost, and their greedy probes walk it. Seed 403 limps, calm, at
 0.67. The control at the old eligibility decay also learns in 4/5 and limps on a
 different founder (404), so the decay is not shown to be the cause of the limp; the
-composed reward defaults learn in 3/5; the walker without the copy earns occasional
+composed reward defaults learn in 4/5 and on seed 404 walk a limp of period four, `RRRL`,
+paid 0.50 per moment, at the need and calm in it (3/5 at the step of 1.0 composed until
+0.108.1, on 0.76.0); the walker without the copy earns occasional
 rewards and stays restless on every founder (0.37 to 0.49 alternation, aroused 0.72 to
 0.89 of the window); the
 always-learning loop reaches 0.96 while aroused at every moment; the tabular learner
 given the same one bit reaches 0.90 to 0.97; uniform random 0.43 to 0.57.
 
 Means over the five founders (window alternation / greedy / aroused share / income):
-live 0.93 / 0.94 / 0.00 / 0.93; control 0.93 / 0.94 / 0.00 / 0.93; defaults 0.83 / 0.74 /
-0.00 / 0.83; frozen 0.00; nocopy 0.43 / 0.00 / 0.79 / 0.43; step 0.96 / 1.00 / 1.00 /
+live 0.93 / 0.94 / 0.00 / 0.93; control 0.93 / 0.94 / 0.00 / 0.93; defaults 0.90 / 0.90 /
+0.00 / 0.90; frozen 0.00; nocopy 0.43 / 0.00 / 0.79 / 0.43; step 0.96 / 1.00 / 1.00 /
 0.96; tabular 0.95; random 0.51. Recovery to uninterrupted alternation after a pause of
-one, two or four silent events or a distractor: live 3/5 founders, control 4/5, defaults
-3/5, step 2/5, frozen and nocopy 0/5. Twins continue identically in 5/5 founders of every
+one, two or four silent events or a distractor, under the historical instrument: live 3/5
+founders, control 4/5, step 2/5, frozen and nocopy 0/5; `defaults`, rerun under instrument
+revision 2, recovers in 4/5. Twins continue identically in 5/5 founders of every
 brain arm. Work per moment over a life: about 33 sweeps for the walker with the copy
 (a routine settle of 32 plus learning while aroused: 781 to 1,397 learning sweeps per
 life against 2,674 to 3,481 for the restless walker without the copy, whose moments are
@@ -592,9 +606,9 @@ gates. Receipt `results/confirmation-reward-3-2026-10-08.json.gz`, verified.
 | seed | live | eligibility 0.95 (control) | defaults | frozen | nocopy | step | tabular | random |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 501 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | **1.00** / 1.00 / 0.00 | 0.54 / 0.00 / 1.00 | 0.98 / 1.00 / 1.00 | 0.97 | 0.57 |
-| 502 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.60 / 0.00 / 1.00 | 0.00 / 0.00 / 0.00 | 0.54 / 0.00 / 1.00 | 0.98 / 1.00 / 1.00 | 0.95 | 0.46 |
+| 502 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.54 / 0.00 / 1.00 | 0.98 / 1.00 / 1.00 | 0.95 | 0.46 |
 | 503 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.48 / 0.00 / 1.00 | 0.98 / 1.00 / 1.00 | 0.98 | 0.49 |
-| 504 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.56 / 0.00 / 1.00 | 0.00 / 0.00 / 0.00 | 0.56 / 0.00 / 1.00 | 1.00 / 1.00 / 1.00 | 0.94 | 0.54 |
+| 504 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.56 / 0.00 / 1.00 | 1.00 / 1.00 / 1.00 | 0.94 | 0.54 |
 | 505 | 1.00 / 1.00 / 0.00 | 0.59 / 0.00 / 1.00 | 1.00 / 1.00 / 0.00 | **1.00** / 1.00 / 0.00 | 0.49 / 0.00 / 1.00 | 0.98 / 1.00 / 1.00 | 0.95 | 0.43 |
 
 All five live walkers alternate at 1.00, calm, with their greedy probes at 1.00 and their twins
@@ -603,7 +617,9 @@ as its income remains below the need of 0.9. Two founders, 501 and 505, had the
 beat from birth (frozen 1.00), so the gate on learned beats credits 3 of 5 and fails as declared.
 The need above the limp's income removes the limp on these seeds; a rule that screens founders
 by their frozen arm before the gate, declared up front, would be the next protocol. The
-eligibility control at need 0.9 is restless on seed 505 (0.59) and the composed defaults on two.
+eligibility control at need 0.9 is restless on seed 505 (0.59). The composed defaults
+alternate at 1.00 on all five, calm, and learn the beat on the three without it from birth;
+at the step of 1.0 composed until 0.108.1 they were restless on two (0.76.0).
 
 ### Historical receipts on Cadence 0.76.0
 
@@ -667,8 +683,11 @@ generally better default.
   founders with the beat from birth; it stands as declared.
 - The task is one bit of history at a delay of one. Longer delays, more actions and a
   pause the walker should wait through are not measured; after a pause it steps on.
-- The operating point is the key-door nursery's, not the composed defaults, which reach
-  4/5, 3/5 and 3/5 acquisitions in reward/1, reward/2 and reward/3 with the copy. No default changes.
+- The operating point is the key-door nursery's, not the composed defaults. At the
+  composed step of 0.1 those reach 5/5, 4/5 and 5/5 acquisitions in reward/1, reward/2 and
+  reward/3 with the copy, and learn the beat on 3/5, 4/5 and 3/5 founders; at the step of
+  1.0 composed until 0.108.1 they reached 4/5, 3/5 and 3/5 acquisitions (0.76.0). No
+  default changes.
 - A life is 600 moments on one founder with one stream; recovery after disturbances is
   3/5 for the walker and 4/5 for the control, with the limping founder never recovering.
 - The paced and host-load variants of the supervised chamber are not repeated here.

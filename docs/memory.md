@@ -598,21 +598,24 @@ a(x, c) = x P_x + c P_c + p        (one map per head)
 
 **Order from reward alone.** In the
 [ordered recall world](../benchmarks/sequence/README.md#ordered-recall-orderpy) (two values
-written, the first or the latest asked, reward through `live`) the founder answers at chance.
-The benchmark's `reward_recipe`:
+written, the first or the latest asked, reward through `live`) the founder answers near chance:
+0.47 to 0.58 of its last 256 answers on 12 fresh founders, none at .90. The benchmark's
+`reward_recipe`:
 
 ```text
 recall_position_reward=4, recall_address_reward=1, recall_anchor=True, recall_next=False
 ```
 
-answers it at 1.00 of the last 256 answers on 11 of 12 fresh founders. The
+answers it at 1.00 of the last 256 answers on 12 of 12 fresh founders (and on 12 of 12
+development founders). The
 [anchor](#positions-at-lengths-no-lesson-reached) finds the first write at the same place in
 the episode whether a gap falls between the writes or not; `recall_next=False` holds each
 payload on one port, so the two cases of one question settle on the same port; the address
 reward finds the writes by what they hold. Its costs: in the recall world, where the latest of
-one or two values is asked, the two-write conditions fall below the founder (the latest of two
-adjacent writes 0.38 against 0.58), and it fails the
-[preservation panel](../benchmarks/credit/README.md#preservation): the odour nursery passes 9
+one or two values is asked, it answers the latest of two adjacent writes less often than the
+founder (0.42 against 0.67), and the latest of two writes with a `NEUTRAL` between them at 0.92
+against 0.88. On 0.93.0 it failed the
+[preservation panel](../benchmarks/credit/README.md#preservation): the odour nursery passed 9
 lives of 12 against 11 through `live` and 4 against 7 through `step`. Use it only where order
 must be learned from reward.
 
@@ -828,9 +831,10 @@ before = Brain.compose(inputs=26, actions=2, modules=(64,), seed=0, recall=True,
 assert before.recall.when
 ```
 
-Ordered recall under `live` from reward alone needs `recall_position_reward`: at 3.0 of the trace's
-amplitude it reads 12 of 12 used founders at .90 with it, 0 of 12 without ([ordered
-recall](../benchmarks/sequence/README.md#ordered-recall-orderpy)). `recall_when=True` earns "before", 260
+Ordered recall under `live` from reward alone needs `recall_position_reward`: the [ordered
+recall](../benchmarks/sequence/README.md#ordered-recall-orderpy) chamber composes the working trace at an
+amplitude of 0.3, and there the `reward_recipe`, which carries it, answers at .90 on 12 of 12 fresh
+founders, and the founder, without it, on 0 of 12. `recall_when=True` earns "before", 260
 parameters, and costs the chamber's paths. `recall_grid` with 128 slots earns a period of 40, .999 on six
 fresh founders against .870 with a table of 64 at 64 slots, the other sequence gates to the digit, and it
 costs the place in a long story past the table ([long context](#reads-over-long-context)).
@@ -895,7 +899,7 @@ no `recall=False` reading where the chamber needs a memory to erase):
 | Binding token, six lives | a name restated | .76 | .59 | |
 | Binding continuing, six lives | held-out answers | .99 | .92 | |
 | Sequence battery, four founders | "How long ago?" | .64 | .56 | .38 |
-| [Chain whose stages look alike](../benchmarks/context_key/README.md), 48 lives | clean greedy | 7 of 48 | 4 of 48 | 2 of 48 |
+| [Chain whose stages look alike](../benchmarks/context_key/README.md), 48 lives at the actor step of 1.0 | clean greedy | 7 of 48 | 4 of 48 | 2 of 48 |
 
 At width 256 the rates cost brackets: on six fresh founders at the ordinary solve, twelve lives a cell, brackets read .82 at the
 width's steps against .94 at whole steps, a paired fall of .12 (±.09), and the other panels hold or rise
@@ -2859,7 +2863,9 @@ at `q` by `q . k` times the correction, so overlapping situations interfere. Und
   point (`modules=(32,)`, `working_memory_amplitude=0.3, scales={"trace": 12.0},
   working_memory_decay=0.2, consolidation=0.25`, actor rate 0.1 with bias 0.01), the store
   alone reads 1.00 after 300 exposures against 0.60 to 0.80 for the graph alone. At the composed
-  founders the chamber stays at chance.
+  founders, through `step` and without arousal, the chamber ends its rules at 0.65 to 0.76, the
+  stable pair right at 45% to 58% of the probes; at the actor step of 1.0 composed until 0.108.1
+  it stayed at chance (0.48 to 0.53).
 - **Beside the recall memory.** The read does not stand in for the store. With the
   [composition for sequences](#one-composition-for-sequences) on, six development founders each:
   the odour nursery passes 0 lives of 6 without the store against 5 and 6 with it, a bandit with
@@ -3145,11 +3151,11 @@ the context records read under that decision's own temporal context.
 
 Beside the recall memory it keeps these uses. On the
 [Stone Age chains](../benchmarks/context_key/README.md) with the
-[composition for sequences](#one-composition-for-sequences) on, twelve development founders, the
-fully observed chain passes greedily in 9 lives from reward and 12 from corrections with the vote,
+[composition for sequences](#one-composition-for-sequences) on, twelve development founders at the
+actor step of 1.0 composed until 0.108.1, the fully observed chain passes greedily in 9 lives from reward and 12 from corrections with the vote,
 and in none without it (sampled .74 and .99 against .06 and .21). The ambiguous chain's corrected
 lives read .69 against .16. The vote stops earning where the read carries the cue: a cue the answer
-does not show, taught by the terminal reward at the slow actor step, reads 1.00 at delays 0, 1 and 2
+does not show, taught by the terminal reward at the composed actor step of 0.1, reads 1.00 at delays 0, 1 and 2
 with or without the vote ([two cues](../benchmarks/credit/README.md)). The
 [key-door chamber](../benchmarks/keydoor/README.md), a chain paid at its end, passes in 8 lives of 8
 at delays 2 and 5 with the vote, against 5 and 3 with the store alone and 1 and 0 with the recall
@@ -3169,7 +3175,7 @@ The vote holds an old action after it stops paying, where its failures pay 0: an
 outcome in the middle of an attempt writes nothing, and replay only adds credit. Without the vote
 the store learns the new arm by itself: in a two-armed bandit through `live` whose paying arm moves
 ([extinction](../benchmarks/extinction/README.md)), twelve development founders, 12 lives of 12 reach
-the new arm with the store alone, against 5 with the vote. Beside a vote that a task needs, set
+the new arm with the store alone, against 1 with the vote. Beside a vote that a task needs, set
 `memory_extinction=0.5`.
 
 With the setting, a zero outcome writes a learned zero for the chosen action where the
@@ -3179,10 +3185,10 @@ extinguished. The rule reads the place: where one observation stands for several
 an action paid in one of them meets zeros in the others and is extinguished there as well.
 
 In a two-armed bandit through `live` whose paying arm moves
-([extinction](../benchmarks/extinction/README.md)), 11 of 12 lives learn the new arm with the
-rule against 3 to 5 of 12 without it. It leaves the reward chambers of the
+([extinction](../benchmarks/extinction/README.md)), 12 and 9 of 12 lives learn the new arm with
+the rule against 1 of 12 without it. It leaves the reward chambers of the
 [preservation panel](../benchmarks/credit/README.md) at their gates. Its cost: the return to
-the first arm after a second reversal is slower (median 15 trials against 6).
+the first arm after a second reversal is slower (median 12.5 trials against 3.5).
 
 Other remedies and their limits:
 
@@ -3216,10 +3222,10 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
 
 | Chain | Arm | Clean greedy passes | Sampled success |
 | --- | --- | --- | --- |
-| stages look alike, a miss changes nothing | `"unchanged"` against none | 35 of 96 against 6 | .77 against .50 |
-| every stage observed | `"unchanged"` against none | 40 of 48 against 43 | .92 against .94 |
-| the right action changes nothing visible | `"unchanged"` against none | 0 of 48 against 9 | .32 against .44 |
-| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 20 of 48 against 13 | |
+| stages look alike, a miss changes nothing | `"unchanged"` against none | 41 of 96 against 15 | .86 against .68 |
+| every stage observed | `"unchanged"` against none | 93 of 96 against 90 | .99 against .96 |
+| the right action changes nothing visible | `"unchanged"` against none | 0 of 96 against 7 | .36 against .59 |
+| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 18 of 48 against 14 | .54 against .53 |
 
 ### Episodic limits
 
