@@ -203,6 +203,9 @@ def _taught(brain):
 # move by at most 0.0021).
 # The taught life's checkpoint was re-recorded at 0.97.1, whose saved lesson report adds
 # demonstration_agreed_slots (#309): without that key the file reads the recorded digest.
+# Re-recorded at 0.109.0, where the two phases that score a sampled act run their whole
+# eligibility budget: the lives that sample under reward read new checkpoint digests, the acts as
+# recorded.
 FOUNDERS = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -211,7 +214,7 @@ FOUNDERS = {
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "8e4290c0240f4e45d4207e33a81fef237e3dc497695de2ceadff96970de63b6d",
+        "checkpoint": "eab22a6782f2b5ca09759188a4a5a0c72f55be587aac58f2c80798fa108ff068",
     },
     "lived": {
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True,
@@ -222,7 +225,7 @@ FOUNDERS = {
         "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "73388bfd03b1d7badf6c3be759e8376562d96c9f4052822b96f76e880a7dafef",
-        "checkpoint": "89f70f27208981c2916dfaf1d8bb361e89da9990eb8c9c1c201e2d15017adbb9",
+        "checkpoint": "dc60f03286034dcf50c4c9e56bc9802a902dc3f6a8ba686c5fa4496eee74e105",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
@@ -232,7 +235,7 @@ FOUNDERS = {
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "cbd324c7313fb5a6af6e2a8881feb3a4a44a495a245a5a4dbed68e673784d6e5",
+        "checkpoint": "483b99f98b0bae5343e65f9fa5f5d1c3a5b96c062fee3eec6c897f3fe33352ee",
     },
     "taught": {
         "build": (16, 8, {"modules": (64,), "lateral": 0.0, "seed": 1,

@@ -227,7 +227,8 @@ assert answer_work["max_residual"] <= answer_work["tolerance"]
 Validation errors, `learn` and `imagine` leave it as it was; reset and load clear it. It counts
 answer work only. Teaching and feedback work, refused teaching included, is in `last_learning`,
 and [settlement records](api.md#record-every-settling-step) capture every solver call. Reward
-eligibility has its own budget of 12 sweeps (a constant); qualified teaching is opt-in
+eligibility has its own budget of 12 sweeps (a constant), which both scoring phases run whole;
+qualified teaching is opt-in
 ([budgets](settling.md#qualified-teaching-budgets)).
 
 ## Outcomes that arrive later: `wait`
@@ -442,10 +443,10 @@ constant observation whose paying arm moved after 300 moments
   they did living on without the reset at every one of the 120 moments, the newly paying arm at
   each of the last 40. Uniform random chooses it at half the moments.
 - Reset into a stream that paid as the old one did, they kept their arm, calm, at all 120 moments.
-- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at 9 of 600 moments and at
-  none of the last 40 of any seed; adults living on without the reset were aroused at 6 of 600.
+- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at 43 of 600 moments and at
+  none of the last 40 of any seed; adults living on without the reset were aroused at 41 of 600.
 
-Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 5 to 12
+Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 6 to 8
 moments after a reset settled from rest at 32 sweeps each, where the continuing stream needed no
 sweep.
 

@@ -125,6 +125,9 @@ def lived(brain: cd.Brain) -> list[int]:
 # Re-recorded at 0.95.2, where a lesson's free phase starts from the stream's activity the act
 # settles from: the lives that teach after an act read new checkpoint digests (their efficacies
 # move by at most 0.0021) and the image life's twelfth act reads 1 where it read 0.
+# Re-recorded at 0.109.0, where the two phases that score a sampled act run their whole
+# eligibility budget: the lives that sample under reward read new checkpoint digests, the acts as
+# recorded.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -133,7 +136,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "dbc33a362fd9ececbb345250a557e7012fe3e301c6cbeefc54e0dab16af0d79d",
+        "checkpoint": "8375120a92591df85f30854c4cc05b5451900ae10cd6b6f453d7878dbf306c89",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
@@ -143,7 +146,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "819a806d35bf843679477ab0595e97fe8140ca880de3dc0791800e4c6befe72a",
+        "checkpoint": "b7d31d76f2cdcf271a41fc84dbfb222db9597c57cd62cac4c07f07ddfc1878fd",
     },
     "recalled": {  # recall without the position term of 0.89.0: these records predate it
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True, "recall": True, "recall_founder": True,
@@ -178,7 +181,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [2, 2, 2, 2, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "d26023c492f2b68d4117f558bb347716da946a4b3aaed192b56e865b2001fd29",
+        "checkpoint": "64c495dea3b57e0642511d166d5aed3ce8f426c942bac3e9a5e1507fbcdfb992",
     },
     "image": {
         # the single-region image brain of earlier releases, wired by hand: the hippocampus
@@ -190,7 +193,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "5f1e68f8add8efd7df5ddde72592d0f57cc6dd16035815256ce47ee57a92ca83",
-        "checkpoint": "3186d899d314813649ea17d9e73f5ac866d03bb6194e983e432b38b2a6e03728",
+        "checkpoint": "049528fe44f40c6b7ab49bcf5a84e36a246b3d0292ff61d7676252cb4cc8679f",
     },
 }
 
@@ -263,7 +266,9 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
     """The fixture, the recall founder after its life saved by 0.94.0: it loads, and saved
     again it reloads and saves the same; it continues, and the continued life's checkpoint
     reloads and saves the same; on the NumPy solver the continuation is the recorded one and
-    the same life lived again saves what the loaded fixture saves."""
+    the same life lived again saves the recorded checkpoint. Until 0.108 that was what the
+    loaded fixture saves; since 0.109.0 the phases that score a sampled act run their whole
+    budget, the life's acts are the fixture's and its efficacies others."""
     fixture = FIXTURES / "recalled.npz"
     provenance = json.loads((FIXTURES / "provenance.json").read_text())
     brain = cd.Brain.load(fixture)
@@ -289,7 +294,7 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
         )
         FOUNDERS["recalled"]["life"](relived)
         assert checkpoint_digest(relived.save(tmp_path / "relived.npz")) == (
-            checkpoint_digest(again)
+            "8c0ce56a4110ecf48537a5126da9e4d7ff707a8f447191fd4546ce00f8863666"
         )
     with np.load(fixture, allow_pickle=False) as data:
         meta = metadata(data)

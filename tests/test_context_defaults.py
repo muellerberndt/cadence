@@ -119,14 +119,28 @@ def contextual_bandit(brain: cd.Brain, seed: int, decisions: int = 600) -> float
 
 
 def test_a_continuing_brain_can_learn_to_ignore_a_history_that_does_not_matter():
-    # Seeds 0 to 5 at the 0.82 defaults: 0.72, 1.00, 0.26, 0.92, 0.46, 0.23 (mean 0.60);
-    # the 0.81 composition held every seed near chance (0.22 to 0.30, here 0.22).
+    # Seeds 0 to 11 with the scoring phases run whole: 1.00, 0.22, 0.90, 1.00, 0.99, 0.99,
+    # 0.44, 1.00, 1.00, 0.22, 0.23, 0.89 (mean 0.74); the 0.81 composition (working memory
+    # decay 0.2 at trace scale 12) held every seed near chance (0.18 to 0.34). One seed is a
+    # draw from that spread, so the test reads four.
     actor = {"actor_gamma": 0.0, "actor_lam": 0.0}
-    assert contextual_bandit(cd.Brain.compose(4, 4, seed=1, **{"recall": False, **actor}), 1) >= 0.9
-    earlier = cd.Brain.compose(
-        4, 4, seed=1, working_memory_decay=0.2, scales={"trace": 12.0}, **{"recall": False, **actor}
-    )
-    assert contextual_bandit(earlier, 1) < 0.5
+    seeds = range(4)
+    now = [
+        contextual_bandit(cd.Brain.compose(4, 4, seed=s, **{"recall": False, **actor}), s)
+        for s in seeds
+    ]
+    assert np.mean(now) >= 0.7 and sum(hit >= 0.9 for hit in now) >= 3
+    earlier = [
+        contextual_bandit(
+            cd.Brain.compose(
+                4, 4, seed=s, working_memory_decay=0.2, scales={"trace": 12.0},
+                **{"recall": False, **actor},
+            ),
+            s,
+        )
+        for s in seeds
+    ]
+    assert max(earlier) < 0.5
 
 
 def test_a_saved_brain_keeps_the_trace_it_was_built_with(tmp_path):

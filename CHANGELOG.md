@@ -58,8 +58,13 @@
   of [#420](https://github.com/muellerberndt/cadence/issues/420) it was zero, so its module never
   learned from reward. The two phases now run their whole budget, in `Brain` and in `Lives`
   (8% to 10% from settled), as a lesson's phases already did when the pull was too small for
-  the tolerance (0.104.0). A learning moment of that brain costs about twice as long, and every
-  reward life reads other numbers than under 0.108.1.
+  the tolerance (0.104.0). Brains at the deep teaching point (`teaching="deep"`, a new brain's
+  with its recall memory) already ran them whole; the change is at the founder and normalized
+  points, among them every brain composed with `recall=False`. A learning moment of that brain
+  costs about twice as long, and its reward lives read other numbers than under 0.108.1: the
+  reset bandit of [docs/life.md](docs/life.md#reset-and-save) is aroused at 43 of 600 moments
+  after a kept reset, where it was at 9, and the founder lives the tests record keep their acts
+  (one reset life differs at 18 of 182) with other efficacies.
 - `brain.value()` leaves the recall read as it found it: `recall.matched` (with `recall_sense`)
   and the credit and attention a payment of the read would use (with `recall_importance`), which
   it replaced with its own read's. It reads the long-term records through a private copy, so the

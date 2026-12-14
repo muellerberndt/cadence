@@ -331,17 +331,17 @@ def test_the_documented_bandit_counts(bandit: dict[tuple[str, str, int], list[Mo
     assert counts("moved", "keep", 0, last=40) == [40] * 5
     # the same arm pays as before: kept at every moment, calm at every moment
     assert all(m[:2] == (0, False) for seed in range(5) for m in bandit[("same", "keep", seed)])
-    # after either reset the first 5 to 12 moments settle from rest at 32 sweeps each; the
+    # after either reset the first 6 to 8 moments settle from rest at 32 sweeps each; the
     # brain living on needs no sweep
     for arm in ("reset", "keep"):
-        for seed, lead in enumerate((5, 5, 12, 10, 5)):
+        for seed, lead in enumerate((7, 6, 6, 8, 7)):
             sweeps = [m[3] for m in bandit[("same", arm, seed)]]
             assert sweeps[:lead] == [32] * lead and not any(sweeps[lead:])
     assert not any(m[3] for seed in range(5) for m in bandit[("same", "none", seed)])
-    # the arm pays 2.0: aroused at 9 of 600 decisions after a kept reset and at 6 of 600
+    # the arm pays 2.0: aroused at 43 of 600 decisions after a kept reset and at 41 of 600
     # without a reset, at none of the last 40 of any seed
-    assert counts("more", "keep", 1) == [7, 0, 2, 0, 0]
-    assert counts("more", "none", 1) == [6, 0, 0, 0, 0]
+    assert counts("more", "keep", 1) == [10, 9, 13, 11, 0]
+    assert counts("more", "none", 1) == [9, 9, 12, 11, 0]
     assert counts("more", "keep", 1, last=40) == [0] * 5
 
 
@@ -467,6 +467,9 @@ def _compact(state: dict[str, Any]) -> list[float]:
 # Re-recorded at 0.95.2, where a lesson's free phase starts from the stream's activity the act
 # settles from: the lives that teach after an act read new checkpoint digests (their efficacies
 # move by at most 0.0021).
+# Re-recorded at 0.109.0, where the two phases that score a sampled act run their whole
+# eligibility budget: the lives that sample under reward read new checkpoint digests, what each reset
+# left the arousal, and the adult's acts at 18 of its 182 moments, none of the first 91.
 FOUNDERS: dict[str, dict[str, Any]] = {
     "adult": {
         "build": (1, 2, {"modules": (16,), "seed": 0, "arousal": True}),
@@ -474,15 +477,15 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "digest": "32f58e96ba5ed96a5b25207c07f1c01618c02af6b80c7cbf915f8c9b16e35a9f",
         "acts": (
             "10000000000000000000000000110000000000000000000000000000000000000000000000000100"
-            "00000000000100110100000000000000000000000000000000000000000000000000000000000000"
-            "1011010111010111101100"
+            "00000000000000000000000000000000000000000000000000000000000000000000000000000011"
+            "0111011010111010111111"
         ),
         "left": [
-            [0.0034539743906799613, 142, 150, 106, 0.028762852226372478, 0.9859539727985247, 0.5020542546498477, 0.29108554865201863, 151, 46, 105, 128, 3296, 544],
+            [8.35379731110977e-06, 146, 150, 100, 0.012539733647570963, 0.9980889941607919, 0.5172551514677296, 0.2890563875378325, 151, 51, 100, 64, 3136, 2623],
         ],
         "format": "cadence-brain/1",
         "names": "51719b2e743a574301384fd5a9fd16fd200f979ba8585760a6db73faaaa43233",
-        "checkpoint": "efae085bd5d1c6288381463d39627b10ef57e3e65a5520304b40c65fcf6df35b",
+        "checkpoint": "c2a1aee315a438a82f2391f5794f1174caca78372e687310efb65ec09c4e4e82",
     },
     # recall without the position term of 0.89.0: the acts predate it; the checkpoint names
     # recall_position=0, which differs from its founder
@@ -494,12 +497,12 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "digest": "bf4d075047bb0d0713d3ab20312bd17853820de818de29e228b2edaf5bcdd26c",
         "acts": "111101100100011101101111111001011",
         "left": [
-            [1.0124686448349702, 9, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.016780853750205795, 14, 0, 14, 0, 256, 140],
-            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 448, 206],
+            [1.0125042956228985, 9, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.01677550094623526, 14, 0, 14, 0, 256, 413],
+            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 448, 643],
         ],
         "format": "cadence-brain/1",
         "names": "e78b45e964572a6df43fb29ef5d436b89ce341e486e4f55a1708b355cacefd00",
-        "checkpoint": "43ee564c91f2e3a077647bc3f57fa8ef105713e10b5516b0fe292f7d425a8f58",
+        "checkpoint": "770f0ed69379262c73d2de4172c46df16353db0079bed9d7da94a787ec435a68",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "arousal": True, "memory_choice": True}),
@@ -507,12 +510,12 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "digest": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
         "acts": "111111011111111111111111111111111",
         "left": [
-            [0.2489490507255386, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.016346162123862428, 14, 0, 14, 0, 256, 196],
-            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 480, 294],
+            [0.248889000376627, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.016370170104469308, 14, 0, 14, 0, 288, 425],
+            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 544, 676],
         ],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "905782491bb02f68bf3956d935623ba5e53e9ec7389921cfa7682c185f9dcb58",
+        "checkpoint": "58e9a64d6b9cea48c216a7424ab058d1e0286e8cff130aaef8546988bf5ac8e5",
     },
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3}),
@@ -522,7 +525,7 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "left": [],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "be33cac231046736901e98a9ef4fe60952bcdbe4edb2e6cb14ebbde8ee61ce20",
+        "checkpoint": "d7fb959cc0cc475a05b8f509a73cf07ce3000705f8ad2c86a9b1b09b25073abd",
     },
 }
 
