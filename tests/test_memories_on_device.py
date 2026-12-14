@@ -292,7 +292,10 @@ def test_a_refused_outcome_of_a_loaded_brain_continues(device, monkeypatch, tmp_
 
     agent = loaded.basal_ganglia
     with monkeypatch.context() as patched:
+        # the refusal of the path the step takes: the critic's on the host, the update's where
+        # the critic rests on the torch device with the phases the checkpoint gave back
         patched.setattr(agent, "_critic_candidate", refused)
+        patched.setattr(agent.learner, "_device_refusal", refused)
         with pytest.raises(ValueError, match="refused"):
             loaded.learn(*outcome)
     np.testing.assert_array_equal(loaded.recall.keys, before["keys"])
