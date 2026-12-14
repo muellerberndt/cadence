@@ -48,6 +48,18 @@
 
 ### Fixed
 
+- **A sampled act's eligibility reaches the regions below the association.** The actor scores
+  a sampled act with two nudged settles from the free state (`eligibility_steps`, 12 in a
+  composed brain), and both stopped at the learner's movement tolerance (3e-3), which is set
+  for the free settle. A correction reaches a hidden region a little each sweep, below that
+  tolerance, so the phases ended after 2 to 5 sweeps, before it got there. In a composed brain
+  of 120 senses, `modules=(64, 32)` and four slots of 27, the eligibility of the senses'
+  synapses onto the module lay 44% to 56% from the one fully settled phases give; in the spider
+  of [#420](https://github.com/muellerberndt/cadence/issues/420) it was zero, so its module never
+  learned from reward. The two phases now run their whole budget, in `Brain` and in `Lives`
+  (8% to 10% from settled), as a lesson's phases already did when the pull was too small for
+  the tolerance (0.104.0). A learning moment of that brain costs about twice as long, and every
+  reward life reads other numbers than under 0.108.1.
 - `brain.value()` leaves the recall read as it found it: `recall.matched` (with `recall_sense`)
   and the credit and attention a payment of the read would use (with `recall_importance`), which
   it replaced with its own read's. It reads the long-term records through a private copy, so the
