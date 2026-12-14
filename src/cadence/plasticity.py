@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import warnings
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -788,6 +788,15 @@ class ActorCritic:
         decay = cfg.decay
         device_kernel = None
         if kind == "states":  # the two phases as states: on the device when they settled there
+            kernel = self.learner.brain._torch
+            if kernel is not None and first.device is None and second.device is None:
+                # phases a checkpoint gave back rest on the host: on the device the brain learns
+                # on, the reloaded brain takes the step the brain that saved them takes
+                first, second = (
+                    replace(state, v=None, activation=None, adaptation=None,
+                            device=kernel.resting(state))
+                    for state in (first, second)
+                )
             device_kernel = self.learner._device_kernel(first, second)
             tables = None if (
                 self.salience is not None or self.maturity is not None or cfg.entropy

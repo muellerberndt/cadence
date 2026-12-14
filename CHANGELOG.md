@@ -64,7 +64,15 @@
   costs about twice as long, and its reward lives read other numbers than under 0.108.1: the
   reset bandit of [docs/life.md](docs/life.md#reset-and-save) is aroused at 43 of 600 moments
   after a kept reset, where it was at 9, and the founder lives the tests record keep their acts
-  (one reset life differs at 18 of 182) with other efficacies.
+  (one reset life differs at 18 of 182) with other efficacies. The rhythm benchmark's
+  preservation check ([benchmarks/rhythm/native_history.py](benchmarks/rhythm/native_history.py))
+  reads that both phases ran their whole budget, where it read them below it.
+- A brain on a torch device loaded with a sampled act's eligibility still pending takes the
+  reward step that settles it on the device, as the brain that saved the file does. A
+  checkpoint gives the two scoring phases back as host arrays, and the step from them was taken
+  on the host, whose sums round otherwise: on Linux a synapse pair of a small brain differed
+  from the uninterrupted life's by one last bit (7e-18). The reloaded life now repeats the saved
+  one to the bit (`tests/test_generic_memory_checkpoint.py`).
 - `brain.value()` leaves the recall read as it found it: `recall.matched` (with `recall_sense`)
   and the credit and attention a payment of the read would use (with `recall_importance`), which
   it replaced with its own read's. It reads the long-term records through a private copy, so the
