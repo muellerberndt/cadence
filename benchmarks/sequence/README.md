@@ -187,7 +187,8 @@ development probes these instruments were ported from; the port gives the probes
 exactly on the same library, and every reading below was taken again on the release. Every
 battery life whose protocol the probes shared (147 of them) repeats its earlier reading exactly;
 `ago`, `before` and the cues taught in sequence ran other protocols before and are read here
-for the first time with this one.
+for the first time with this one. The ordered recall lives under reward ran again on the source
+of 0.109.0, whose composed actor steps 0.1 (the rows say which).
 
 ### Positions at lengths no lesson reached (#232, #237)
 
@@ -433,34 +434,41 @@ where the read looks lost more with it than without it.
 
 ### Ordered recall (#236, #232)
 
-3,072 episodes under reward through `live`. The share of the life's answers paid over its last
-256 episodes, and the founders at .90 or above, with the forks' greedy and sampled readings.
-Development founders 1001 to 1012. The reward step moves the rows of the event heard; stepping
-every row, the form tried on the release branch and withdrawn before release, is kept here as
-the receipt of the withdrawn form (the rows marked "every row"; the `address` arms were read
-with it, on the first five founders):
+3,072 episodes under reward through `live`. The share of the life's answers paid over its last 256
+episodes, and the founders at .90 or above, with the forks' greedy and sampled readings. Development
+founders 1001 to 1012. The lives under reward ran again on the release source of 0.109.0 (commit
+c203ca5c) (the composed actor at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11,
+NumPy path), one core a life; every arm composes its actor at that step. The reward step moves the
+rows of the event heard; stepping every row, the form tried on the release branch and withdrawn
+before release, is kept here as the receipt of the withdrawn form (the rows marked "every row", read
+on 0.93.0 at the actor step of 1.0 composed until 0.108.1; the `address` arms were read with it, on
+the first five founders):
 
 | Arm | Founders | At .90 | The life's last 256 answers | Greedy | Sampled |
 | --- | --- | --- | --- | --- | --- |
-| `founder` | 1001 to 1005 | 0 of 5 | 0.46 to 0.50 | 0.50 | 0.47 to 0.51 |
-| `position` (`recall_position_reward=4`) | 1001 to 1012 | 8 of 12 | 0.46 to 1.00 | 0.50 to 1.00 | 0.50 to 0.92 |
-| `position`, every row (withdrawn) | 1001 to 1010, 1012 | 5 of 11 | 0.47 to 1.00 | 0.50 to 1.00 | 0.50 to 0.91 |
-| `address`, `position_address`, `position_address_anchor`, every row | 1001 to 1005 | 1, 3, 2 of 5 | 0.47 to 1.00 | 0.50 to 1.00 | 0.50 to 0.97 |
-| `position` with `recall_anchor=True` | 1001 to 1012 | 7 of 12 | 0.46 to 1.00 | 0.50 to 1.00 | 0.50 to 0.87 |
-| `position` with the anchor and `recall_next=False` | 1001 to 1012 | 12 of 12 | 1.00 | 1.00 | 0.50 to 0.92 |
-| `reward_recipe` | 1001 to 1012 | 11 of 12 | 0.48 to 1.00 | 0.50 to 1.00 | 0.50 to 0.89 |
+| `founder` | 1001 to 1005 | 0 of 5 | 0.48 to 0.73 | 0.25 to 0.75 | 0.50 to 0.75 |
+| `position` (`recall_position_reward=4`) | 1001 to 1012 | 10 of 12 | 0.86 to 1.00 | 0.88 to 1.00 | 0.60 to 0.88 |
+| `position`, every row (withdrawn; 0.93.0, actor 1.0) | 1001 to 1010, 1012 | 5 of 11 | 0.47 to 1.00 | 0.50 to 1.00 | 0.50 to 0.91 |
+| `address`, `position_address`, `position_address_anchor`, every row (0.93.0, actor 1.0) | 1001 to 1005 | 1, 3, 2 of 5 | 0.47 to 1.00 | 0.50 to 1.00 | 0.50 to 0.97 |
+| `position` with `recall_anchor=True` | 1001 to 1012 | 10 of 12 | 0.87 to 1.00 | 0.88 to 1.00 | 0.68 to 0.86 |
+| `position` with the anchor and `recall_next=False` | 1001 to 1012 | 12 of 12 | 1.00 | 1.00 | 0.57 to 0.82 |
+| `reward_recipe` | 1001 to 1012 | 12 of 12 | 1.00 | 1.00 | 0.60 to 0.86 |
 
-Stepping every row, in the lives short of .90 one query kind answered every query with one
-value: the position term reads the cortex of the moment before and a bias, which both queries
-share (they follow the same `NEUTRAL`), and the step one query's reward took there moved the
-other's read with it. The event's rows alone end that; then one condition of four can stay
-unanswered, where the gap moves the first write from two moments old to three, or where the
-write is read through the next port of the slot before it in one condition and through its own
-value in the other. The anchor reads the first write at the same place in either condition, and
-without the next port each payload is held in one place. In the recall world (below) that read
-answers the latest of two writes at 0.21 (the founder 0.67): the query learns the episode's
-first write, the only one where one value is written. The address reward gives the read the
-writes by what they hold, and the recency the latest of them (`reward_recipe`).
+Stepping every row, in the lives short of .90 one query kind answered every query with one value:
+the position term reads the cortex of the moment before and a bias, which both queries share (they
+follow the same `NEUTRAL`), and the step one query's reward took there moved the other's read with
+it. The event's rows alone end that. At the composed step of 0.1 each `position` life short of .90
+leaves one condition of four at chance (founders 1001 and 1008, and 1002 and 1012 with the anchor),
+and without the next port every founder reaches .90. On 0.93.0, at the actor step of 1.0, `position`
+reached .90 on 8 founders of 12 and with the anchor on 7; there the condition left unanswered was
+where the gap moves the first write from two moments old to three, or where the write is read
+through the next port of the slot before it in one condition and through its own value in the other.
+The anchor reads the first write at the same place in either condition, and without the next port
+each payload is held in one place: at that step the read with both reached .90 on 12 founders of 12,
+and in the recall world it answered the latest of two writes at 0.21 (the founder 0.67), the query
+having learned the episode's first write, the only one where one value is written. The address
+reward gives the read the writes by what they hold, and the recency the latest of them
+(`reward_recipe`).
 
 **Confirmation**, declared before any run on founders 936001 to 936012 (gates: G1
 `reward_recipe` at .90 or above on at least 10 of 12; G2 its recall world reading no lower than
@@ -468,26 +476,32 @@ the founder's by .05; G3 the preservation panel):
 
 | Arm | At .90 | The life's last 256 answers | Greedy | Sampled |
 | --- | --- | --- | --- | --- |
-| `founder` | 0 of 12 | 0.45 to 0.52 | 0.50 | 0.47 to 0.55 |
-| `position`, every row (withdrawn) | 6 of 12 | 0.52 to 1.00 | 0.50 to 1.00 | 0.53 to 0.96 |
-| `reward_recipe` | 11 of 12 (G1 passes) | 1.00 on 11, 0.46 on one | 0.50 to 1.00 | 0.50 to 0.93 |
+| `founder` | 0 of 12 | 0.47 to 0.59 | 0.50 to 0.62 | 0.50 to 0.64 |
+| `position`, every row (withdrawn; 0.93.0, actor 1.0) | 6 of 12 | 0.52 to 1.00 | 0.50 to 1.00 | 0.53 to 0.96 |
+| `reward_recipe` | 12 of 12 (G1 passes) | 1.00 | 1.00 | 0.60 to 0.84 |
 
-The life at chance (as development founder 1012) answers action 0 on nine queries in ten while
-it samples, and every greedy answer is 0: the read's eligibility names the slot that holds the
-sampled action's value, the first write or the latest as the episode's values fall, so it has
-no direction.
+Every `reward_recipe` life ends at 1.00, and every greedy fork answers every query. On 0.93.0,
+at the actor step of 1.0, G1 passed on 11 of 12 (1.00 on 11, 0.46 on one; greedy 0.50 to 1.00,
+sampled 0.50 to 0.93). That life at chance, as development founder 1012 then, answered action
+0 on nine queries in ten while it sampled, and every greedy answer was 0: the read's
+eligibility names the slot that holds the sampled action's value, the first write or the
+latest as the episode's values fall, so it had no direction.
 
 The recall world (`--world recall`) on the same founders, the life's last 256 answers (mean and
 range) and the greedy reading per condition, the mean over founders:
 
 | Arm | Last 256 | One write: clean 0, 1, 2 | Distractors 1, 2 | Replacement | Order-latest |
 | --- | --- | --- | --- | --- | --- |
-| `founder` | 0.864 (0.57 to 1.00) | 0.96, 1.00, 0.92 | 0.95, 0.90 | 0.83 | 0.58 |
-| `position`, every row (withdrawn) | 0.916 (0.82 to 1.00) | 0.92, 1.00, 0.83 | 1.00, 0.89 | 0.96 | 0.83 |
-| `reward_recipe` | 0.848 (0.66 to 1.00; G2 passes, paired -0.015) | 0.96, 1.00, 0.96 | 1.00, 0.96 | 0.75 | 0.38 |
+| `founder` | 0.950 (0.84 to 1.00) | 1.00, 1.00, 1.00 | 1.00, 0.93 | 0.96 | 0.79 |
+| `position`, every row (withdrawn; 0.93.0, actor 1.0) | 0.916 (0.82 to 1.00) | 0.92, 1.00, 0.83 | 1.00, 0.89 | 0.96 | 0.83 |
+| `reward_recipe` | 0.818 (0.53 to 0.93; G2 fails, paired -0.132) | 0.92, 0.92, 0.92 | 0.92, 0.91 | 0.92 | 0.25 |
 
-The reward recipe answers the ordered world and the recall world's single writes; of two writes
-in the recall world it answers the latest less often than the founder. G3 fails: in the reward
+The reward recipe answers the ordered world on every founder. In the recall world two of its
+twelve lives (936001 and 936003) stay at chance for their whole life, in every condition (0.54
+and 0.53 over the last 256 answers, the greedy forks at 0.50), so G2 fails; the other ten read
+0.84 to 0.93, answer every single write, and of two writes answer the latest less often than the
+founder (0.20 against 0.79). G3,
+read on 0.93.0 and not again here, fails: in the reward
 chambers of [the preservation panel](../credit/README.md#preservation), with the recipe and the
 memory it needs against the chambers as they are on the same seeds, the odour nursery passes 9
 lives of 12 against 11 through `live` and 4 against 7 through `step`, and the key-door nursery

@@ -52,7 +52,9 @@ Every arm of a seed lives the same odour sequence:
 
 The operating point of one continuing stream is working-trace amplitude 0.3,
 consolidation 0.25 and an actor rate of 0.1 with a bias rate of 0.01; the composed
-defaults are 3.0, 0.05, 1.0 and 0.05. Its selection on the development seeds is recorded
+defaults are 3.0, 0.05, 0.1 and 0.01. Until 0.108.1 the composed actor stepped 1.0 with a
+bias rate of 0.05, and the receipts of 0.74.0 quoted below composed it so. Its selection on
+the development seeds is recorded
 [below](#how-the-operating-point-and-the-founders-were-selected).
 
 Readings per rule: the share of optimal executed actions in the last 100 trials; the lag,
@@ -130,13 +132,23 @@ at exposure 10,000, never approached the moved sugar: aroused for 16% of rule B,
 approached that odour with a behaviour probability of 0.017 over the rule and ended both
 later rules avoiding the reversal pair.
 
+The `defaults` rows ran again on the release source of 0.109.0 (commit c203ca5c; the composed
+actor at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11,
+NumPy path), one core a life: the frozen protocol's `defaults` arm on seeds 500 to 509 at
+every exposure, 50 lives, all completed and none refused an answer. Their ten receipts are
+kept outside this repository; `--arms defaults --seeds confirmation` reproduces them. Their
+milliseconds are the c8g's NumPy path, not this laptop's. The rows `defaults`, actor 1.0
+(0.74.0) are the receipt's `defaults` arm, whose composed actor stepped 1.0 with a bias rate
+of 0.05. Every other row is the receipt's.
+
 ### Rule A: optimal share of the last 100 actions, mean (minimum)
 
 | Arm | 100 | 300 | 1,000 | 3,000 | 10,000 |
 | --- | --- | --- | --- | --- | --- |
 | `live` | 0.76 (0.64) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (0.98) |
 | `step` | 0.76 (0.64) | 0.85 (0.76) | 0.97 (0.90) | 0.93 (0.43) | 0.98 (0.96) |
-| `defaults` | 0.53 (0.45) | 0.53 (0.46) | 0.49 (0.45) | 0.51 (0.47) | 0.48 (0.41) |
+| `defaults` | 0.64 (0.46) | 0.72 (0.57) | 0.76 (0.47) | 0.76 (0.65) | 0.77 (0.57) |
+| `defaults`, actor 1.0 (0.74.0) | 0.53 (0.45) | 0.53 (0.46) | 0.49 (0.45) | 0.51 (0.47) | 0.48 (0.41) |
 | `memory-only` | 0.75 (0.63) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | `graph-only` | 0.52 (0.46) | 0.60 (0.49) | 0.63 (0.45) | 0.75 (0.50) | 0.80 (0.45) |
 | `frozen` | 0.76 (0.64) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (0.98) |
@@ -151,7 +163,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 0.97 (0.71) | 1.00 (0.99) | 1.00 (1.00) | 1.00 (1.00) | 0.97 (0.67) |
 | `step` | 0.95 (0.86) | 0.97 (0.91) | 0.95 (0.79) | 0.87 (0.71) | 0.75 (0.47) |
-| `defaults` | 0.50 (0.42) | 0.50 (0.42) | 0.51 (0.39) | 0.51 (0.42) | 0.51 (0.45) |
+| `defaults` | 0.70 (0.43) | 0.70 (0.48) | 0.73 (0.49) | 0.75 (0.66) | 0.63 (0.46) |
+| `defaults`, actor 1.0 (0.74.0) | 0.50 (0.42) | 0.50 (0.42) | 0.51 (0.39) | 0.51 (0.42) | 0.51 (0.45) |
 | `memory-only` | 0.97 (0.71) | 1.00 (0.98) | 1.00 (1.00) | 0.99 (0.95) | 1.00 (1.00) |
 | `graph-only` | 0.54 (0.39) | 0.56 (0.41) | 0.56 (0.46) | 0.58 (0.42) | 0.55 (0.49) |
 | `frozen` | 0.49 (0.42) | 0.51 (0.43) | 0.50 (0.42) | 0.52 (0.46) | 0.47 (0.39) |
@@ -166,7 +179,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 0.97 (0.72) | 1.00 (0.99) | 1.00 (1.00) | 1.00 (1.00) | 0.98 (0.76) |
 | `step` | 0.96 (0.78) | 0.96 (0.78) | 0.98 (0.96) | 0.84 (0.37) | 0.82 (0.46) |
-| `defaults` | 0.51 (0.45) | 0.49 (0.34) | 0.50 (0.45) | 0.53 (0.45) | 0.51 (0.44) |
+| `defaults` | 0.74 (0.58) | 0.78 (0.50) | 0.76 (0.49) | 0.69 (0.47) | 0.73 (0.45) |
+| `defaults`, actor 1.0 (0.74.0) | 0.51 (0.45) | 0.49 (0.34) | 0.50 (0.45) | 0.53 (0.45) | 0.51 (0.44) |
 | `memory-only` | 0.97 (0.72) | 1.00 (0.99) | 1.00 (1.00) | 0.99 (0.94) | 1.00 (1.00) |
 | `graph-only` | 0.61 (0.49) | 0.59 (0.49) | 0.54 (0.38) | 0.62 (0.45) | 0.68 (0.46) |
 | `frozen` | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
@@ -181,7 +195,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 41 (10/10) | 15 (10/10) | 24 (10/10) | 30 (10/10) | 16 (9/10) |
 | `step` | 74 (10/10) | 63 (10/10) | 139 (10/10) | 212 (7/10) | 168 (6/10) |
-| `defaults` | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
+| `defaults` | 272 (8/10) | 303 (6/10) | 298 (9/10) | 258 (9/10) | 304 (2/10) |
+| `defaults`, actor 1.0 (0.74.0) | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
 | `memory-only` | 33 (10/10) | 14 (10/10) | 26 (10/10) | 31 (10/10) | 21 (10/10) |
 | `graph-only` | none (0/10) | 391 (1/10) | none (0/10) | 387 (1/10) | none (0/10) |
 | `frozen` | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
@@ -196,7 +211,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 20 (10/10) | 32 (10/10) | 15 (10/10) | 24 (10/10) | 19 (10/10) |
 | `step` | 23 (10/10) | 61 (10/10) | 80 (10/10) | 353 (7/10) | 118 (6/10) |
-| `defaults` | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
+| `defaults` | 374 (4/10) | 200 (7/10) | 268 (7/10) | 236 (7/10) | 124 (5/10) |
+| `defaults`, actor 1.0 (0.74.0) | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
 | `memory-only` | 17 (10/10) | 26 (10/10) | 19 (10/10) | 27 (10/10) | 21 (10/10) |
 | `graph-only` | 353 (1/10) | 204 (2/10) | 28 (1/10) | 138 (2/10) | 35 (3/10) |
 | `frozen` | 0 (10/10) | 0 (10/10) | 0 (10/10) | 0 (10/10) | 0 (10/10) |
@@ -211,7 +227,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 50 (9/10) | 25 (10/10) | 25 (10/10) | 50 (10/10) | 25 (9/10) |
 | `step` | 25 (10/10) | 37 (10/10) | 150 (9/10) | 225 (5/10) | 350 (4/10) |
-| `defaults` | 300 (3/10) | 100 (3/10) | 225 (1/10) | none (0/10) | none (0/10) |
+| `defaults` | 137 (10/10) | 137 (8/10) | 100 (9/10) | 112 (10/10) | 137 (6/10) |
+| `defaults`, actor 1.0 (0.74.0) | 300 (3/10) | 100 (3/10) | 225 (1/10) | none (0/10) | none (0/10) |
 | `memory-only` | 50 (9/10) | 25 (10/10) | 37 (10/10) | 50 (10/10) | 25 (10/10) |
 | `graph-only` | none (0/10) | 400 (1/10) | none (0/10) | none (0/10) | none (0/10) |
 | `frozen` | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
@@ -226,7 +243,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 35 (9/10) | 23 (10/10) | 22 (10/10) | 30 (10/10) | 12 (9/10) |
 | `step` | 8 (10/10) | 27 (10/10) | 104 (9/10) | 383 (7/10) | 129 (7/10) |
-| `defaults` | 4 (9/10) | 6 (7/10) | 5 (10/10) | 3 (9/10) | 3 (7/10) |
+| `defaults` | 3 (10/10) | 13 (9/10) | 8 (10/10) | 6 (10/10) | 13 (9/10) |
+| `defaults`, actor 1.0 (0.74.0) | 4 (9/10) | 6 (7/10) | 5 (10/10) | 3 (9/10) | 3 (7/10) |
 | `memory-only` | 37 (9/10) | 18 (10/10) | 24 (10/10) | 30 (10/10) | 18 (10/10) |
 | `graph-only` | 4 (9/10) | 17 (9/10) | 11 (9/10) | 20 (8/10) | 15 (8/10) |
 | `frozen` | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
@@ -241,7 +259,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 0.318 (0.153) | 0.321 (0.194) | 0.332 (0.115) | 0.319 (0.161) | 0.315 (0.120) |
 | `step` | 0.318 (0.153) | 0.155 (0.036) | 0.023 (0.009) | 0.009 (0.008) | 0.006 (0.006) |
-| `defaults` | 0.462 (0.004) | 0.494 (0.005) | 0.763 (0.004) | 0.995 (0.004) | 0.995 (0.004) |
+| `defaults` | 0.488 (0.012) | 0.096 (0.007) | 0.399 (0.009) | 0.392 (0.089) | 0.271 (0.005) |
+| `defaults`, actor 1.0 (0.74.0) | 0.462 (0.004) | 0.494 (0.005) | 0.763 (0.004) | 0.995 (0.004) | 0.995 (0.004) |
 | `memory-only` | 0.425 (0.165) | 0.415 (0.207) | 0.430 (0.125) | 0.435 (0.194) | 0.415 (0.290) |
 | `graph-only` | 0.463 (0.278) | 0.444 (0.306) | 0.409 (0.192) | 0.387 (0.138) | 0.345 (0.027) |
 | `frozen` | 0.318 (0.153) | 0.321 (0.194) | 0.332 (0.115) | 0.319 (0.161) | 0.315 (0.120) |
@@ -256,7 +275,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 1 (9/10) | 1 (10/10) | 1 (10/10) | 1 (10/10) | 1 (9/10) |
 | `step` | 1 (10/10) | 1 (10/10) | 1 (9/10) | 1 (6/10) | 1 (7/10) |
-| `defaults` | 2 (6/10) | 0 (6/10) | 0 (7/10) | 0 (6/10) | 0 (7/10) |
+| `defaults` | 0 (10/10) | 1 (9/10) | 1 (10/10) | 1 (10/10) | 1 (8/10) |
+| `defaults`, actor 1.0 (0.74.0) | 2 (6/10) | 0 (6/10) | 0 (7/10) | 0 (6/10) | 0 (7/10) |
 | `memory-only` | 1 (9/10) | 1 (10/10) | 1 (10/10) | 1 (10/10) | 1 (10/10) |
 | `graph-only` | 1 (7/10) | 2 (7/10) | 1 (7/10) | 2 (7/10) | 3 (7/10) |
 | `frozen` | none (0/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
@@ -271,7 +291,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 0 (1/10) | none (0/10) | none (0/10) | none (0/10) | 0 (1/10) |
 | `step` | none (0/10) | none (0/10) | 0 (1/10) | 0 (4/10) | 0 (3/10) |
-| `defaults` | 1 (4/10) | 0 (4/10) | 1 (3/10) | 1 (4/10) | 0 (3/10) |
+| `defaults` | none (0/10) | 0 (1/10) | none (0/10) | none (0/10) | 0 (2/10) |
+| `defaults`, actor 1.0 (0.74.0) | 1 (4/10) | 0 (4/10) | 1 (3/10) | 1 (4/10) | 0 (3/10) |
 | `memory-only` | 0 (1/10) | none (0/10) | none (0/10) | none (0/10) | none (0/10) |
 | `graph-only` | 2 (3/10) | 2 (3/10) | 2 (3/10) | 0 (3/10) | 0 (3/10) |
 | `frozen` | 0 (10/10) | 0 (10/10) | 0 (10/10) | 0 (10/10) | 0 (10/10) |
@@ -286,7 +307,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 0.941 (0.003) | 0.960 (0.870) | 0.952 (0.942) | 0.939 (0.749) | 0.978 (0.017) |
 | `step` | 0.939 (0.871) | 0.909 (0.710) | 0.631 (0.010) | 0.161 (0.007) | 0.341 (0.006) |
-| `defaults` | 0.577 (0.005) | 0.583 (0.004) | 0.746 (0.004) | 0.980 (0.004) | 0.996 (0.004) |
+| `defaults` | 0.885 (0.500) | 0.722 (0.008) | 0.768 (0.347) | 0.849 (0.703) | 0.724 (0.005) |
+| `defaults`, actor 1.0 (0.74.0) | 0.577 (0.005) | 0.583 (0.004) | 0.746 (0.004) | 0.980 (0.004) | 0.996 (0.004) |
 | `memory-only` | 0.940 (0.003) | 0.967 (0.913) | 0.956 (0.931) | 0.935 (0.746) | 0.975 (0.795) |
 | `graph-only` | 0.759 (0.000) | 0.346 (0.000) | 0.572 (0.000) | 0.781 (0.000) | 0.195 (0.000) |
 | `frozen` | 0.000 (0.000) | 0.000 (0.000) | 0.000 (0.000) | 0.000 (0.000) | 0.000 (0.000) |
@@ -301,7 +323,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- |
 | `live` | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | `step` | 1.00 (1.00) | 1.00 (0.96) | 0.99 (0.75) | 0.96 (0.38) | 0.81 (0.00) |
-| `defaults` | 0.06 (0.00) | 0.06 (0.00) | 0.03 (0.00) | 0.02 (0.00) | 0.01 (0.00) |
+| `defaults` | 0.50 (0.00) | 0.53 (0.00) | 0.61 (0.00) | 0.61 (0.16) | 0.40 (0.00) |
+| `defaults`, actor 1.0 (0.74.0) | 0.06 (0.00) | 0.06 (0.00) | 0.03 (0.00) | 0.02 (0.00) | 0.01 (0.00) |
 | `memory-only` | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
 | `graph-only` | 0.12 (0.00) | 0.18 (0.00) | 0.19 (0.00) | 0.36 (0.00) | 0.46 (0.00) |
 | `frozen` | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
@@ -316,7 +339,8 @@ later rules avoiding the reversal pair.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `live` | 32.0 | 20.9 | 1482 | 57568 | 2250 | 11364 | 163 | 0 | 1 | 0 | 0.50, 0.69 | 1.24, 1.62 |
 | `step` | 0.0 | 25.9 | 138413 | 58608 | 2250 | 22401 | 11200 | 0 | 1 | 0 | none | 1.51, 2.15 |
-| `defaults` | 0.0 | 5.5 | 59446 | 57600 | 2250 | 22401 | 11200 | 0 | 1 | 0 | none | 1.34, 1.99 |
+| `defaults` | 0.0 | 27.9 | 335366 | 57600 | 2250 | 22401 | 11200 | 0 | 1 | 0 | none | 2.97, 3.10 |
+| `defaults`, actor 1.0 (0.74.0) | 0.0 | 5.5 | 59446 | 57600 | 2250 | 22401 | 11200 | 0 | 1 | 0 | none | 1.34, 1.99 |
 | `memory-only` | 32.0 | 15.4 | 1336 | 57568 | 2250 | 11352 | 150 | 0 | 1 | 0 | 0.62, 0.92 | 1.52, 2.19 |
 | `graph-only` | 32.0 | 24.1 | 10338 | 58736 | 2268 | 0 | 0 | 0 | 1 | 0 | 0.58, 1.12 | 1.41, 2.49 |
 | `frozen` | 32.0 | 20.2 | 1120 | 57440 | 2245 | 11308 | 107 | 0 | 1 | 0 | 0.66, 1.01 | 1.61, 2.26 |
@@ -434,7 +458,16 @@ exposures.
 zero the associative memory and the critic carry acquisition, reversal and return.
 `graph-only` ends the rules between 0.52 and 0.80 and its behaviour at the new sugar odour
 wanders: the graph's own reward learning does not acquire this task in one stream at these
-budgets. `defaults` stays at chance.
+budgets. At the composed step of 0.1 `defaults` learns each rule in part: it ends the rules
+at 0.63 to 0.78 on average, its greedy choice at the new sugar odour turns in 47 of its 50
+lives after a median of one approach there or none, and the stable pair is right at 40% to
+61% of the probes. It differs from `step` only in the working trace (3.0) and the
+consolidation (0.05); the declared variant with the trace at 3.0
+[below](#the-operating-point-and-the-size-of-the-brain) reads alike (0.67 to 0.87 per rule,
+the stable pair at 56% to 61%). At the step of 1.0 composed until 0.108.1 (the 0.74.0 rows)
+`defaults` stayed at chance: no life reversed, and after exposures of 3,000 and 10,000 its
+policy approached the new sugar odour with a median probability of 0.995 when the rule
+turned.
 
 **No adaptation without new evidence.** `frozen` and `replay` end rule B at chance for
 the reversal pair (0.47 to 0.52 overall) and are right again at once when rule A returns.
@@ -490,7 +523,7 @@ lives passing with the channel and 133 of 136 without it, and the founders stay 
 
 ## Declared variants of the second freeze, 2026-10-05
 
-These runs, on the second freeze's confirmation seeds and source, change one thing each, at exposures of 300, 3,000 and 10,000, and are marked
+These runs, on the second freeze's confirmation seeds and source (cadence 0.74.0), change one thing each, at exposures of 300, 3,000 and 10,000, and are marked
 `frozen_protocol: false`. They were declared before they were run and carry no gate; the
 frozen gates are quoted where they help. Cells are the mean (minimum) share of optimal
 actions in the last 100 trials of each rule, the median reversal lag with the lives that
@@ -588,12 +621,12 @@ surprise adds nothing that can be measured. Without the heat 26 of 30 lives pass
 | consolidation 0.05 | 300 | 1.00 (1.00) | 0.97 (0.71) | 0.97 (0.69) | 27 (9/10) | 1.00 (1.00) | 0.099 |
 | consolidation 0.05 | 3,000 | 1.00 (1.00) | 0.99 (0.93) | 0.97 (0.73) | 29 (10/10) | 1.00 (0.92) | 0.036 |
 | consolidation 0.05 | 10,000 | 1.00 (0.99) | 0.96 (0.75) | 0.96 (0.77) | 53 (10/10) | 1.00 (0.92) | 0.017 |
-| actor rates 1.0 and 0.05 | 300 | 0.78 (0.48) | 0.71 (0.40) | 0.72 (0.41) | 25 (5/10) | 0.47 (0.00) | 0.135 |
-| actor rates 1.0 and 0.05 | 3,000 | 0.71 (0.43) | 0.57 (0.40) | 0.60 (0.42) | 87 (2/10) | 0.28 (0.00) | 0.064 |
-| actor rates 1.0 and 0.05 | 10,000 | 0.67 (0.46) | 0.62 (0.49) | 0.60 (0.45) | 17 (2/10) | 0.28 (0.00) | 0.018 |
-| all three released | 300 | 0.49 (0.41) | 0.49 (0.41) | 0.48 (0.41) | none (0/10) | 0.00 (0.00) | 0.067 |
-| all three released | 3,000 | 0.57 (0.43) | 0.60 (0.46) | 0.52 (0.42) | 268 (2/10) | 0.12 (0.00) | 0.024 |
-| all three released | 10,000 | 0.54 (0.41) | 0.55 (0.43) | 0.50 (0.44) | 80 (1/10) | 0.08 (0.00) | 0.009 |
+| actor rates 1.0 and 0.05, composed until 0.108.1 | 300 | 0.78 (0.48) | 0.71 (0.40) | 0.72 (0.41) | 25 (5/10) | 0.47 (0.00) | 0.135 |
+| actor rates 1.0 and 0.05, composed until 0.108.1 | 3,000 | 0.71 (0.43) | 0.57 (0.40) | 0.60 (0.42) | 87 (2/10) | 0.28 (0.00) | 0.064 |
+| actor rates 1.0 and 0.05, composed until 0.108.1 | 10,000 | 0.67 (0.46) | 0.62 (0.49) | 0.60 (0.45) | 17 (2/10) | 0.28 (0.00) | 0.018 |
+| all three as composed in 0.74.0 (3.0, 0.05, 1.0 and 0.05) | 300 | 0.49 (0.41) | 0.49 (0.41) | 0.48 (0.41) | none (0/10) | 0.00 (0.00) | 0.067 |
+| all three as composed in 0.74.0 (3.0, 0.05, 1.0 and 0.05) | 3,000 | 0.57 (0.43) | 0.60 (0.46) | 0.52 (0.42) | 268 (2/10) | 0.12 (0.00) | 0.024 |
+| all three as composed in 0.74.0 (3.0, 0.05, 1.0 and 0.05) | 10,000 | 0.54 (0.41) | 0.55 (0.43) | 0.50 (0.44) | 80 (1/10) | 0.08 (0.00) | 0.009 |
 | one module of 64 | 300 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 23 (10/10) | 1.00 (1.00) | 0.098 |
 | one module of 64 | 3,000 | 1.00 (1.00) | 1.00 (1.00) | 0.96 (0.64) | 20 (10/10) | 1.00 (1.00) | 0.036 |
 | one module of 64 | 10,000 | 1.00 (1.00) | 0.98 (0.77) | 0.95 (0.74) | 26 (9/10) | 1.00 (1.00) | 0.016 |
@@ -601,9 +634,13 @@ surprise adds nothing that can be measured. Without the heat 26 of 30 lives pass
 | two modules of 32 | 3,000 | 1.00 (1.00) | 1.00 (0.98) | 1.00 (1.00) | 21 (10/10) | 1.00 (0.96) | 0.035 |
 | two modules of 32 | 10,000 | 1.00 (1.00) | 0.97 (0.77) | 0.97 (0.74) | 19 (9/10) | 1.00 (1.00) | 0.014 |
 
-The working trace and the actor rate are required: with either at its released value
-most lives fail, and with all three released the life stays at chance, arousal included.
-The released consolidation works less reliably (25 of 30 lives pass every reading). The
+On 0.74.0 the working trace and the actor rate were required: with either at the value
+composed then (trace amplitude 3.0; actor rates 1.0 and 0.05) most lives fail, and with all
+three at those values the life stays at chance, arousal included. Since 0.109.0 the
+composed actor steps at the declared 0.1 and 0.01, so the declared point differs from the
+composition only in the working trace and the consolidation; those two at their composed
+values with arousal have not been run. The released consolidation works less reliably (25
+of 30 lives pass every reading). The
 result does not depend on the 32-neuron module: one module of 64 neurons passes every
 reading in 27 of 30 lives and two modules of 32 in 29 of 30.
 
@@ -652,9 +689,10 @@ third freeze.
 Development used seeds 0 to 23, and seeds 400 to 447 at the longest exposure; the
 confirmation seeds were first run on the frozen protocol.
 
-- **The released defaults lock one stream.** With the composed actor rate of 1.0, selected
-  on batches of streams, the policy of one stream saturates on one action for every odour
-  within about a hundred trials. A tenth of the rate leaves the choice to the evidence.
+- **The actor rate composed until 0.108.1 locked one stream.** With the composed actor rate
+  of 1.0, selected on batches of streams, the policy of one stream saturated on one action
+  for every odour within about a hundred trials. A tenth of the rate leaves the choice to
+  the evidence; the library composes that tenth since 0.109.0.
 - **The default working trace outweighs the present input of a continuing life.** With
   amplitude 3.0 into the scale-12 prefrontal projection, 1% of the variance of the
   association state follows the present odour and 1% the previous one; the state follows
@@ -928,8 +966,10 @@ or short-term recall; those remain with issues
 [110](https://github.com/muellerberndt/cadence/issues/110),
 [111](https://github.com/muellerberndt/cadence/issues/111),
 [84](https://github.com/muellerberndt/cadence/issues/84) and
-[121](https://github.com/muellerberndt/cadence/issues/121). The declared operating point
-is required: with arousal on the released composition the life stays at chance.
+[121](https://github.com/muellerberndt/cadence/issues/121). On 0.74.0 the declared
+operating point was required: with arousal on the composition of that release, its actor at
+a step of 1.0, the life stayed at chance. At the composed step of 0.1 the `defaults` arm,
+without arousal, ends the rules at 0.63 to 0.78.
 
 In this chamber the want does the rousing. The founders' forecast is the critic's value
 of the situation, and the next odour is random, so the usual error of a correct forecast

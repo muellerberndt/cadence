@@ -74,7 +74,8 @@ def test_qualified_supervision_does_not_expand_default_brain_reward_eligibility(
     drive = agent._drive
     assert drive is not None
     for state, beta in zip(agent._pending[1:3], (0.1, -0.1), strict=True):
-        # Independent literal finite phases, with no qualification or damping.
+        # Independent literal finite phases of the whole twelve sweeps, with no qualification,
+        # damping or movement tolerance.
         reference = original(
             brain.brain, drive, steps=12, state=agent.state,
             nudge=cd.Nudge(
@@ -82,7 +83,7 @@ def test_qualified_supervision_does_not_expand_default_brain_reward_eligibility(
                 softmax_temperature=brain.learner.config.temperature,
                 groups=agent.group_id,
             ),
-            tolerance=3e-3,
+            tolerance=None,
         )
         np.testing.assert_array_equal(state.v, reference.v)
         np.testing.assert_array_equal(state.activation, reference.activation)

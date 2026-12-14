@@ -174,9 +174,9 @@ scenario's scorer, the engine's identity, the machine).
 
 The runs below were declared on
 [#285](https://github.com/muellerberndt/cadence/issues/285#issuecomment-6760315841) before their
-first life, and ran at commit 03f8572 of this directory (the declared 246fa69 with the engine's
-settings file moved to the temporary directory). One life per run, founders 0, 1 and 2, one
-thread per process, 14 processes at a time on one AWS c7i.4xlarge (16 vCPUs of an Intel Xeon
+first life, and ran on 0.96.0 at commit 03f8572 of this directory (the declared 246fa69 with the
+engine's settings file moved to the temporary directory). One life per run, founders 0, 1 and 2,
+one thread per process, 14 processes at a time on one AWS c7i.4xlarge (16 vCPUs of an Intel Xeon
 Platinum 8488C, Ubuntu 24.04, Python 3.12, NumPy 2.5.4, PyTorch 2.15.0, VizDoom 1.3.2), 4 tics per
 moment. Scoring well is no gate of this stage. Each row sums its founders' episodes; the returns
 are the mean over founders with their standard deviation, the last quarter is each life's last
@@ -216,18 +216,20 @@ At 160 by 120 (founder 0; the brain reads 906 inputs):
 Every episode ended in exactly one outcome. Survivals reached their 2,100 tics in 7 episodes, all
 of one frozen newborn (founder 1 of health gathering), and none was truncated (the runs set no
 `max_moments`). At these
-exposures (about 40,000 moments of basic and 25,000 to 45,000 of each survival per life) no
+exposures (about 40,000 moments of basic and 25,000 to 45,000 of each survival over a row's
+three lives) no
 learner leaves its controls: the learning brain scores below its own frozen newborn on all three
 scenarios and below random buttons on basic and health gathering, and the convolutional actor-critic scores between
 random and the frozen newborn.
 
 ### Where the learning brain's score goes
 
-[`latch.py`](latch.py) reads the same lives button by button (the founder rows repeat the battery's
-lives to the button, on the Mac and on Linux alike), and the same lives composed at a tenth of the
-actor's step (`actor_eta=0.1`, `actor_eta_bias=0.01`), the rate [reward](../../docs/reward.md#actor-rates)
-names for long reward lives. Button shares, completion and return over each life's first and last
-quarter ([`results/latch/`](results/latch)):
+On 0.96.0, whose composed actor step was 1.0 with a bias step of 0.05, [`latch.py`](latch.py) read
+the same lives button by button (the founder rows, at 1.0, repeat the battery's lives to the
+button, on the Mac and on Linux alike), and the same lives at a tenth of that step
+(`actor_eta=0.1`, `actor_eta_bias=0.01`), the composed step from 0.109.0
+([actor rates](../../docs/reward.md#actor-rates)). Button shares, completion and return over each
+life's first and last quarter ([`results/latch/`](results/latch)):
 
 | Scenario | `actor_eta` | Founder | Quarter | Button shares | Completion | Return | Saturation |
 | --- | --- | ---: | --- | --- | ---: | ---: | ---: |
@@ -247,14 +249,79 @@ quarter ([`results/latch/`](results/latch)):
 | health_gathering | 1.0 | 2 | last | .98, .01, .01 | 0 | -0.040 | .69 |
 | health_gathering | 0.1 | 2 | last | .06, .45, .49 | .04 | 1.045 | .34 |
 
-At the composed step the policy holds one button within the first quarter of a life: a founder
+At the step of 1.0 the policy holds one button within the first quarter of a life: a founder
 that strafes one way 95 times in 100 completes basic in .19 of its first quarter, and a founder
 that never moves forward lives out its starting health in health gathering (a mean return of
 -0.040, 384 tics). Saturation, the share of motor outputs
 within 0.02 of a rail, reads .67 to 1.00. This is the latch [reward](../../docs/reward.md#actor-rates)
-describes for long reward lives at the composed rate. At a tenth of the step the button shares
+describes for long reward lives at a step of 1.0. At a tenth of the step the button shares
 stay mixed for longer and basic's completions start near random's .63, and one founder in three
 holds attack by its last quarter. These lives are a location reading outside the declared runs.
+
+## Readings on 0.109.0
+
+The composed actor step is 0.1 with a bias step of 0.01 from 0.109.0 (it was 1.0 and 0.05 on
+0.96.0). The battery's `brain` and `brain-blind` rows and the latch reading's founder lives were
+read again at that step on the source of 0.109.0 before its release (version string 0.108.1),
+with the protocol above: founders 0, 1 and 2, one life per run, 4 tics per moment, one thread
+per process on an AWS c8g machine (Graviton4, Linux aarch64, Python 3.11.18, VizDoom 1.3.2). The
+default brain is larger on this source: 2,378,102 parameters at 84 by 84 (1,329 inputs) and
+1,241,924 at 160 by 120. The `brain-frozen`, `conv` and `random` rows were not read again; they
+stay the 0.96.0 rows above, whose frozen newborn is the smaller brain. The three runs of health
+gathering's `brain-blind` ended on signal 11 seven seconds after launch and ran again whole. The
+files are in [`results/battery-0.109/`](results/battery-0.109) and
+[`results/latch-0.109/`](results/latch-0.109).
+
+At 84 by 84 (300 episodes of basic, 100 of each survival, per founder; 12,886 to 16,417 moments
+of basic and 7,658 to 12,872 of each survival a life):
+
+| Scenario | Player | Parameters | Episodes | Completion | Death | Deadline | Truncation | Return | Return, last quarter | Kills | Tics |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| basic | brain | 2,378,102 | 900 | .46 | 0 | .54 | 0 | -0.016 ± 0.191 | 0.048 ± 0.196 | 0.46 | 190 |
+| basic | brain-blind | 2,378,102 | 900 | .57 | 0 | .43 | 0 | 0.145 ± 0.017 | 0.189 ± 0.024 | 0.57 | 171 |
+| defend_the_center | brain | 2,378,102 | 300 | 0 | 1.00 | 0 | 0 | 0.547 ± 0.246 | 0.440 ± 0.000 | 1.55 | 318 |
+| defend_the_center | brain-blind | 2,378,102 | 300 | 0 | 1.00 | 0 | 0 | 0.280 ± 0.044 | 0.293 ± 0.122 | 1.28 | 313 |
+| health_gathering | brain | 2,378,102 | 300 | 0 | 1.00 | 0 | 0 | 0.048 ± 0.033 | 0.058 ± 0.087 | 0 | 419 |
+| health_gathering | brain-blind | 2,378,102 | 300 | 0 | 1.00 | 0 | 0 | 0.267 ± 0.027 | 0.197 ± 0.100 | 0 | 507 |
+
+At 160 by 120 (founder 0):
+
+| Scenario | Player | Parameters | Episodes | Completion | Death | Deadline | Return | Return, last quarter | Kills | Tics |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| basic | brain | 1,241,924 | 300 | .41 | 0 | .59 | -0.085 | -0.055 | 0.41 | 199 |
+| defend_the_center | brain | 1,241,924 | 100 | 0 | 1.00 | 0 | 0.380 | 0.520 | 1.38 | 307 |
+| health_gathering | brain | 1,241,924 | 100 | 0 | 1.00 | 0 | 0.201 | 0.155 | 0 | 480 |
+
+Every episode ended in exactly one outcome, and none was truncated. Against 0.96.0 the learning
+brain at 84 by 84 reads higher on basic (-0.016 against -0.132), lower on defend the center
+(0.547 against 0.803) and about the same on health gathering (0.048 against 0.053), and it still
+reads below random buttons on basic and health gathering (0.230 and 0.210 on 0.96.0) and below
+its blind control on both, as it did on 0.96.0.
+
+The latch reading's founder rows are the battery's lives of basic and health gathering (they
+repeat them to the button on the c8g machine), now at the composed step of 0.1:
+
+| Scenario | `actor_eta` | Founder | Quarter | Button shares | Completion | Return | Saturation |
+| --- | --- | ---: | --- | --- | ---: | ---: | ---: |
+| basic | 0.1 | 0 | first | .91, .03, .06 | .19 | -0.412 | .66 |
+| basic | 0.1 | 0 | last | .01, .01, .98 | .35 | -0.163 | .67 |
+| basic | 0.1 | 1 | first | .17, .67, .16 | .39 | -0.139 | .77 |
+| basic | 0.1 | 1 | last | .33, .29, .38 | .61 | 0.226 | .93 |
+| basic | 0.1 | 2 | first | .30, .28, .41 | .67 | 0.291 | .89 |
+| basic | 0.1 | 2 | last | .28, .24, .48 | .52 | 0.079 | .85 |
+| health_gathering | 0.1 | 0 | first | .08, .69, .24 | 0 | 0.040 | .67 |
+| health_gathering | 0.1 | 0 | last | .05, .91, .04 | 0 | 0.008 | .67 |
+| health_gathering | 0.1 | 1 | first | .02, .03, .95 | 0 | 0.040 | .66 |
+| health_gathering | 0.1 | 1 | last | .01, .02, .96 | 0 | 0.008 | .67 |
+| health_gathering | 0.1 | 2 | first | .03, .94, .02 | 0 | -0.030 | .65 |
+| health_gathering | 0.1 | 2 | last | .32, .34, .33 | 0 | 0.158 | .87 |
+
+In its last quarter the policy holds one button at .9 or more in 3 of these 6 lives, as many as
+at 1.0 on 0.96.0 (3 of 6) and more than the 0.96.0 lives at 0.1 (1 of 6), whose brain and source
+differ from these. Saturation reads .65 to .93. Over all nine lives at 84 by 84 the learning brain
+holds one button at .9 or more in its last quarter in 6: attack in basic (founder 0, .98) and in
+defend the center (every founder, .98 to .99, where each founder's last quarter returns 0.440),
+turn right in health gathering (founder 0, .91) and forward (founder 1, .96).
 
 ## Seconds per moment
 
@@ -295,9 +362,12 @@ items shipped in that release and are marked; the others stand.
   4.4 s on one M4 core at a load of about 45, twenty times the 0.21 s of the vector brain's moment
 at that load;
   `compose` exposes no stride for the visual cortex. Perception from pixels is #284.
-- **A step that does not latch over long reward lives.** At the composed `actor_eta` the policy
-  holds one button within a few thousand moments (above); the next stage's acquisition gates
-  need a learning brain above its frozen newborn.
+- **A step that does not latch over long reward lives.** At the composed `actor_eta` of 0.96.0
+  (1.0) the policy holds one button within a few thousand moments (above); the next stage's
+  acquisition gates need a learning brain above its frozen newborn.
+  *In 0.109.0:* the composed step is 0.1. The learning brain still holds one button at .9 or
+  more over the last quarter of 6 of its 9 lives at 84 by 84 and still scores below random
+  buttons on basic and health gathering ([readings on 0.109.0](#readings-on-01090)).
 - **Credit across the seconds of a fight.** In basic a kill pays several moments after the shots
   that aimed it, and a death in defend the center closes a long sequence: the delayed credit of #283.
 - **Many lives with arousal and episode ends.** `cadence.Lives` steps many brains of one

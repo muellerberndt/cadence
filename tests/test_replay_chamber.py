@@ -64,9 +64,8 @@ def test_settings_change_only_what_they_name():
     assert (quiet.working_memory.amplitude, quiet.working_memory.decay) == (1.0, 0.8)
     assert (base.working_memory.amplitude, base.working_memory.decay) == (3.0, 0.0)
     assert quiet.basal_ganglia.config.eta == 0.1 and quiet.basal_ganglia.config.eta_bias == 0.01
-    assert base.basal_ganglia.config == quiet.basal_ganglia.config.__class__(
-        **{**quiet.basal_ganglia.config.to_dict(), "eta": 1.0, "eta_bias": 0.05}
-    )
+    # the composed actor step is the one "actor-0.1" names (1.0 and 0.05 until 0.108.1)
+    assert base.basal_ganglia.config == quiet.basal_ganglia.config
     assert chamber.make_brain(chamber.SETTINGS["no-memory"], 0).hippocampus is None
     assert chamber.make_brain(chamber.SETTINGS["trace-off"], 0).working_memory.amplitude == 0.0
     with pytest.raises(ValueError):

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.109.0 - 2026-12-14
 
 ### Added
 
@@ -18,8 +18,36 @@
   new feature name, so 0.108.1 refuses its file with the same "strength and heads do not
   compose" error. The guide is [docs/memory.md](docs/memory.md#multi-head-consolidation).
 
+- **A sampled act that settles only under the damping rescue warns.** Its reward step reads
+  the actor's nudged phases, which run their `nudged_steps` sweeps undamped from that state:
+  where the free solve needed the damping they read an oscillation, not a settled contrast,
+  and the reward steps can drive the weights to their rails. A negative `lateral` on a slot of
+  many actions is the usual cause (on a 27-way slot at -0.5 the nudged phases still moved by up
+  to 0.78 after their budget, and the contrasts were 30 to 100 times the settled ones). A greedy
+  act and an act that settles within its budget do not warn. The guide is
+  [docs/tune.md](docs/tune.md#operating-point-and-motor-competition).
+
 ### Changed
 
+- **The composed actor steps 0.1, its bias 0.01.** `Brain.compose`, and `Brain(...)` without a
+  `reward=` config, build the actor at `actor_eta` 0.1 and `actor_eta_bias` 0.01, where 0.108.1
+  built 1.0 and 0.05. Over a long life of outcomes the step of 1.0 walked the policy to one held
+  action (#296), and in a continuing life (`done=False` at every outcome) it lost tasks a linear
+  actor-critic learns. On the new [continuing-life chamber](benchmarks/continuing_life/README.md),
+  five founders, the step of 1.0 lost the forage alternation on three and read 0.12 to 0.50 on
+  a lookup of 11 situations; the composed step reads 0.46 to 0.47 and 0.74 to 0.88, beside 0.49
+  to 0.50 and 0.85 to 0.95 for the linear actor-critic. A five-step chain paid at its end is
+  learned on 2 founders of 5, against 5 for the linear reference. Where a short life suited the
+  larger step the composed one learns more slowly: the delayed cue of
+  `tests/test_context_defaults.py` takes 2,000 episodes where 1,500 sufficed, and a changed
+  reward rule 1,000 moments of 32 rows where 300 sufficed (then three seeds of six stayed on the
+  first rule). A brain that names `actor_eta` alone keeps the composed bias, now 0.01. A saved
+  brain loads with the rates it was saved with. To compose the actor of 0.108.1, name
+  `actor_eta=1.0, actor_eta_bias=0.05`. The reward chambers whose readings the step changes were
+  read again on this source, and their READMEs and the guides give the new readings. Among them:
+  the forager's taught brain living through `live` eats 3.50 plants per 100 moments against 2.16
+  at the step of 1.0 (its frozen twin 5.77), and `actor_consolidation` adds little to that (3.58);
+  in the Doom battery the composed brain still holds one button at .9 or more in 6 of 9 lives.
 - **A fast solve's state carries no activations of its own into the next settle.** On the
   compiled CPU kernel (Numba) and the browser's WebAssembly kernel, a state the fast solve
   leaves (`learning_fast_settle`, which a new brain composed with its recall memory takes) no
@@ -48,6 +76,63 @@
 
 ### Fixed
 
+- Recall consolidation (`recall_consolidation`) reaches a body of several motor slots and senses
+  that never repeat bit for bit
+  ([#420](https://github.com/muellerberndt/cadence/issues/420)). The need was the rise of the
+  whole act's share with the read, the product of its slots' shares: on four slots of 27 choices
+  an act's share is about 2e-6, the need never reached `Recall.USED`, no act was taught and every
+  paid read was released. Each slot is now judged on its own choice: the need is the most any
+  slot rises, a consolidation lesson teaches the slots the read decided and leaves the others
+  open, and an act paid before is one with the same choices in those slots. The journal of paid
+  acts matched a moment bit for bit; it now keys each row on the recall memory's key of its moment
+  (`observation_code`: the brain's code of its senses, the observations themselves without a
+  code), saved with the journal as `paid_keys`, and a moment pays the row whose key lies most
+  alike its own at the memory's `again` (cosine .95) or above, as the memory reads a moment told
+  again. Moments of no length (a blank moment) are one moment, like no other, so blank moments
+  paid again count on one row, as they did. Where the learned code's settle of a moment's key
+  is refused, the payment joins no row and the outcome is learned as without the option. A file
+  with a journal names the feature `paid_keys`, which 0.108.1 refuses by name. A save of 0.108.1
+  or earlier keys its rows from their moments on load; where the learned code refuses that
+  settle, the brain loads without the journal and warns. In the memory hierarchy chamber with
+  every sensed cell noisy
+  (`hierarchy.py --noise 0.05`, no moment repeats) consolidation teaches 816 lessons a life and
+  the cold questions are answered with the read cut at .76 against .11, where 0.108.1 taught
+  none; on moments that repeat the chamber reads as before, bit for bit. With several
+  slots `paid_shares` holds one share a slot, shaped as `paid_actions`; a save of 0.108.1 or
+  earlier loads each slot at the geometric mean of the whole act's share.
+- **A sampled act's eligibility reaches the regions below the association.** The actor scores
+  a sampled act with two nudged settles from the free state (`eligibility_steps`, 12 in a
+  composed brain), and both stopped at the learner's movement tolerance (3e-3), which is set
+  for the free settle. A correction reaches a hidden region a little each sweep, below that
+  tolerance, so the phases ended after 2 to 5 sweeps, before it got there. In a composed brain
+  of 120 senses, `modules=(64, 32)` and four slots of 27, the eligibility of the senses'
+  synapses onto the module lay 44% to 56% from the one fully settled phases give; in the spider
+  of [#420](https://github.com/muellerberndt/cadence/issues/420) it was zero, so its module never
+  learned from reward. The two phases now run their whole budget, in `Brain` and in `Lives`
+  (8% to 10% from settled), as a lesson's phases already did when the pull was too small for
+  the tolerance (0.104.0). Brains at the deep teaching point (`teaching="deep"`, a new brain's
+  with its recall memory) already ran them whole; the change is at the founder and normalized
+  points, among them every brain composed with `recall=False`. A learning moment of that brain
+  costs about twice as long, and its reward lives read other numbers than under 0.108.1 beside
+  the change of the composed actor step: the reset bandit of
+  [docs/life.md](docs/life.md#reset-and-save) is aroused at 3 of 600 moments after a kept reset
+  (none with the phases stopped at the composed step of 0.1, 9 under 0.108.1), and the founder
+  lives the tests record read new acts and efficacies. The reward chambers whose brains learn at
+  those points were read again on this source, and their READMEs and the guides give the
+  readings. Among them, the declared gate G2 of the
+  [ordered recall](benchmarks/sequence/README.md) now fails: in its recall world two of twelve
+  `reward_recipe` lives stay at chance for their whole life (0.818 against the founder's 0.950).
+  The delayed response of the [preservation panel](benchmarks/credit/README.md) passes on 5 of 6
+  seeds against 4, and `memory_extinction=0.5` learns the moved arm in 10 and 8 lives of 12
+  against 12 and 9 ([extinction](benchmarks/extinction/README.md)). The rhythm benchmark's
+  preservation check ([benchmarks/rhythm/native_history.py](benchmarks/rhythm/native_history.py))
+  reads that both phases ran their whole budget, where it read them below it.
+- A brain on a torch device loaded with a sampled act's eligibility still pending takes the
+  reward step that settles it on the device, as the brain that saved the file does. A
+  checkpoint gives the two scoring phases back as host arrays, and the step from them was taken
+  on the host, whose sums round otherwise: on Linux a synapse pair of a small brain differed
+  from the uninterrupted life's by one last bit (7e-18). The reloaded life now repeats the saved
+  one to the bit (`tests/test_generic_memory_checkpoint.py`).
 - `brain.value()` leaves the recall read as it found it: `recall.matched` (with `recall_sense`)
   and the credit and attention a payment of the read would use (with `recall_importance`), which
   it replaced with its own read's. It reads the long-term records through a private copy, so the
@@ -97,12 +182,13 @@
 - `Hearing.steps` and `LogMel.steps` on fewer frames than one step return an empty float32 batch of
   width `mels * window`, where they raised ValueError from a reshape. `Hearing` refuses a `window`
   or `stack` that is not a positive integer (it took 1.5 and `True`, and `Hearing.from_dict`
-  truncated 1.5 to 1) and a NaN or infinite `clip` or `scale`, `windows` refuses the same sizes, and
-  `Hearing.fit` refuses utterances of different band counts, which it broadcast together.
-  `StreamReader` refuses a temperature that is not finite and positive, standardizes one window per
-  step where it standardized ceil(window / stack) and kept the last, and keeps only the samples and
-  frames the next step reads, not a view of each pushed block; the rows it gives the brain are the
-  same as before.
+  truncated 1.5 to 1) and a NaN or infinite `clip` or `scale`; a whole size saved as a float (24.0,
+  as a hearing made with `window=24.0` saved it) still loads as the integer. `windows` refuses the
+  same sizes, and `Hearing.fit` refuses utterances of different band counts, which it broadcast
+  together. `StreamReader` refuses a temperature that is not finite and positive, standardizes one
+  window per step where it standardized ceil(window / stack) and kept the last, and keeps only the
+  samples and frames the next step reads, not a view of each pushed block; the rows it gives the
+  brain are the same as before.
 - `Map.load` refuses a file whose record is not a JSON object with ValueError, where a `null`,
   list or number record failed with AttributeError or TypeError. A file `Map.save` wrote loads as
   before.

@@ -185,36 +185,37 @@ def mapped_founder(tmp_path: Path) -> tuple[Brain, Any]:
 # Recorded on the source of release 0.99.1 (tag v0.99.1): each founder's connectome and
 # parameters and its description before its life, the acts of the life, and the contents of
 # every array of the checkpoint it then saves.
+# Re-recorded at 0.109.0, whose composed actor steps 0.1 with bias 0.01 (1.0 and 0.05 until
+# 0.108.1): the descriptions, acts and checkpoints after a life; with those two rates given at
+# their earlier values every digest reads as recorded.
 RELEASED: dict[str, dict[str, Any]] = {
     "plain": {
         "build": plain_founder,
         "parameters": "c02f20030c8ca949fb90cea30841c7a1226a8f40d65d2dccb7fe17d1e93d2688",
-        "described": "2fca9b42b6268f6aec0ad33888e16ad03e9f1d527ceff3e7b8814755c64e147d",
-        "acts": [0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-        "checkpoint": "4b196efd1420e68be6bd3fd5adb8e05702155b5a7088ecec5980ef4c598d413c",
+        "described": "e8678927ca9f3bd9e11c4850d712a908bbc9fd196aa5c182213870d69a82e31a",
+        "acts": [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "checkpoint": "aedb9f2c14600db6f090b81e0264e7d94c8f644053bf2f34c6af0a402e9ad83a",
     },
     "coded": {
         "build": coded_founder,
         "parameters": "83feb7b83049dd26b5dd3cefc2fa5ccaed121ed5995e46d517e5dedeaffd4489",
-        "described": "50a9fc4270457be04e9f686392ceca1f294db3cc80532051d923d678de594700",
-        "acts": [2, 2, 1, 1, 0, 1, 1, 0, 0, 2, 1, 0, 0, 2, 2, 2, 0, 0, 0, 0, 162682, 0, 0, 2,
-                 0],
-        "checkpoint": "602d8fd86efe775758ff4278565271457a12ef1267f85c267d53bef005a4d048",
+        "described": "2e197aed74f2b180c7087d8f2000a4f3d6b595fcd8aaf4f3b0e5661d9bd0d19d",
+        "acts": [2, 2, 1, 1, 0, 1, 1, 0, 0, 2, 1, 0, 1, 2, 2, 2, 0, 1, 1, 0, 162251, 0, 1, 2, 1],
+        "checkpoint": "89d97a6dd13bed93bb9e0a97a0591d4474c324836e8145940ba0029b6fb4c123",
     },
     "hosted": {
         "build": hosted_founder,
         "parameters": "5965eefd21f544df7104a003d9cc38ce56f94360c8a83998877c6af4ca566ceb",
-        "described": "5636a4f0b7b656b467df473e8ad01cb91a3e6b2f9a2280dc5b1eb514d7280dbc",
-        "acts": [1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 175428, 0, 0, 0,
-                 0],
-        "checkpoint": "1f7d22cfaa7af09de75568fbfa5f4e5a4b075fa613106ab4e4e768931d906e93",
+        "described": "678fca49f9cf8a87e9d37a91448d698e60da9af761ed2b956d5fc15c23ae4649",
+        "acts": [1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 176910, 0, 1, 0, 1],
+        "checkpoint": "c2febc6531f85ffad6f2ba4ef022732c9f9d592b5fb4f50cac614d63c35ecc93",
     },
     "mapped": {
         "build": mapped_founder,
         "parameters": "728e8341e03e907d641475129526dab575a1b4a1f261c0e0ca7ccf6c229e538e",
-        "described": "0807b9754722e3264887f02d798a4ae5aad2a54fb909c689ad5126d288c829a8",
+        "described": "dac74f5bd411a8e42e0037438e2d6f726a5d023efeb252051bf15f7f15c1211b",
         "acts": [0, 0, 1, 0, 1, 1, 0, 0, 0, 1],
-        "checkpoint": "7974db3bbd379417e8e62f8c8cc60f7f696519d99d6fe786f9504d5852ed0075",
+        "checkpoint": "a63fdf8c39a6fd43db8ca19cbd74c619de91bd8c8bb557f0dfac28c6b591b0bc",
     },
 }
 

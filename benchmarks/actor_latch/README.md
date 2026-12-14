@@ -1,8 +1,9 @@
 # A long reward life outside VizDoom
 
-The chamber of [issue 296](https://github.com/muellerberndt/cadence/issues/296): at the composed
-actor step, a brain learning from reward over tens of thousands of moments in
-[the Doom body](../doom/README.md) holds one button and scores below its own frozen newborn. The
+The chamber of [issue 296](https://github.com/muellerberndt/cadence/issues/296): at the actor
+step composed until 0.108.1 (1.0, bias 0.05), a brain learning from reward over tens of
+thousands of moments in [the Doom body](../doom/README.md) holds one button and scores below
+its own frozen newborn. The
 chamber keeps the Doom player's observation and drops the engine, so a life costs a brain's
 moments alone.
 
@@ -42,8 +43,9 @@ steps, the critic's error and the trace.
 
 ## Where the hold comes from
 
-Development founders 100 to 103 (and 104 to 107 for the survival default and its frozen
-newborn), `Brain.compose(1329, 3, seed=founder, backend="cpu")` learning by `step`, each arm one
+Read on 0.96.1, whose composed actor stepped 1.0 with bias 0.05. Development founders 100 to
+103 (and 104 to 107 for the survival default and its frozen newborn),
+`Brain.compose(1329, 3, seed=founder, backend="cpu")` learning by `step`, each arm one
 named change from the default composition; 400 episodes of the bandit, 300 of aim, 100 of
 survival. Return over each life's last quarter, the mean over founders; *held*: one button at
 .90 or more in the last quarter; *off*: a held button the world does not pay.
@@ -88,7 +90,8 @@ survival. Return over each life's last quarter, the mean over founders; *held*: 
 ## The declared run
 
 Declared on [issue 296](https://github.com/muellerberndt/cadence/issues/296#issuecomment-6767730132)
-before its first life, at commit 94fb1233 (0.96.1 with the Doom body). Arms: `entropy`
+before its first life, at commit 94fb1233 (0.96.1 with the Doom body), whose composed actor
+stepped 1.0 with bias 0.05. Arms: `entropy`
 (`actor_entropy=0.1`, the smallest weight that removed the hold on every development founder in
 aim), `rate` (`actor_eta=0.1, actor_eta_bias=0.01`) and `default`, every brain
 `Brain.compose(1329, 3, seed=founder, backend="cpu")` through `step`; the frozen newborn, random
@@ -160,3 +163,79 @@ Returns are the mean over founders with their standard deviation. The chamber:
   step slows the hold and does not remove it.
 - A moment with `actor_entropy` costs 36.5 ms against the default's 27.6 on the box (its step
   forms each act's contrast on the host, where the composed actor fuses it into the trace).
+
+## Readings on 0.109.0
+
+The arms whose actor step the release changes ran again on commit 3d016c41, the source of 0.109.0
+before its release, whose composed actor steps 0.1 with bias 0.01: the declared run's `entropy` arm
+and its frozen newborns in the Doom body and the chamber, its `default` in aim, and the development
+arms. Same founders, worlds and episodes as above, on an AWS c8g (Graviton, Python 3.11, NumPy path,
+VizDoom 1.3.2), one core a life. Every brain names `history_decays=[]` and `memory_rate=1.0`, which
+compose the brain of 0.96.1 (2,291,716 parameters; a plain `Brain.compose(1329, 3)` on 0.109.0 adds
+the heard history, 2,378,102). The frozen newborns repeat 0.96.1's to the third decimal (+0.101,
++0.627 and +0.290 in the Doom body, -0.370 and +0.810 in the chamber). The learning lives do not
+repeat 0.96.1's: the composed step in aim has the settings of 0.96.1's `rate` arm and reads 5 of 6
+at +0.646 against `rate`'s 6 of 6 at +0.654. The release runs the two phases that score a sampled
+act for their whole budget, which changes only brains at the founder's teaching point: the
+`recall=False` row of the development table ran again on the release source of 0.109.0 (commit
+c203ca5c). The other brains learn at the deep teaching point, whose phases run a fixed number of
+sweeps, and live there as on 3d016c41.
+
+The declared run, the Doom body:
+
+| Arm | Scenario | Parameters | Founders above the newborn by 2 SE | Return, last quarter | Newborn | Largest button share per founder, last quarter |
+| --- | --- | ---: | ---: | --- | ---: | --- |
+| entropy | basic | 2,291,716 | 2 of 6 | +0.262 ± 0.053 | +0.101 | .35, .34, .38, .36, .38, .36 |
+| entropy | defend the center | 2,291,716 | 1 of 6 | +0.480 ± 0.353 | +0.627 | .35, .36, .35, .36, .36, .38 |
+| entropy | health gathering | 2,291,716 | 0 of 6 | +0.213 ± 0.070 | +0.290 | .34, .36, .34, .34, .34, .36 |
+
+The chamber:
+
+| Arm | World | Parameters | Founders above the newborn by 2 SE | Return, last quarter | Newborn | Largest button share per founder, last quarter |
+| --- | --- | ---: | ---: | --- | ---: | --- |
+| default | aim | 2,291,716 | 5 of 6 | +0.646 ± 0.686 | -0.370 | .41, .98, .37, .44, .56, .41 |
+| entropy | aim | 2,291,716 | **6 of 6** | **+0.919 ± 0.011** | -0.370 | .40, .39, .36, .41, .37, .37 |
+| entropy | survival | 2,291,716 | 2 of 6 | +0.775 ± 0.087 | +0.810 | .33, .35, .35, .35, .35, .35 |
+
+At the composed step of 0.1 the entropy reads as it did at 0.96.1's step of 1.0: +0.919 in aim
+on every founder, no Doom scenario at 5 of 6 founders, so the gate still fails.
+
+- **The composed step in aim** lifts 5 of 6 fresh founders to +0.830 to +0.952; founder 201
+  holds button 0 at .98 and reads -0.750.
+- **`actor_entropy=0.1`** holds no button above .41 in its 30 lives (.41 on aim founder 203). In
+  the Doom body basic reads +0.262, and defend the center and health gathering read below their
+  newborns (+0.480 against +0.627, +0.213 against +0.290).
+- **The motor outputs under the entropy.** In every survival life the last quarter's mean motor
+  activations read -0.03 to 0.00 and `saturation` .96 to 1.00, and the mean synapse step falls
+  from 3.5e-7 to 2.2e-7 to 2.0e-7 (quarters 1, 2 and 4); in aim they read +0.06 to +0.19 and
+  `saturation` .51 to .64.
+- A moment in aim costs 27.7 ms at the composed step, 27.5 ms with the entropy and 10.4 ms for
+  the frozen newborn on the c8g, about 25 lives sharing the box.
+
+The development table, each arm one named change from the composition of 0.109.0 (founders 100
+to 103; the default on founders 104 to 107):
+
+| Arm | Bandit: return, held / off | Aim: return, held | Survival: return, held / off |
+| --- | --- | --- | --- |
+| default, founders 104 to 107 | | | +1.14, 0/4 / 0/4 |
+| `actor_eta_bias=0.005` | +0.70, 4/4 / 0/4 | +0.93, 0/4 | +2.68, 2/4 / 0/4 |
+| `actor_eta_bias=0` | +0.68, 4/4 / 0/4 | +0.89, 0/4 | +2.74, 2/4 / 0/4 |
+| `actor_eta_critic=3.0` | +0.69, 4/4 / 0/4 | +0.80, 0/4 | +2.15, 1/4 / 0/4 |
+| `actor_eta_critic=0.03` | +0.72, 4/4 / 0/4 | +0.61, 0/4 | +2.38, 2/4 / 0/4 |
+| `temperature=0.5` | +0.58, 0/4 / 0/4 | +0.92, 0/4 | +1.91, 0/4 / 0/4 |
+| `actor_lam=0` | +0.73, 4/4 / 0/4 | +0.70, 0/4 | +1.80, 1/4 / 0/4 |
+| a retina of 32 values | +0.71, 4/4 / 0/4 | +0.35, 0/4 | +3.73, 2/4 / 0/4 |
+| the sensory, recall and next projections into the association at 0.0286 of the step | +0.72, 4/4 / 0/4 | +0.81, 0/4 | +2.12, 0/4 / 0/4 |
+| the association-motor pair at no step | +0.68, 4/4 / 0/4 | +0.94, 0/4 | +2.92, 0/4 / 0/4 |
+| `episodic=False` | +0.70, 4/4 / 0/4 | +0.89, 0/4 | +0.34, 2/4 / 2/4 |
+| `recall=False` | +0.71, 4/4 / 0/4 | +0.92, 0/4 | +1.62, 0/4 / 0/4 |
+| history port dark | | | +1.45, 1/4 / 0/4 |
+| working trace off (`working_memory_amplitude=0`) | | | +1.54, 1/4 / 0/4 |
+
+At the composed step of 0.1 no arm holds a button in aim (0 of 4 founders on every arm), where
+at 0.96.1's step of 1.0 the two bias steps, the faster critic, the trace of one moment, the
+retina of 32 values and `recall=False` each left one to four founders holding. The bandit's paying button is held on 4 of 4 founders
+on every arm but `temperature=0.5`, whose paying share stops at .80 to .81. In survival a
+non-paying button is held only without the episodic memory (2 of 4).
+The default on founders 100 to 103, the frozen newborn and random buttons did not run again;
+0.96.1's row `actor_eta=0.1, actor_eta_bias=0.01` has the composed step's settings.

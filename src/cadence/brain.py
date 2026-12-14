@@ -4652,6 +4652,22 @@ class _TorchKernel:
 
         return {"kernel": self.backend_name, "holder": self.root, "fetch": fetch, **tensors}
 
+    def resting(self, state: BrainState) -> dict[str, Any]:
+        """A state held on the host as one resting on the device: its potentials, adaptation and
+        activations uploaded once in the kernel's floats, each its own copy. The phases a
+        checkpoint gave back are host arrays of the device's own values, so the step taken from
+        them here is the one the brain that saved them takes."""
+        tensors = {
+            key: self._upload(np.ascontiguousarray(value, dtype=float)).clone()
+            for key, value in (("v", state.v), ("a", state.adaptation), ("s", state.activation))
+        }
+
+        def fetch(key: str) -> np.ndarray:
+            return np.asarray(tensors[key].cpu().double().numpy())
+
+        return {"kernel": self.backend_name, "holder": self.root, "fetch": fetch,
+                "unmasked": True, "discarded_steps": 0, **tensors}
+
     def contrast_tensors(self, s_plus: Any, s_minus: Any) -> tuple[Any, Any]:
         """The Gram contrast on the device, per synapse and per neuron, as tensors."""
         edges = self.contrast_edges(s_plus, s_minus).to(self.param_dtype)

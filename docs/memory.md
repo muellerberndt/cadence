@@ -598,21 +598,24 @@ a(x, c) = x P_x + c P_c + p        (one map per head)
 
 **Order from reward alone.** In the
 [ordered recall world](../benchmarks/sequence/README.md#ordered-recall-orderpy) (two values
-written, the first or the latest asked, reward through `live`) the founder answers at chance.
-The benchmark's `reward_recipe`:
+written, the first or the latest asked, reward through `live`) the founder answers near chance:
+0.47 to 0.59 of its last 256 answers on 12 fresh founders, none at .90. The benchmark's
+`reward_recipe`:
 
 ```text
 recall_position_reward=4, recall_address_reward=1, recall_anchor=True, recall_next=False
 ```
 
-answers it at 1.00 of the last 256 answers on 11 of 12 fresh founders. The
+answers it at 1.00 of the last 256 answers on 12 of 12 fresh founders (and on 12 of 12
+development founders). The
 [anchor](#positions-at-lengths-no-lesson-reached) finds the first write at the same place in
 the episode whether a gap falls between the writes or not; `recall_next=False` holds each
 payload on one port, so the two cases of one question settle on the same port; the address
 reward finds the writes by what they hold. Its costs: in the recall world, where the latest of
-one or two values is asked, the two-write conditions fall below the founder (the latest of two
-adjacent writes 0.38 against 0.58), and it fails the
-[preservation panel](../benchmarks/credit/README.md#preservation): the odour nursery passes 9
+one or two values is asked, two of 12 fresh founders stay at chance for their whole life (the
+founder none), and the others answer the latest of two adjacent writes less often than the
+founder (0.20 against 0.79). On 0.93.0 it failed the
+[preservation panel](../benchmarks/credit/README.md#preservation): the odour nursery passed 9
 lives of 12 against 11 through `live` and 4 against 7 through `step`. Use it only where order
 must be learned from reward.
 
@@ -828,9 +831,10 @@ before = Brain.compose(inputs=26, actions=2, modules=(64,), seed=0, recall=True,
 assert before.recall.when
 ```
 
-Ordered recall under `live` from reward alone needs `recall_position_reward`: at 3.0 of the trace's
-amplitude it reads 12 of 12 used founders at .90 with it, 0 of 12 without ([ordered
-recall](../benchmarks/sequence/README.md#ordered-recall-orderpy)). `recall_when=True` earns "before", 260
+Ordered recall under `live` from reward alone needs `recall_position_reward`: the [ordered
+recall](../benchmarks/sequence/README.md#ordered-recall-orderpy) chamber composes the working trace at an
+amplitude of 0.3, and there the `reward_recipe`, which carries it, answers at .90 on 12 of 12 fresh
+founders, and the founder, without it, on 0 of 12. `recall_when=True` earns "before", 260
 parameters, and costs the chamber's paths. `recall_grid` with 128 slots earns a period of 40, .999 on six
 fresh founders against .870 with a table of 64 at 64 slots, the other sequence gates to the digit, and it
 costs the place in a long story past the table ([long context](#reads-over-long-context)).
@@ -895,7 +899,7 @@ no `recall=False` reading where the chamber needs a memory to erase):
 | Binding token, six lives | a name restated | .76 | .59 | |
 | Binding continuing, six lives | held-out answers | .99 | .92 | |
 | Sequence battery, four founders | "How long ago?" | .64 | .56 | .38 |
-| [Chain whose stages look alike](../benchmarks/context_key/README.md), 48 lives | clean greedy | 7 of 48 | 4 of 48 | 2 of 48 |
+| [Chain whose stages look alike](../benchmarks/context_key/README.md), 48 lives at the actor step of 1.0 | clean greedy | 7 of 48 | 4 of 48 | 2 of 48 |
 
 At width 256 the rates cost brackets: on six fresh founders at the ordinary solve, twelve lives a cell, brackets read .82 at the
 width's steps against .94 at whole steps, a paired fall of .12 (±.09), and the other panels hold or rise
@@ -1626,9 +1630,8 @@ off at 0, and off a brain is the brain with importance alone, to the bit.
 
 #### Multi-head consolidation
 
-The combination below requires a checkout containing this change. The published 0.108.1
-package rejects multiple heads with strength. From the repository root, install the checkout
-with `python -m pip install -e .`.
+The combination below needs 0.109.0 or later; 0.108.1 and earlier reject several heads with
+strength.
 
 ```python
 import numpy as np
@@ -1663,11 +1666,11 @@ control the associative store and actor respectively.
 
 | What happens | What it does |
 | --- | --- |
-| An outcome pays a sampled act (a reward above zero) | The act is judged against what the brain does on the same moment without the recall memory's read: the settle of the act's own drive with the read at zero (`brain.recall.silenced(drive)`), the senses, the working trace, the heard history and the copy of the last command as the act had them. The read's **need** is how much more often the brain gives the paid act with the read than without it: the probability its policy gave the act, less the probability it gives the act there, at the act's temperature, never below zero |
+| An outcome pays a sampled act (a reward above zero) | The act is judged against what the brain does on the same moment without the recall memory's read: the settle of the act's own drive with the read at zero (`brain.recall.silenced(drive)`), the senses, the working trace, the heard history and the copy of the last command as the act had them. The read's **need** is how much more often the brain gives the paid act with the read than without it: the probability its policy gave the act, less the probability it gives the act there, at the act's temperature, never below zero. With several motor slots each slot is judged on its own choice, and the need is the most any slot rises ([over several motor slots](#consolidation-over-several-motor-slots)) |
 | The read's worth | The read is paid its need's share of what importance pays it |
 | The need is below a twentieth | The brain gives the act without the read. The slots the read attended give up their depth by their share of the read (`depth * (1 - p)`), so a full bank lets them go first |
-| The need is a twentieth or more | The act joins the brain's journal of paid acts: one row per observation, with the act and how often it paid there (`brain.paid_moments`, `brain.paid_actions`, `brain.paid_counts`) |
-| The need is a twentieth or more, and the act paid on that observation before | The cortex takes one lesson of the act on that moment without the read, at `rate` times a lesson's step times the need. With `learning_rehearsal` a replay of earlier lessons' rows follows, so what was taught stays |
+| The need is a twentieth or more | The act joins the brain's journal of paid acts: one row per moment, with the act and how often it paid there (`brain.paid_moments`, `brain.paid_actions`, `brain.paid_counts`) and the recall memory's key of the moment (`brain.paid_keys`, the brain's code of its senses, `brain.observation_code`). A moment pays a row again where its key lies at the memory's `again` (cosine .95) or above to the row's, as the memory reads a moment told again |
+| The need is a twentieth or more, and the act paid on that moment before | The cortex takes one lesson of the act on that moment without the read, at `rate` times a lesson's step times the need. With several motor slots "the act" is its choices in the slots the read decided, and the lesson leaves the others open. With `learning_rehearsal` a replay of earlier lessons' rows follows, so what was taught stays |
 | An outcome of zero or a hurt | Nothing is consolidated |
 
 An act that paid once moves nothing: a fact used once stays in the memory alone and costs the
@@ -1684,6 +1687,18 @@ need is read from the policy at the temperature the act was drawn at, and the le
 smaller, until the brain gives the act as often without the read as with it. A calm act under
 `live` is the brain's best guess: its need is one where the best guess without the read is another
 act, and zero where it is the act.
+
+<a id="consolidation-over-several-motor-slots"></a>
+**Over several motor slots.** A brain composed with `slots=` draws each slot's choice apart, so
+the share of a whole act is the product of its slots' shares: on a body of four slots of 27 choices
+an act comes about once in two million draws, and the read could never raise it by a twentieth.
+Each slot is therefore judged on its own: its rise is how much more often the brain gives the
+slot's choice with the read than without it, and the need is the most any slot rises, so a read that
+decides one slot is needed for the act (for a calm act this is the one or zero above). The read
+decided the slots that rise a twentieth or more. An act paid before is one with the same choices in
+those slots, and the lesson teaches those slots and leaves the others open
+([`OPEN`](teach.md#a-slot-the-lesson-leaves-open)), so the choices the brain drew at random in the slots the read did not decide
+are not taught. With one slot all of this is the act's need as above.
 
 ```python
 import numpy as np
@@ -1754,9 +1769,12 @@ A chance answer is right one time in eight.
 **What it needs and where it holds.** The brain must answer from its read: an act the read does
 not make more likely has no need and moves nothing. The acting brain gives what its cortex has
 come to hold only where the read does not answer in its place, so beside consolidation the memory
-is read as a cache ([`recall_match`](#a-caches-read-opt-in)). The journal holds one row per observation as
-it was observed, at most `recall_capacity` rows, and the row paid least recently leaves; an act
-that pays again after its row left begins anew. The lesson is judged and given on the moment
+is read as a cache ([`recall_match`](#a-caches-read-opt-in)). The journal holds one row per moment, keyed as the
+memory keys it, on the brain's code of its senses (the observations themselves for a brain without a
+code): a moment whose key lies at cosine .95 or above to a row's (`again`) pays that row again, so
+senses that never repeat bit for bit still count what pays again, and with a code two moments that
+mean alike count as one; at most `recall_capacity` rows, and the row paid least
+recently leaves; an act that pays again after its row left begins anew. The lesson is judged and given on the moment
 without the recall memory's read alone: the associative store's read and every carried trace stay
 in it. `predict`, which reads no memory and no trace, is another reading and can differ from it.
 When a sampled action pays and the comparison settles, `brain.last_learning` includes
@@ -1776,10 +1794,10 @@ life pauses, as sleep replays the day
 
 | What happens | What it does |
 | --- | --- |
-| A calm act under `live` is paid | It joins the journal as a paid sampled act the brain needed its read for does. A row holds the observation, the act, how often it paid (`brain.paid_counts`), the drive of its latest paid moment without the recall memory's read (`brain.paid_drives`), how the act was drawn (`brain.paid_heats`: its temperature, zero for a calm act) and how often the brain gave it there (`brain.paid_shares`: one for a calm act). Another paid act on the same observation begins its row anew |
-| `brain.rest()` | Every row is judged on its kept drive, as a paid outcome is judged: its need is how much more often the brain gave the act at its paid moment than it gives it there without the read |
+| A calm act under `live` is paid | It joins the journal as a paid sampled act the brain needed its read for does. A row holds the observation, the act, how often it paid (`brain.paid_counts`), the drive of its latest paid moment without the recall memory's read (`brain.paid_drives`), how the act was drawn (`brain.paid_heats`: its temperature, zero for a calm act) and how often the brain gave it there (`brain.paid_shares`: one for a calm act; with several motor slots one share a slot, shaped as `brain.paid_actions`). Another paid act on the same moment begins its row anew |
+| `brain.rest()` | Every row is judged on its kept drive, as a paid outcome is judged: its need is how much more often the brain gave the act at its paid moment than it gives it there without the read, with several motor slots the most any slot rises |
 | The need is below a twentieth | The act has moved: its row leaves. Where the brain follows one stream, the slots a read of the observation attends give up their depth by their share, as a paid read that was not needed releases them |
-| The need is a twentieth or more, and the act paid more than once | One consolidation lesson on that drive at `recall_consolidation` times a lesson's step times the need, followed by its rehearsal replay as at the moment of use |
+| The need is a twentieth or more, and the act paid more than once | One consolidation lesson on that drive at `recall_consolidation` times a lesson's step times the need, in the motor slots that rise a twentieth or more, followed by its rehearsal replay as at the moment of use |
 | The act paid once | Nothing: a first paid use teaches nothing, and the row stays |
 
 `lessons=n` bounds the lessons of one rest. The rows take them by how often their act paid times
@@ -1813,9 +1831,12 @@ per paid observation, the latest. A rest releases depth from a single stream's b
 same observation encoding as recall. If a learned code cannot settle for that read, the moved
 rows still leave the journal and `release_refused` records that the slots kept their depth. With
 several streams a moved row leaves and the slots keep their depth. A saved brain keeps its
-journal (`rest/moments`, `rest/actions`, `rest/counts`, `rest/drives`, `rest/heats` and
-`rest/shares`, with `rest/votes` for episodic votes, counted under `rest_acts` in its record), and
-`grow` begins the grown brain with an empty one.
+journal (`rest/moments`, `rest/keys`, `rest/actions`, `rest/counts`, `rest/drives`, `rest/heats`
+and `rest/shares`, with `rest/votes` for episodic votes, counted under `rest_acts` in its record),
+and names the feature `paid_keys`, which 0.108.1 and earlier refuse by name. `grow` begins the
+grown brain with an empty journal. Moments of no length (a blank moment) are one moment to the
+journal. Where the learned code's settle of a paid moment's key is refused, the payment joins no
+row.
 
 ### A cache's read (opt-in)
 
@@ -2844,7 +2865,9 @@ at `q` by `q . k` times the correction, so overlapping situations interfere. Und
   point (`modules=(32,)`, `working_memory_amplitude=0.3, scales={"trace": 12.0},
   working_memory_decay=0.2, consolidation=0.25`, actor rate 0.1 with bias 0.01), the store
   alone reads 1.00 after 300 exposures against 0.60 to 0.80 for the graph alone. At the composed
-  founders the chamber stays at chance.
+  founders, through `step` and without arousal, the chamber ends its rules at 0.63 to 0.78, the
+  stable pair right at 40% to 61% of the probes; at the actor step of 1.0 composed until 0.108.1
+  it stayed at chance (0.48 to 0.53).
 - **Beside the recall memory.** The read does not stand in for the store. With the
   [composition for sequences](#one-composition-for-sequences) on, six development founders each:
   the odour nursery passes 0 lives of 6 without the store against 5 and 6 with it, a bandit with
@@ -3130,11 +3153,11 @@ the context records read under that decision's own temporal context.
 
 Beside the recall memory it keeps these uses. On the
 [Stone Age chains](../benchmarks/context_key/README.md) with the
-[composition for sequences](#one-composition-for-sequences) on, twelve development founders, the
-fully observed chain passes greedily in 9 lives from reward and 12 from corrections with the vote,
+[composition for sequences](#one-composition-for-sequences) on, twelve development founders at the
+actor step of 1.0 composed until 0.108.1, the fully observed chain passes greedily in 9 lives from reward and 12 from corrections with the vote,
 and in none without it (sampled .74 and .99 against .06 and .21). The ambiguous chain's corrected
 lives read .69 against .16. The vote stops earning where the read carries the cue: a cue the answer
-does not show, taught by the terminal reward at the slow actor step, reads 1.00 at delays 0, 1 and 2
+does not show, taught by the terminal reward at the composed actor step of 0.1, reads 1.00 at delays 0, 1 and 2
 with or without the vote ([two cues](../benchmarks/credit/README.md)). The
 [key-door chamber](../benchmarks/keydoor/README.md), a chain paid at its end, passes in 8 lives of 8
 at delays 2 and 5 with the vote, against 5 and 3 with the store alone and 1 and 0 with the recall
@@ -3154,7 +3177,7 @@ The vote holds an old action after it stops paying, where its failures pay 0: an
 outcome in the middle of an attempt writes nothing, and replay only adds credit. Without the vote
 the store learns the new arm by itself: in a two-armed bandit through `live` whose paying arm moves
 ([extinction](../benchmarks/extinction/README.md)), twelve development founders, 12 lives of 12 reach
-the new arm with the store alone, against 5 with the vote. Beside a vote that a task needs, set
+the new arm with the store alone, against 2 with the vote. Beside a vote that a task needs, set
 `memory_extinction=0.5`.
 
 With the setting, a zero outcome writes a learned zero for the chosen action where the
@@ -3164,10 +3187,10 @@ extinguished. The rule reads the place: where one observation stands for several
 an action paid in one of them meets zeros in the others and is extinguished there as well.
 
 In a two-armed bandit through `live` whose paying arm moves
-([extinction](../benchmarks/extinction/README.md)), 11 of 12 lives learn the new arm with the
-rule against 3 to 5 of 12 without it. It leaves the reward chambers of the
+([extinction](../benchmarks/extinction/README.md)), 10 and 8 of 12 lives learn the new arm with
+the rule against 2 and 1 of 12 without it. It leaves the reward chambers of the
 [preservation panel](../benchmarks/credit/README.md) at their gates. Its cost: the return to
-the first arm after a second reversal is slower (median 15 trials against 6).
+the first arm after a second reversal is slower (median 13.5 trials against 2.5).
 
 Other remedies and their limits:
 
@@ -3201,10 +3224,10 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
 
 | Chain | Arm | Clean greedy passes | Sampled success |
 | --- | --- | --- | --- |
-| stages look alike, a miss changes nothing | `"unchanged"` against none | 35 of 96 against 6 | .77 against .50 |
-| every stage observed | `"unchanged"` against none | 40 of 48 against 43 | .92 against .94 |
-| the right action changes nothing visible | `"unchanged"` against none | 0 of 48 against 9 | .32 against .44 |
-| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 20 of 48 against 13 | |
+| stages look alike, a miss changes nothing | `"unchanged"` against none | 38 of 96 against 13 | .81 against .73 |
+| every stage observed | `"unchanged"` against none | 95 of 96 against 95 | 1.00 against 1.00 |
+| the right action changes nothing visible | `"unchanged"` against none | 0 of 96 against 3 | .34 against .58 |
+| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 18 of 48 against 10 | .55 against .54 |
 
 ### Episodic limits
 

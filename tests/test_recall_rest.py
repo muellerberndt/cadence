@@ -495,6 +495,18 @@ def _arrays(path):
         return {name: data[name] for name in data}
 
 
+def _earlier(arrays):
+    """A save's arrays as 0.108.1 or earlier wrote its journal: no keys, and neither the
+    feature ``paid_keys`` nor ``rest_keyed`` in its record."""
+    import json
+
+    record = json.loads(str(arrays["brain"]))
+    record.pop("rest_keyed")
+    record["features"] = [name for name in record["features"] if name != "paid_keys"]
+    return {**{name: value for name, value in arrays.items() if name != "rest/keys"},
+            "brain": np.array(json.dumps(record))}
+
+
 def test_a_saved_brain_rests_as_the_brain_that_went_on(tmp_path):
     rng = np.random.default_rng(12)
     brain = compose(consolidation=1e-9)
@@ -508,6 +520,25 @@ def test_a_saved_brain_rests_as_the_brain_that_went_on(tmp_path):
     assert np.array_equal(loaded.paid_drives, brain.paid_drives)
     assert np.array_equal(loaded.paid_heats, brain.paid_heats) and loaded.paid_heats.all()
     assert np.array_equal(loaded.paid_shares, brain.paid_shares) and loaded.paid_shares.all()
+    assert np.array_equal(loaded.paid_keys, brain.paid_keys)
+    # the journal's keys name their feature, which 0.108.1 refuses by name
+    arrays = _arrays(tmp_path / "brain.npz")
+    import json
+
+    record = json.loads(str(arrays["brain"]))
+    assert "paid_keys" in record["features"] and record["rest_keyed"] is True
+    # a save of 0.108.1 or earlier holds no keys: its rows are keyed from their moments
+    np.savez(tmp_path / "keyless.npz", **_earlier(arrays))
+    keyless = cd.Brain.load(tmp_path / "keyless.npz")
+    assert np.array_equal(keyless.paid_keys, keyless.observation_code(keyless.paid_moments))
+    # a keyed save without its keys, and a keyless one that names them, are refused
+    np.savez(tmp_path / "unkeyed.npz",
+             **{name: value for name, value in arrays.items() if name != "rest/keys"})
+    with pytest.raises(ValueError, match="paid acts"):
+        cd.Brain.load(tmp_path / "unkeyed.npz")
+    np.savez(tmp_path / "claimed.npz", **{**_earlier(arrays), "rest/keys": arrays["rest/keys"]})
+    with pytest.raises(ValueError, match="paid acts"):
+        cd.Brain.load(tmp_path / "claimed.npz")
     assert loaded.rest() == brain.rest()
     assert np.array_equal(synapses(loaded), synapses(brain))
     empty = cd.Brain.load(newborn().save(tmp_path / "empty.npz"))
@@ -546,16 +577,19 @@ def test_saved_paid_acts_are_checked(tmp_path):
     paid_for(brain, rng, times=2)
     paid_for(brain, rng, times=2)
     arrays = _arrays(brain.save(tmp_path / "brain.npz"))
-    duplicates = np.repeat(arrays["rest/moments"][:1], 2, axis=0)
-    duplicates[:, 0] = [0.0, -0.0]
     wrong = {
         "counts": np.full(2, 2**63, dtype=np.uint64),
         "actions": np.full(2, VALUES, dtype=np.int64),  # no such act
-        "moments": duplicates,
+        "moments": np.full_like(arrays["rest/moments"], np.nan),
         "drives": arrays["rest/drives"][:, :-1],  # not the brain's neurons
         "heats": -arrays["rest/heats"],  # no temperature
         "shares": 1.0 + arrays["rest/shares"],  # no share
+        "keys": arrays["rest/keys"][:, :-1],  # not the memory's keys
     }
+    for keys in (arrays["rest/keys"][:1], np.full_like(arrays["rest/keys"], np.nan)):
+        np.savez(tmp_path / "keys.npz", **{**arrays, "rest/keys": keys})
+        with pytest.raises(ValueError, match="paid acts"):
+            cd.Brain.load(tmp_path / "keys.npz")
     np.savez(tmp_path / "zero.npz", **{**arrays, "rest/counts": np.zeros(2, dtype=np.int64)})
     with pytest.raises(ValueError, match="paid acts"):
         cd.Brain.load(tmp_path / "zero.npz")
@@ -585,6 +619,13 @@ def _share_over_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarra
     return float(np.prod([p[slot, choice] for slot, choice in enumerate(act)]))
 
 
+def _shares_of_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarray) -> np.ndarray:
+    """Each motor slot's share of its choice in ``act`` on ``drive`` at the slots' ``heat``."""
+    p = np.asarray(brain.basal_ganglia.probabilities(
+        brain._qualified(drive, operation="predict"), heat))[0]
+    return np.array([p[slot, choice] for slot, choice in enumerate(act)])
+
+
 def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
     """A brain that answers in two motor slots keeps a paid act as a row of the slots' choices
     with a temperature for each slot, saves and loads it, and a rest teaches it as it teaches
@@ -605,9 +646,9 @@ def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
             again = np.asarray(brain.step(question)).reshape(-1).tolist()
             agent = brain.basal_ganglia
             with_read = np.asarray(agent.probabilities(agent.state, brain._heat))[0]
-            given = float(np.prod([with_read[slot, choice] for slot, choice in enumerate(again)]))
-            alone = _share_over_slots(brain, brain._quiet, brain._heat, np.array(again))
-            pays = given - alone >= cd.Recall.USED and act in (None, again)
+            given = np.array([with_read[slot, choice] for slot, choice in enumerate(again)])
+            alone = _shares_of_slots(brain, brain._quiet, brain._heat, np.array(again))
+            pays = (given - alone).max() >= cd.Recall.USED and act in (None, again)
             if act is None and not pays:
                 brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
                 break
@@ -638,3 +679,44 @@ def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
     assert _share_over_slots(brain, drive, heat, np.array(act)) > alone
     assert loaded.rest() == report  # the saved brain rests as the brain that went on
     assert np.array_equal(synapses(loaded), synapses(brain))
+
+
+def test_a_refused_settle_of_a_moments_key_journals_nothing_and_learns_on(tmp_path, monkeypatch):
+    """The journal keys a paid moment by its learned code settled from rest on the moment
+    alone, a settle of its own that can be refused where the act's settle qualified. The
+    outcome is then learned as without the option: no row joins and nothing is refused. An
+    earlier release's journal keyed on load where that settle is refused: the brain loads
+    without it and warns."""
+    rng = np.random.default_rng(12)
+    brain = compose(consolidation=1e-9)
+    paid_for(brain, rng, times=2)
+    before = (brain.paid_counts.copy(), brain.paid_keys.copy())
+    path = brain.save(tmp_path / "brain.npz")
+    np.savez(tmp_path / "earlier.npz", **_earlier(_arrays(path)))
+
+    def refused(self, x):
+        raise RuntimeError("the code region did not settle")
+
+    monkeypatch.setattr(cd.Brain, "_journal_keys", refused)
+    n = brain.connectome.n
+    brain._noted(fact(rng, 0), np.array([1]), np.zeros((1, n)), np.array([HEAT]),
+                 np.array([0.5]))
+    assert brain.paid_counts.tolist() == before[0].tolist()
+    assert np.array_equal(brain.paid_keys, before[1])
+    assert cd.Brain.load(path).paid_counts.tolist() == before[0].tolist()  # its keys stand
+    with pytest.warns(RuntimeWarning, match="loads without it"):
+        earlier = cd.Brain.load(tmp_path / "earlier.npz")
+    assert len(earlier.paid_counts) == 0
+
+
+def test_a_grown_brain_begins_with_an_empty_journal():
+    """``grow`` lays the brain out again and begins it with no paid acts, whatever its journal
+    held, and its file names no keyed journal."""
+    brain = compose(consolidation=0.25)
+    n = brain.connectome.n
+    for k in range(3):
+        brain._noted(np.eye(WIDTH)[[k]], np.array([k]), np.zeros((1, n)), np.array([HEAT]),
+                     np.array([0.5]))
+    assert len(brain.paid_counts) == 3
+    grown = brain.grow(efference_amplitude=0.5)
+    assert len(grown.paid_counts) == 0 and len(grown.paid_keys) == 0

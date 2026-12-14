@@ -179,7 +179,7 @@ aroused moments, and `--harmful` on the same founders (3,000 moments; `frozen gr
 `live, consolidation`, `live, kept`): each kind's bites before and after the red plants turn
 harmful.
 
-**Expectations, from development (founders 0 to 3,
+**Expectations, from development on 0.105.0 (founders 0 to 3,
 [receipt](results/life-development.json)).** Plants a body per 100 moments, the founders' mean
 and range:
 
@@ -194,7 +194,8 @@ and range:
 
 L1 on 4 of 4 (founder 3 at 0.91 of its twin, the others above it), L2 on 4 of 4.
 
-**What takes the skill, from development (`--diagnose`, [receipt](results/life-diagnosis.json)).**
+**What takes the skill, from development on 0.105.0 (`--diagnose`,
+[receipt](results/life-diagnosis.json)).**
 Calm, `live` plays its greedy answer and nothing changes: a brain that is never aroused eats what
 its frozen twin eats, to the last plant (5.64). Three things each take a part while it is aroused:
 
@@ -213,7 +214,7 @@ its frozen twin eats, to the last plant (5.64). Three things each take a part wh
 `KEPT` without consolidation gives 0.69: at its colder temperature the reward steps take the
 skill faster still. With consolidation and quiet play but the store's records in the act, 4.25.
 
-**Learning anew, from development (`--harmful`, 3,000 moments,
+**Learning anew, from development on 0.105.0 (`--harmful`, 3,000 moments,
 [receipt](results/life-harmful-development.json)).** No arm learns to leave the red plants
 alone. After they turn harmful the living brains bite less of both kinds: `live, kept` bit green
 2.96 and red 3.48 a body per 100 moments before and 2.46 and 2.84 after (the red share of the
@@ -222,7 +223,7 @@ twin .55 and .55; `live` as composed, the brain whose reward steps move the read
 .51. A plant's hue is four of 104
 inputs; the reward's credit reaches it little apart from the bite.
 
-### The declared run: L1 and L2 hold
+### The declared run at f8af0e40: L1 and L2 hold
 
 Founders 1039100 to 1039107 at `f8af0e40`, as declared above (the source of 0.106.0 before its
 release, its version string still 0.105.0; [receipt](results/life-declared.json)). Plants a body
@@ -269,3 +270,86 @@ and after the red plants turn harmful, and the red share of the bites (the found
 `live` as composed comes to leave the harmful plants a little while it loses most of its skill;
 the consolidated brains keep the skill and leave them no more than the frozen twin does.
 
+
+## Readings on 0.109.0
+
+The composed actor step is 0.1 with a bias step of 0.01 from 0.109.0 (it was 1.0 and 0.05). The
+arms of the [life](#life) whose actor takes reward steps were read again at that step, on the
+source of 0.109.0 before its release (version string 0.108.1): the same founders, worlds,
+sampling seeds and budgets, one process a founder on one thread of an AWS c8g machine
+(Graviton4, Linux aarch64, Python 3.11.18). `frozen greedy` and `live, no reward step` take no
+reward step; they were read again on the same machine because its taught brains are not those of
+the receipts to the last plant (on an M4 Mac both arms repeat the 0.105.0 receipts exactly; on
+the c8g machine founder 1039104's frozen twin eats 6.88 where the receipt has 2.36). `teacher`,
+`random` and the diagnosis arms with no reward step were not read again; the step does not reach
+them.
+
+**The declared founders** ([receipt](results/life-declared-0.109.json)). Plants a body per 100
+moments over the whole life:
+
+| founder | `frozen greedy` | `live, kept` | kept over frozen | `live` | `live, consolidation` |
+| --- | --- | --- | --- | --- | --- |
+| 1039100 | 5.96 | 5.65 | 0.948 | 3.97 | 3.95 |
+| 1039101 | 6.76 | 6.37 | 0.942 | 3.22 | 3.29 |
+| 1039102 | 6.58 | 5.67 | 0.862 | 3.39 | 3.26 |
+| 1039103 | 4.22 | 4.77 | 1.130 | 2.38 | 2.36 |
+| 1039104 | 6.88 | 6.64 | 0.965 | 3.87 | 3.89 |
+| 1039105 | 6.42 | 6.02 | 0.938 | 3.81 | 3.59 |
+| 1039106 | 3.58 | 6.12 | 1.711 | 3.52 | 4.19 |
+| 1039107 | 5.73 | 6.73 | 1.174 | 3.88 | 4.12 |
+| mean | 5.77 | 6.00 | | 3.50 | 3.58 |
+
+| Gate | Founders that hold it | |
+| --- | --- | --- |
+| L1, kept | 7 of 8 (0.862 to 1.711 of the frozen twin; 1039102 at 0.862) | holds |
+| L2, consolidation | 4 of 8 (`live, consolidation` 2.36 to 4.19 against `live` 2.38 to 3.97) | fails |
+
+At the step of 0.1 `live` as composed eats about what consolidation ate at 1.0 (3.50, where
+0.105.0 read 2.16 for `live` and 3.60 for `live, consolidation`), so consolidation adds little
+(3.58) and L2 holds on 4 of 8 founders where it held on 8 of 8, while L1 holds on 7 of 8 as
+before.
+
+Without a bar: `live, kept` is aroused at 36% to 42% of its moments (39% on average), `live` and
+`live, consolidation` at 50% on average (45% to 60% and 46% to 61%); over the first and the last
+500 moments `live, kept` eats 5.95 and 5.96, its frozen twin 5.84 and 5.75.
+
+**Development, founders 0 to 3** (`--diagnose`, [receipt](results/life-development-0.109.json),
+the diagnosis arms that take reward steps beside the expectations' arms; `a tenth` is now 0.01
+with a bias step of 0.001):
+
+| Arm | Eaten | Range over founders | Aroused moments |
+| --- | --- | --- | --- |
+| `frozen greedy` | 5.62 | 5.11 to 6.15 | |
+| `live, no reward step` | 3.49 | 2.81 to 3.73 | 49% |
+| `live` | 3.20 | 2.31 to 3.91 | 52% |
+| `live, a tenth` | 3.31 | 3.07 to 3.72 | 52% |
+| `live, consolidation` | 3.49 | 2.81 to 3.75 | 49% |
+| `live, consolidation, quiet` | 4.39 | 3.82 to 4.69 | 44% |
+| `live, kept without consolidation` | 5.72 | 4.90 to 6.36 | 41% |
+| `live, kept` | 5.76 | 5.11 to 6.73 | 40% |
+
+L1 on 4 of 4 (0.96, 1.06, 0.94 and 1.14 of the twin), L2 on 3 of 4. The reward steps as
+composed now cost 0.29 of a life with no reward step (3.20 against 3.49), where at 1.0 they cost
+1.70 (1.80 against 3.50); consolidation leaves the life where no reward step leaves it, and
+`KEPT` without consolidation keeps the skill as `KEPT` does (5.72 against 5.76), where at 1.0 it
+gave 0.69.
+
+**Learning anew** (`--harmful`, 3,000 moments). The declared founders
+([receipt](results/life-harmful-declared-0.109.json)), bites a body per 100 moments of each kind
+before and after the red plants turn harmful, and the red share of the bites (the founders'
+mean):
+
+| Arm | green before | red before | green after | red after | red share before | after | founders whose share fell by more than .05 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frozen greedy` | 2.61 | 2.54 | 2.09 | 2.01 | .488 | .487 | 1 of 8 |
+| `live` | 1.75 | 1.61 | 1.43 | 1.16 | .485 | .464 | 2 of 8 |
+| `live, consolidation` | 1.76 | 1.68 | 1.37 | 1.17 | .492 | .464 | 2 of 8 |
+| `live, kept` | 3.02 | 2.73 | 2.78 | 2.48 | .472 | .475 | 1 of 8 |
+
+On the development founders ([receipt](results/life-harmful-development-0.109.json)) the red share
+pooled over the founders reads .53 before and .52 after for `frozen greedy` and `live`, .54 and
+.52 for `live, consolidation`, and .56 and .54 for `live, kept` (green 2.62 and red 3.34 before,
+2.48 and 2.86 after). At the step of 0.1 `live` keeps more of the skill than at 1.0 (3.36 bites a
+body per 100 moments before the turn against 2.18) and leaves the harmful plants as little as
+consolidation does (.485 to .464 against .498 to .440 on 0.105.0); no arm learns to leave them
+alone.

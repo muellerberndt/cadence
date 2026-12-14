@@ -241,10 +241,12 @@ def preservation(path, directory, io, failure_context=None):
     not_exhausted = bool(
         all(n < free_budget for n in action_steps)
         and all(e["steps"] < free_budget for e in work.events if e["kind"] == "act")
-        and all(n < eligibility_budget for pair in eligibility_phases for n in pair)
         and all(r["free_steps"] < free_budget for r in reports)
         and all(p.steps < 200 for p in imagined)
     )
+    # the two phases that score a sampled act are finite phases that run their whole budget
+    # (since 0.109.0; the receipts of 2026-10-09 read them stopped below it by a movement tolerance)
+    eligibility_whole = all(n == eligibility_budget for pair in eligibility_phases for n in pair)
     return {
         "passed": bool(
             unchanged
@@ -252,9 +254,11 @@ def preservation(path, directory, io, failure_context=None):
             and same
             and equal_actions
             and not_exhausted
+            and eligibility_whole
             and not work.refused_acts
         ),
         "not_exhausted": not_exhausted,
+        "eligibility_whole": eligibility_whole,
         "phase_budgets": {"free": free_budget, "eligibility": eligibility_budget, "imagine": 200},
         "imagination_unchanged": unchanged,
         "imagination_qualified": qualified,
@@ -695,11 +699,12 @@ def _verified_preservation(directory, row, protocol):
     not_exhausted = bool(
         all(n < budgets["free"] for n in proof["sampled_action_steps"])
         and all(e["steps"] < budgets["free"] for e in proof["events"] if e["kind"] == "act")
-        and all(0 <= n < budgets["eligibility"] for pair in raw_eligibility for n in pair)
         and all(0 <= r["free_steps"] < budgets["free"] for r in proof["learning_reports"])
         and all(p["steps"] < budgets["imagine"] for p in phases)
     )
     assert proof["not_exhausted"] == not_exhausted
+    eligibility_whole = all(n == budgets["eligibility"] for pair in raw_eligibility for n in pair)
+    assert proof["eligibility_whole"] == eligibility_whole
     _verified_work(proof, complete=True)
     assert proof["work"]["acts"] == 7 and proof["work"]["lessons"] == 0
     assert proof["passed"] == bool(
@@ -708,6 +713,7 @@ def _verified_preservation(directory, row, protocol):
         and actions_equal
         and qualified
         and not_exhausted
+        and eligibility_whole
         and not proof["work"]["refused_acts"]
     )
 

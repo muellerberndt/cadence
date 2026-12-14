@@ -359,6 +359,6 @@ def test_actor_dominating_bias_rate_warns_and_zero_eta_stays_silent():
 def test_composed_actor_keeps_its_measured_bias_rate():
     brain = cd.Brain.compose(inputs=4, actions=3, modules=(8,), seed=0, recall=False)
     config = brain.basal_ganglia.config
-    assert config.eta == 1.0 and config.eta_bias == 0.05
+    assert config.eta == 0.1 and config.eta_bias == 0.01  # 1.0 and 0.05 until 0.108.1
     saved = config.to_dict()
-    assert saved["eta_bias"] == 0.05 and cd.ActorCriticConfig(**saved) == config
+    assert saved["eta_bias"] == 0.01 and cd.ActorCriticConfig(**saved) == config

@@ -97,7 +97,6 @@ brain = Brain.compose(
     4, 2, modules=(16,), seed=0,
     consolidation=0.25,                  # lasting memory takes half of a witnessed unit outcome
     arousal=True, arousal_youth=30,      # a short youth for a short life
-    actor_eta=0.1, actor_eta_bias=0.01,  # one stream's operating point on the odour nursery
 )
 rng = np.random.default_rng(0)
 cue = 0
@@ -116,10 +115,11 @@ assert modes[-50:].count("routine") >= 45 and sum(hits[-50:]) >= 45        # rep
 assert brain.arousal.moments["routine"] > 4 * brain.arousal.moments["aroused"]
 ```
 
-`consolidation` and the actor rates above are one stream's operating point on the
-[odour nursery](../benchmarks/reversal/README.md), where the composed actor rate locks a single
-stream's policy. Select them per task; [`retune`](tune.md#retune-the-same-life) changes them in
-the same life.
+`consolidation` above is one stream's operating point on the
+[odour nursery](../benchmarks/reversal/README.md). The actor's rates are the composed ones since
+0.109.0, 0.1 with a bias rate of 0.01; the composed rate of 1.0 until 0.108.1 locked a single
+stream's policy on the odour nursery. Select them per task;
+[`retune`](tune.md#retune-the-same-life) changes them in the same life.
 
 The law, per outcome with unsigned temporal-difference error `error`:
 
@@ -227,7 +227,8 @@ assert answer_work["max_residual"] <= answer_work["tolerance"]
 Validation errors, `learn` and `imagine` leave it as it was; reset and load clear it. It counts
 answer work only. Teaching and feedback work, refused teaching included, is in `last_learning`,
 and [settlement records](api.md#record-every-settling-step) capture every solver call. Reward
-eligibility has its own budget of 12 sweeps (a constant); qualified teaching is opt-in
+eligibility has its own budget of 12 sweeps (a constant), which both scoring phases run whole;
+qualified teaching is opt-in
 ([budgets](settling.md#qualified-teaching-budgets)).
 
 ## Outcomes that arrive later: `wait`
@@ -276,7 +277,7 @@ from reward):
 | --- | --- | --- |
 | A reversal whose failures pay nothing: the paid arm's record keeps voting after the pay moves | `memory_choice=True, memory_extinction=0.5` | [extinction](../benchmarks/extinction/README.md); [a paid action that stops paying](memory.md#a-paid-action-that-stops-paying-extinction) |
 | A chain whose stages look alike and whose misses leave the observation as it was | `memory_choice=True, memory_context_hold="unchanged"` | [context key](../benchmarks/context_key/README.md); [stages that look alike](memory.md#stages-that-look-alike-the-context-hold) |
-| A choice that depends on a cue the answer does not show, from the terminal reward alone | `actor_eta=0.1, actor_eta_bias=0.01, memory_choice=True` | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
+| A choice that depends on a cue the answer does not show, from the terminal reward alone | `memory_choice=True` (the composed actor step of 0.1) | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
 | The same cue carried through distractors, taught by a lesson at the answer | nothing: a new brain's memory has no age charge (`recall_recency=0.0`) | the same chamber and section |
 | A skill taught by lessons, kept while the brain lives on rewards | `actor_consolidation=1.0, temperature=0.05, arousal_heat=0.0, memory_amplitude=0.0` | [forager life](../benchmarks/forager/README.md#life); [consolidation](reward.md#consolidation-opt-in) |
 | Which of two writes a read finds, from reward alone | nothing: a new brain holds `recall_position_reward=4.0` and the anchor; the chamber's recipe adds `recall_address_reward=1.0, recall_next=False` | [ordered recall](../benchmarks/sequence/README.md#ordered-recall-orderpy); [position](memory.md#position-how-long-ago-a-moment-happened) |
@@ -440,12 +441,13 @@ constant observation whose paying arm moved after 300 moments
 - Reset with `keep=()`, adults chose the newly paying arm at none of the next 120 moments.
 - Reset keeping the arousal, they fell short of the income they were used to, woke and chose as
   they did living on without the reset at every one of the 120 moments, the newly paying arm at
-  each of the last 40. Uniform random chooses it at half the moments.
+  38 to 40 of the last 40. Uniform random chooses it at half the moments.
 - Reset into a stream that paid as the old one did, they kept their arm, calm, at all 120 moments.
-- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at 9 of 600 moments and at
-  none of the last 40 of any seed; adults living on without the reset were aroused at 6 of 600.
+- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at 3 of 600 moments, and
+  adults living on without the reset at none (9 and 6 of 600 under 0.108.1, whose composed actor
+  stepped 1.0 and scored a sampled act with phases stopped at the movement tolerance).
 
-Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 5 to 12
+Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 7 to 11
 moments after a reset settled from rest at 32 sweeps each, where the continuing stream needed no
 sweep.
 

@@ -69,6 +69,14 @@ def log_mel(audio: Any, *, rate: int = RATE, mels: int = MELS, frame: int = FRAM
     return np.asarray(np.log(power @ bank.T + 1e-6))
 
 
+def _whole(size: Any) -> Any:
+    """A saved size: a finite float that is a whole number as its integer, any other value as it
+    was saved (``_sizes`` judges it)."""
+    if isinstance(size, (float, np.floating)) and np.isfinite(size) and float(size).is_integer():
+        return int(size)
+    return size
+
+
 def _sizes(window: int, stack: int) -> tuple[int, int]:
     if any(isinstance(size, bool) or not isinstance(size, (int, np.integer)) or size < 1
            for size in (window, stack)):
@@ -168,8 +176,12 @@ class Hearing:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Hearing:
+        """A hearing from ``to_dict``. A saved size that is a whole number written as a float,
+        as a hearing made with ``window=24.0`` saved it before 0.109.0, reads as that integer;
+        any other size is refused as ``Hearing`` refuses it."""
         return cls(np.asarray(data["mean"]), np.asarray(data["std"]),
-                   window=data.get("window", WINDOW), stack=data.get("stack", STACK),
+                   window=_whole(data.get("window", WINDOW)),
+                   stack=_whole(data.get("stack", STACK)),
                    clip=float(data.get("clip", 3.0)), scale=float(data.get("scale", 0.3)))
 
 

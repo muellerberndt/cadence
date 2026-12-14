@@ -146,7 +146,10 @@ caregiver, say a word in the text sense and are read as a brain's word is.
 ## Readings of free play
 
 300 moments of free play on founders 0, 1 and 2, a brain of `code=512, bound=512` and the head
-held still (`results/free-play.json`). These are readings of the instrument, with no bar.
+held still (`results/free-play.json`), on commit 3d016c41, the source of 0.109.0 before its
+release (the composed actor at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11,
+NumPy path), one core a life. These are readings of the instrument, with no bar. Every share in
+the table is the one the composed step of 1.0 gave on 0.106.0.
 
 | Founder | Right at its 25 turns: brain | Table | Readout | Told: life | Looks twin | Words twin | Twins carry the statistics |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -158,7 +161,7 @@ held still (`results/free-play.json`). These are readings of the instrument, wit
 schedule answers what the child says, so each player lives its own exchanges and the shares are
 not a comparison at matched exposure. "Told" is the share of the moments a kind's name is said
 while the caregiver shows a thing where that thing is of that kind. A brain's life of 300 moments
-took 7.8 to 8.9 seconds on a shared Apple M4.
+took 3.5 to 4.4 seconds on that core.
 
 - **The readout answers "is" or "what".** Taught every word that comes with a thing, it learns
   the question's words beside each thing as well as its name: a question comes a word a moment,

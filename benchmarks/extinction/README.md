@@ -38,19 +38,25 @@ python -m pytest -q benchmarks/extinction
 
 A life takes a few seconds on one core.
 
-## Readings on 0.93
+## Readings on 0.109.0
 
-Twelve development seeds (0 to 11) and twelve confirmation seeds (11001 to 11012, a panel
-declared before it ran), read on the 0.93.0 release; the confirmation lives repeat the panel's
-byte for byte. Lives acquiring the reversal (phase B), its median lag, and the median lag of the
-return to arm 0 (phase A again; every life acquires it):
+Twelve development seeds (0 to 11) and twelve confirmation seeds (11001 to 11012), read on the
+release source of 0.109.0 (commit c203ca5c), whose composed actor steps 0.1 with bias 0.01 (AWS c8g,
+NumPy path, one core a life). Lives acquiring the reversal (phase B), its median lag, and the median
+lag of the return to arm 0 (phase A again):
 
 | Seeds | Failures pay | Without the rule | With `memory_extinction=0.5` |
 | --- | --- | --- | --- |
-| 0 to 11 | 0 | B on 5 of 12 (lag 120), A again lag 11 | B on 11 of 12 (lag 64), A again lag 15.5 |
-| 11001 to 11012 | 0 | B on 3 of 12 (lag 120), A again lag 6 | B on 11 of 12 (lag 71.5), A again lag 15 |
+| 0 to 11 | 0 | B on 2 of 12 (lag 120), A again lag 2.5 | B on 10 of 12 (lag 72.5), A again lag 15.5 |
+| 11001 to 11012 | 0 | B on 1 of 12 (lag 120), A again lag 2.5 | B on 8 of 12 (lag 87), A again lag 13.5 |
 | both | -1 | B on 24 of 24 | the same lives, byte for byte |
 
-Without the rule the first arm's record ends phase B at 0.92 to 0.93 of what it was; with it at
-0.57 to 0.63. The return to the first arm is slower with the rule (median 15 trials against 6 on
-the confirmation seeds): its record was extinguished while the second arm paid.
+Without the rule the first arm's record ends phase B at 0.93 to 0.94 of what it was; with it at
+0.58 to 0.60. The return to the first arm is slower with the rule (median 13.5 trials against
+2.5 on the confirmation seeds): its record was extinguished while the second arm paid.
+
+On 0.93.0, whose composed actor stepped 1.0 with bias 0.05, the same seeds read B on 5 and 3 of
+12 without the rule and on 11 and 11 of 12 with it (lags 64 and 71.5), the first arm's record
+0.92 to 0.93 without the rule and 0.57 to 0.63 with it. The smaller actor step leaves the
+reversal to the episodic records: without the rule their vote for the first arm holds almost
+every life.

@@ -1435,13 +1435,19 @@ class Recall:
     read than without it, for acts drawn as the paid act was: the probability its policy gave
     the act on the act's own settle less the probability it gives the act there, at the act's
     temperature, never below zero (for a best guess one or zero: with the read its most
-    active motor neurons are the act and without it another). The read earns its worth by
-    that need (``paid`` is given the salience times it). Where the need is below ``USED`` the
+    active motor neurons are the act and without it another). With several motor slots each
+    slot is judged on its own choice, since the slots are drawn apart and the share of a whole
+    act is their product: the need is the most any slot's share rises, and the read decided
+    the slots that rise ``USED`` or more. The read earns its worth by that need (``paid`` is
+    given the salience times it). Where the need is below ``USED`` the
     brain gives the act without the read: the slots the read attended give up their depth by
     their share of it (``release``), so a full bank lets them go first. Where the need is
-    ``USED`` or more, the brain notes the act in its journal of paid acts, and from the second
-    time the act pays on that observation the cortex takes one lesson of it on the moment
-    without the read, at ``consolidation`` times a lesson's step times the need; with
+    ``USED`` or more, the brain notes the act in its journal of paid acts, one row per moment
+    keyed on this memory's key of it, the brain's code of its senses (a moment whose key lies
+    at cosine ``again`` or above to a row's pays that row again, as a moment is told again),
+    and from the second time the act pays on that moment, with the same choices in the slots
+    the read decided, the cortex takes one lesson of it on the moment without the read, in
+    those slots, at ``consolidation`` times a lesson's step times the need; with
     ``learning_rehearsal`` a replay of earlier lessons' rows follows. An act that paid once
     moves nothing; what is used again and again comes to be answered without the read.
 

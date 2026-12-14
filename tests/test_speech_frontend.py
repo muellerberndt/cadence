@@ -83,6 +83,16 @@ def test_window_sizes_are_checked_before_fitting_or_loading(settings):
         Hearing.from_dict(dict(mean=[0], std=[1], **settings))
 
 
+def test_a_saved_whole_size_written_as_a_float_still_loads():
+    """0.108.1 kept the sizes a hearing was made with and cast them as it loaded, so a hearing
+    made with ``window=24.0`` saved 24.0; such a file loads as the integer, and 1.5 is refused."""
+    hearing = Hearing.from_dict(dict(mean=[0], std=[1], window=24.0, stack=np.float64(2.0)))
+    assert (hearing.window, hearing.stack) == (24, 2)
+    assert isinstance(hearing.window, int) and isinstance(hearing.stack, int)
+    with pytest.raises(ValueError, match="positive integers"):
+        Hearing.from_dict(dict(mean=[0], std=[1], window=24.5))
+
+
 def test_the_reader_front_end_turns_samples_into_the_hearings_rows():
     rng = np.random.default_rng(1)
     audio = rng.normal(size=4000)

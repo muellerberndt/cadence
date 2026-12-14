@@ -5,7 +5,7 @@ Short answers to the problems builders meet first, each linking the page that ow
 
 ## Install and run
 
-**`pip install cadence-net==0.108.1`, then `import cadence`.** Python 3.11 or newer and NumPy are
+**`pip install cadence-net==0.109.0`, then `import cadence`.** Python 3.11 or newer and NumPy are
 the only requirements.
 
 **Do I need a GPU?** No. A new brain runs on the CPU unless its size makes a GPU faster and one
@@ -142,10 +142,10 @@ each update reaches the other, and give them disjoint plasticity masks
 
 ## Memory
 
-**I get a strength error with several recall heads.** The 0.108.1 package refuses this
-combination. See [multi-head consolidation](memory.md#multi-head-consolidation) for the
-checkout and an example. Keep `recall_window=1` and leave `attention`, `recall_action`
-and `recall_when` off. You can still use `learned_code`.
+**I get a strength error with several recall heads.** Packages before 0.109.0 refuse this
+combination; upgrade to 0.109.0. See [multi-head consolidation](memory.md#multi-head-consolidation)
+for an example. Keep `recall_window=1` and leave `attention`, `recall_action` and `recall_when`
+off. You can still use `learned_code`.
 
 **The journal has an entry but no lesson ran.** The first qualifying payment records the
 action. Check `brain.last_learning.get("consolidation_needed")` on later payments for the same
@@ -200,8 +200,9 @@ the outcomes are symmetric before touching the rule.
 clipped at `dopamine_cap`) and `report["saturation"]`, compare `predict` with greedy `act`
 ([replaying a life](reward.md#replaying-a-life-through-step)), and tune through the
 [rate ownership table](tune.md#defaults-and-expert-overrides).
-After a long life of rewards at the composed `actor_eta` of 1.0 the motor neurons can sit at
-their limits; train long lives at a tenth of that rate or less ([actor rates](reward.md#actor-rates)).
+After a long life of rewards at a raised `actor_eta`, such as the 1.0 composed until 0.108.1,
+the motor neurons can sit at their limits; train long lives at the composed 0.1 or less
+([actor rates](reward.md#actor-rates)).
 
 **Reward comes only at the end of an episode and the values sit in one band.** Read their
 spread across positions beside their mean, and their ranking of positions whose outcomes are

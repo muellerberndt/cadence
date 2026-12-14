@@ -41,19 +41,26 @@ python -m pytest -q benchmarks/context_key
 
 A life takes 5 to 30 seconds on one core.
 
-## Readings on 0.93
+## Readings on 0.109.0
 
-Fresh seeds, declared before the run, 48 per signal (24 for the cost arms); the release repeats
-a sample of these lives byte for byte.
+Seeds declared before the run, 48 per signal (24 for the cost arms), both signals, read on the
+release source of 0.109.0 (commit c203ca5c), whose composed actor steps 0.1 with bias 0.01 and runs
+the two phases that score a sampled act for their whole budget (AWS c8g, NumPy path, one core a
+life). Each row pairs the arms on the same seeds:
 
 | Chain | Arms | Clean greedy passes | Exact McNemar | Sampled success |
 | --- | --- | --- | --- | --- |
-| `ambiguous` | `unchanged` against `founder`, both signals | 35 of 96 against 6 (30 and 1 discordant) | p < .0001 | .77 against .50 |
-| `observed` | `unchanged` against `founder` | 40 against 43 of 48 | p = .51 | .92 against .94 |
-| `invisible` | `unchanged` against `founder` | 0 against 9 | | .32 against .44 |
-| `ambiguous` | `punished` against `cost` | 15 against 13 of 48 | p = .75 | .46 against .46 |
-| `invisible` | `punished` against `cost` | 20 against 13 of 48 | p = .039 | |
+| `ambiguous` | `unchanged` against `founder` | 38 of 96 against 13 (30 and 5 discordant) | p < .0001 | .81 against .73 |
+| `observed` | `unchanged` against `founder` | 95 of 96 against 95 | p = 1.0 | 1.00 against 1.00 |
+| `invisible` | `unchanged` against `founder` | 0 of 96 against 3 | p = .25 | .34 against .58 |
+| `ambiguous` | `punished` against `cost` | 27 of 48 against 18 | p = .0039 | .60 against .49 |
+| `invisible` | `punished` against `cost` | 18 of 48 against 10 | p = .039 | .55 against .54 |
 
-The hold passes the gate of #202 and keeps the fully observed chain; on the chain whose right
-action leaves the observation unchanged it costs, which is where `"punished"` with a cost for
-misses serves instead.
+The hold passes the gate of #202 and keeps the fully observed chain. On the chain whose right
+action leaves the observation unchanged it passes no life against 3 for the founder (p = .25);
+a cost for misses with `"punished"` passes there in 18 lives of 48 against 10 for the cost alone
+(p = .039), all of them corrected lives.
+
+On 0.93, whose composed actor stepped 1.0 with bias 0.05, the hold read 35 of 96 against 6 on the
+ambiguous chain (sampled .77 against .50), 0 against 9 on the invisible one, and `"punished"`
+20 of 48 against 13 there (p = .039).
