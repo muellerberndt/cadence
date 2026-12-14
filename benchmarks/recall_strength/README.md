@@ -319,6 +319,20 @@ cold questions at .78 and its cortex alone at .89.
   answers the cold questions from its read at .60, between .18 and .93 by founder, with nothing in
   the cortex (.14). It answers the facts told once at .64.
 
+**Moments that never repeat (founders 0 to 7, no bar).** With `--noise 0.05` every moment the
+brain senses carries independent Gaussian noise of spread .05 on every cell, so no telling or
+question repeats bit for bit; two tellings of one fact lie at a cosine of about .98. The journal
+of paid acts reads a moment told again at the memory's `again` (.95), so consolidation is
+unchanged by the noise: 816 lessons a life, cold questions answered at .65 against .33 without
+consolidation, and with the read cut at .76 against .11, higher on 8 of 8 founders. Without
+noise the same founders read .71 and .81. The `bank` and `telling held` columns count bit-exact
+tellings and read zero under noise.
+
+```bash
+PYTHONPATH=src python benchmarks/recall_strength/hierarchy.py --founders 0 1 2 3 4 5 6 7 --jobs 8 \
+    --arms "no consolidation" "consolidation" --noise 0.05 --out noise.json
+```
+
 **What these readings do not show.** One chamber of facts whose names are raw cells: consolidation
 of what a learned code of meaning holds is unread. The lives hold the answers as taught, with the
 reward steps off; a brain that also learns its answers from the reward is unread. The lesson's

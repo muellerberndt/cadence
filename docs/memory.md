@@ -1663,11 +1663,11 @@ control the associative store and actor respectively.
 
 | What happens | What it does |
 | --- | --- |
-| An outcome pays a sampled act (a reward above zero) | The act is judged against what the brain does on the same moment without the recall memory's read: the settle of the act's own drive with the read at zero (`brain.recall.silenced(drive)`), the senses, the working trace, the heard history and the copy of the last command as the act had them. The read's **need** is how much more often the brain gives the paid act with the read than without it: the probability its policy gave the act, less the probability it gives the act there, at the act's temperature, never below zero |
+| An outcome pays a sampled act (a reward above zero) | The act is judged against what the brain does on the same moment without the recall memory's read: the settle of the act's own drive with the read at zero (`brain.recall.silenced(drive)`), the senses, the working trace, the heard history and the copy of the last command as the act had them. The read's **need** is how much more often the brain gives the paid act with the read than without it: the probability its policy gave the act, less the probability it gives the act there, at the act's temperature, never below zero. With several motor slots each slot is judged on its own choice, and the need is the most any slot rises ([over several motor slots](#consolidation-over-several-motor-slots)) |
 | The read's worth | The read is paid its need's share of what importance pays it |
 | The need is below a twentieth | The brain gives the act without the read. The slots the read attended give up their depth by their share of the read (`depth * (1 - p)`), so a full bank lets them go first |
-| The need is a twentieth or more | The act joins the brain's journal of paid acts: one row per observation, with the act and how often it paid there (`brain.paid_moments`, `brain.paid_actions`, `brain.paid_counts`) |
-| The need is a twentieth or more, and the act paid on that observation before | The cortex takes one lesson of the act on that moment without the read, at `rate` times a lesson's step times the need. With `learning_rehearsal` a replay of earlier lessons' rows follows, so what was taught stays |
+| The need is a twentieth or more | The act joins the brain's journal of paid acts: one row per moment, with the act and how often it paid there (`brain.paid_moments`, `brain.paid_actions`, `brain.paid_counts`) and the recall memory's key of the moment (`brain.paid_keys`, the brain's code of its senses, `brain.observation_code`). A moment pays a row again where its key lies at the memory's `again` (cosine .95) or above to the row's, as the memory reads a moment told again |
+| The need is a twentieth or more, and the act paid on that moment before | The cortex takes one lesson of the act on that moment without the read, at `rate` times a lesson's step times the need. With several motor slots "the act" is its choices in the slots the read decided, and the lesson leaves the others open. With `learning_rehearsal` a replay of earlier lessons' rows follows, so what was taught stays |
 | An outcome of zero or a hurt | Nothing is consolidated |
 
 An act that paid once moves nothing: a fact used once stays in the memory alone and costs the
@@ -1684,6 +1684,18 @@ need is read from the policy at the temperature the act was drawn at, and the le
 smaller, until the brain gives the act as often without the read as with it. A calm act under
 `live` is the brain's best guess: its need is one where the best guess without the read is another
 act, and zero where it is the act.
+
+<a id="consolidation-over-several-motor-slots"></a>
+**Over several motor slots.** A brain composed with `slots=` draws each slot's choice apart, so
+the share of a whole act is the product of its slots' shares: on a body of four slots of 27 choices
+an act comes about once in two million draws, and the read could never raise it by a twentieth.
+Each slot is therefore judged on its own: its rise is how much more often the brain gives the
+slot's choice with the read than without it, and the need is the most any slot rises, so a read that
+decides one slot is needed for the act (for a calm act this is the one or zero above). The read
+decided the slots that rise a twentieth or more. An act paid before is one with the same choices in
+those slots, and the lesson teaches those slots and leaves the others open
+([`OPEN`](teach.md#a-slot-the-lesson-leaves-open)), so the choices the brain drew at random in the slots the read did not decide
+are not taught. With one slot all of this is the act's need as above.
 
 ```python
 import numpy as np
@@ -1754,9 +1766,12 @@ A chance answer is right one time in eight.
 **What it needs and where it holds.** The brain must answer from its read: an act the read does
 not make more likely has no need and moves nothing. The acting brain gives what its cortex has
 come to hold only where the read does not answer in its place, so beside consolidation the memory
-is read as a cache ([`recall_match`](#a-caches-read-opt-in)). The journal holds one row per observation as
-it was observed, at most `recall_capacity` rows, and the row paid least recently leaves; an act
-that pays again after its row left begins anew. The lesson is judged and given on the moment
+is read as a cache ([`recall_match`](#a-caches-read-opt-in)). The journal holds one row per moment, keyed as the
+memory keys it, on the brain's code of its senses (the observations themselves for a brain without a
+code): a moment whose key lies at cosine .95 or above to a row's (`again`) pays that row again, so
+senses that never repeat bit for bit still count what pays again, and with a code two moments that
+mean alike count as one; at most `recall_capacity` rows, and the row paid least
+recently leaves; an act that pays again after its row left begins anew. The lesson is judged and given on the moment
 without the recall memory's read alone: the associative store's read and every carried trace stay
 in it. `predict`, which reads no memory and no trace, is another reading and can differ from it.
 When a sampled action pays and the comparison settles, `brain.last_learning` includes
@@ -1776,10 +1791,10 @@ life pauses, as sleep replays the day
 
 | What happens | What it does |
 | --- | --- |
-| A calm act under `live` is paid | It joins the journal as a paid sampled act the brain needed its read for does. A row holds the observation, the act, how often it paid (`brain.paid_counts`), the drive of its latest paid moment without the recall memory's read (`brain.paid_drives`), how the act was drawn (`brain.paid_heats`: its temperature, zero for a calm act) and how often the brain gave it there (`brain.paid_shares`: one for a calm act). Another paid act on the same observation begins its row anew |
-| `brain.rest()` | Every row is judged on its kept drive, as a paid outcome is judged: its need is how much more often the brain gave the act at its paid moment than it gives it there without the read |
+| A calm act under `live` is paid | It joins the journal as a paid sampled act the brain needed its read for does. A row holds the observation, the act, how often it paid (`brain.paid_counts`), the drive of its latest paid moment without the recall memory's read (`brain.paid_drives`), how the act was drawn (`brain.paid_heats`: its temperature, zero for a calm act) and how often the brain gave it there (`brain.paid_shares`: one for a calm act; with several motor slots one share a slot, shaped as `brain.paid_actions`). Another paid act on the same moment begins its row anew |
+| `brain.rest()` | Every row is judged on its kept drive, as a paid outcome is judged: its need is how much more often the brain gave the act at its paid moment than it gives it there without the read, with several motor slots the most any slot rises |
 | The need is below a twentieth | The act has moved: its row leaves. Where the brain follows one stream, the slots a read of the observation attends give up their depth by their share, as a paid read that was not needed releases them |
-| The need is a twentieth or more, and the act paid more than once | One consolidation lesson on that drive at `recall_consolidation` times a lesson's step times the need, followed by its rehearsal replay as at the moment of use |
+| The need is a twentieth or more, and the act paid more than once | One consolidation lesson on that drive at `recall_consolidation` times a lesson's step times the need, in the motor slots that rise a twentieth or more, followed by its rehearsal replay as at the moment of use |
 | The act paid once | Nothing: a first paid use teaches nothing, and the row stays |
 
 `lessons=n` bounds the lessons of one rest. The rows take them by how often their act paid times

@@ -508,6 +508,13 @@ def test_a_saved_brain_rests_as_the_brain_that_went_on(tmp_path):
     assert np.array_equal(loaded.paid_drives, brain.paid_drives)
     assert np.array_equal(loaded.paid_heats, brain.paid_heats) and loaded.paid_heats.all()
     assert np.array_equal(loaded.paid_shares, brain.paid_shares) and loaded.paid_shares.all()
+    assert np.array_equal(loaded.paid_keys, brain.paid_keys)
+    # a save of 0.108.1 or earlier holds no keys: its rows are keyed from their moments
+    arrays = _arrays(tmp_path / "brain.npz")
+    np.savez(tmp_path / "keyless.npz",
+             **{name: value for name, value in arrays.items() if name != "rest/keys"})
+    keyless = cd.Brain.load(tmp_path / "keyless.npz")
+    assert np.array_equal(keyless.paid_keys, keyless.observation_code(keyless.paid_moments))
     assert loaded.rest() == brain.rest()
     assert np.array_equal(synapses(loaded), synapses(brain))
     empty = cd.Brain.load(newborn().save(tmp_path / "empty.npz"))
@@ -546,16 +553,19 @@ def test_saved_paid_acts_are_checked(tmp_path):
     paid_for(brain, rng, times=2)
     paid_for(brain, rng, times=2)
     arrays = _arrays(brain.save(tmp_path / "brain.npz"))
-    duplicates = np.repeat(arrays["rest/moments"][:1], 2, axis=0)
-    duplicates[:, 0] = [0.0, -0.0]
     wrong = {
         "counts": np.full(2, 2**63, dtype=np.uint64),
         "actions": np.full(2, VALUES, dtype=np.int64),  # no such act
-        "moments": duplicates,
+        "moments": np.full_like(arrays["rest/moments"], np.nan),
         "drives": arrays["rest/drives"][:, :-1],  # not the brain's neurons
         "heats": -arrays["rest/heats"],  # no temperature
         "shares": 1.0 + arrays["rest/shares"],  # no share
+        "keys": arrays["rest/keys"][:, :-1],  # not the memory's keys
     }
+    for keys in (arrays["rest/keys"][:1], np.full_like(arrays["rest/keys"], np.nan)):
+        np.savez(tmp_path / "keys.npz", **{**arrays, "rest/keys": keys})
+        with pytest.raises(ValueError, match="paid acts"):
+            cd.Brain.load(tmp_path / "keys.npz")
     np.savez(tmp_path / "zero.npz", **{**arrays, "rest/counts": np.zeros(2, dtype=np.int64)})
     with pytest.raises(ValueError, match="paid acts"):
         cd.Brain.load(tmp_path / "zero.npz")
@@ -585,6 +595,13 @@ def _share_over_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarra
     return float(np.prod([p[slot, choice] for slot, choice in enumerate(act)]))
 
 
+def _shares_of_slots(brain, drive: np.ndarray, heat: np.ndarray, act: np.ndarray) -> np.ndarray:
+    """Each motor slot's share of its choice in ``act`` on ``drive`` at the slots' ``heat``."""
+    p = np.asarray(brain.basal_ganglia.probabilities(
+        brain._qualified(drive, operation="predict"), heat))[0]
+    return np.array([p[slot, choice] for slot, choice in enumerate(act)])
+
+
 def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
     """A brain that answers in two motor slots keeps a paid act as a row of the slots' choices
     with a temperature for each slot, saves and loads it, and a rest teaches it as it teaches
@@ -605,9 +622,9 @@ def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
             again = np.asarray(brain.step(question)).reshape(-1).tolist()
             agent = brain.basal_ganglia
             with_read = np.asarray(agent.probabilities(agent.state, brain._heat))[0]
-            given = float(np.prod([with_read[slot, choice] for slot, choice in enumerate(again)]))
-            alone = _share_over_slots(brain, brain._quiet, brain._heat, np.array(again))
-            pays = given - alone >= cd.Recall.USED and act in (None, again)
+            given = np.array([with_read[slot, choice] for slot, choice in enumerate(again)])
+            alone = _shares_of_slots(brain, brain._quiet, brain._heat, np.array(again))
+            pays = (given - alone).max() >= cd.Recall.USED and act in (None, again)
             if act is None and not pays:
                 brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
                 break

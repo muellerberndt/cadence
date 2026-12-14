@@ -168,14 +168,17 @@ def teach(founder: int, lessons: int, capacity: int, live: bool,
 
 
 def life(taught: cd.Brain, founder: int, arm: str, moments: int, until: float, known: int,
-         live: bool, skew: float = 0.0) -> dict:
+         live: bool, skew: float = 0.0, noise: float = 0.0) -> dict:
     """One arm's life of a copy of the taught brain: the same moments in every arm, the known
-    facts told through the first ``until`` of them."""
+    facts told through the first ``until`` of them. With ``noise`` every moment the brain senses
+    carries independent Gaussian noise of that spread on every cell, so no telling or question
+    repeats bit for bit (the same noise in every arm)."""
     start = time.perf_counter()
     brain = copy.deepcopy(taught)
     act = brain.live if live else brain.step
     capacity = CAPACITY  # the unit of the late delays, whatever the arm's bank holds
     rng = np.random.default_rng([founder, 421, 1])
+    jitter = np.random.default_rng([founder, 421, 3])
     facts = [fresh(rng) for _ in range(known)]
     index = {id(name): k for k, (name, _) in enumerate(facts)}  # a known fact's number
     use = 1.0 / np.arange(1, known + 1) ** skew  # how often each known fact is used
@@ -263,6 +266,8 @@ def life(taught: cd.Brain, founder: int, arm: str, moments: int, until: float, k
                     if kind == "twice":  # its second asking, long after its telling left
                         due.setdefault(first + int(round(AGAIN * capacity)), []).append(
                             (kind, name, value, AGAIN))
+        if noise:
+            x = x + noise * jitter.standard_normal(x.shape)
         row = None
         if question is not None:
             kind, name, value, delay = question
@@ -304,7 +309,8 @@ def life(taught: cd.Brain, founder: int, arm: str, moments: int, until: float, k
 
 
 def lives(founder: int, arms: list[str], moments: int, lessons: int, until: float, known: int,
-          live: bool, kept: Path | None = None, skew: float = 0.0) -> list[dict]:
+          live: bool, kept: Path | None = None, skew: float = 0.0,
+          noise: float = 0.0) -> list[dict]:
     began = time.perf_counter()
     taught: dict[int, cd.Brain] = {}
     out = []
@@ -315,7 +321,7 @@ def lives(founder: int, arms: list[str], moments: int, lessons: int, until: floa
             print(f"founder {founder}: taught at {capacity} slots "
                   f"({time.perf_counter() - began:.0f} s)", file=sys.stderr, flush=True)
         out.append(life(taught[capacity], founder, arm, moments, until, known, live,
-                        skew=skew))
+                        skew=skew, noise=noise))
         late = [r for r in out[-1]["rows"] if r["t"] >= 0.75 * moments]
 
         def mean(kind: str, field: str, late: list = late) -> float:
@@ -450,6 +456,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--kept", type=Path, help="a directory that keeps the taught brains")
     ap.add_argument("--skew", type=float, default=0.0,
                     help="how unequally the known facts are used (0: equally)")
+    ap.add_argument("--noise", type=float, default=0.0,
+                    help="the spread of independent Gaussian noise on every sensed cell (0: none)")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--results", nargs="+", type=Path,
                     help="result files to read in place of a run: their founders' arms together")
@@ -470,7 +478,8 @@ def main(argv: list[str] | None = None) -> int:
     with ProcessPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lives, args.founders, [args.arms] * n, [args.moments] * n,
                                 [args.lessons] * n, [args.told] * n, [args.known] * n,
-                                [args.live] * n, [args.kept] * n, [args.skew] * n))
+                                [args.live] * n, [args.kept] * n, [args.skew] * n,
+                                [args.noise] * n))
     args.out.write_text(json.dumps(results))
     print(summary(results, args.read))
     print(gates(results, args.read))
