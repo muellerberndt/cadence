@@ -478,15 +478,14 @@ evidence; the recorded confirmations contain no refusals. Corrected runs carry a
 explicit instrument revision and separate receipts. Gate checks also require the
 declared control and the same founders to satisfy all criteria.
 
-The `defaults` columns of the development table and of reward/1, reward/2 and reward/3
-ran again on commit 3d016c41, the source of 0.109.0 before its release (the composed actor
-at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11, NumPy path), one core a
-life: the same protocols (each development variant's as its receipt records it) with
-`--arms defaults`, under instrument revision 2. Every other column is the 0.76.0 receipt's,
-and the receipts in `results/` keep the `defaults` cells of 0.76.0, whose composed actor
-stepped 1.0 with a bias step of 0.05. At the step of 0.1 the composed actor matches the
-declared point's actor rate, so `defaults` differs from `live` only in its eligibility
-decay (0.8), discount (0.9) and critic rate (0.3).
+The `defaults` columns of the development table and of reward/1, reward/2 and reward/3 ran again on
+the release source of 0.109.0 (commit c203ca5c) (the composed actor at a step of 0.1, bias 0.01), on
+an AWS c8g (Graviton, Python 3.11, NumPy path), one core a life: the same protocols (each
+development variant's as its receipt records it) with `--arms defaults`, under instrument revision
+2. Every other column is the 0.76.0 receipt's, and the receipts in `results/` keep the `defaults`
+cells of 0.76.0, whose composed actor stepped 1.0 with a bias step of 0.05. At the step of 0.1 the
+composed actor matches the declared point's actor rate, so `defaults` differs from `live` only in
+its eligibility decay (0.8), discount (0.9) and critic rate (0.3).
 
 ### Development, seeds 0 to 5
 
@@ -503,7 +502,7 @@ aroused for the brain arms:
 | need 0.5 (declared) | **1.00** / 1.00 / 0.00 | 0.46 / 0.00 / 0.82 | 1.00 / 1.00 / 0.00 | 0.98 / 1.00 / 1.00 | 1.00 / 1.00 / 0.00 | 0.00 | 0.95 | 0.50 |
 | need 0 | 1.00 / 1.00 / 0.00 | 0.02 / 0.00 / 0.03 | 1.00 / 1.00 / 0.00 | 0.98 / 1.00 / 1.00 | 0.78 / 0.78 / 0.00 | 0.00 | 0.95 | 0.50 |
 | youth 0 (born calm) | 0.83 / 0.83 / 0.00 | 0.46 / 0.00 / 0.86 | 0.94 / 0.95 / 0.00 | 0.98 / 1.00 / 1.00 | 0.94 / 0.94 / 0.00 | 0.00 | 0.95 | 0.50 |
-| working trace 3.0 (the supervised recipe) | 0.62 / 0.44 / 0.17 | 0.61 / 0.45 / 0.59 | 0.64 / 0.59 / 0.15 | 0.34 / 0.53 / 1.00 | 0.63 / 0.47 / 0.29 | 0.18 | 0.95 | 0.50 |
+| working trace 3.0 (the supervised recipe) | 0.62 / 0.44 / 0.17 | 0.61 / 0.45 / 0.59 | 0.63 / 0.59 / 0.21 | 0.34 / 0.53 / 1.00 | 0.63 / 0.47 / 0.29 | 0.18 | 0.95 | 0.50 |
 
 At the declared point all six founders learn the beat from reward alone within their
 youth, walk it for the remaining 500 moments without a single aroused moment, and their
@@ -566,7 +565,7 @@ completed, none capped, no refused answer, 21 seconds.
 | 401 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.73 | 1.00 / 1.00 / 1.00 | 0.97 | 0.57 |
 | 402 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.49 / 0.00 / 0.72 | 0.84 / 1.00 / 1.00 | 0.95 | 0.54 |
 | 403 | 0.67 / 0.68 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.37 / 0.00 / 0.72 | 1.00 / 1.00 / 1.00 | 0.90 | 0.43 |
-| 404 | **1.00** / 1.00 / 0.00 | 0.67 / 0.68 / 0.00 | 0.49 / 0.48 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.89 | 0.97 / 1.00 / 1.00 | 0.95 | 0.52 |
+| 404 | **1.00** / 1.00 / 0.00 | 0.67 / 0.68 / 0.00 | 0.51 / 0.52 / 0.00 | 0.00 / 0.00 / 0.00 | 0.41 / 0.00 / 0.89 | 0.97 / 1.00 / 1.00 | 0.95 | 0.52 |
 | 405 | **1.00** / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.46 / 0.00 / 0.88 | 1.00 / 1.00 / 1.00 | 0.97 | 0.51 |
 
 Gates: learned 4/5, greedy 4/5, calm 5/5, continued 5/5, against 4 of 5 required:

@@ -112,7 +112,14 @@
   the change of the composed actor step: the reset bandit of
   [docs/life.md](docs/life.md#reset-and-save) is aroused at 3 of 600 moments after a kept reset
   (none with the phases stopped at the composed step of 0.1, 9 under 0.108.1), and the founder
-  lives the tests record read new acts and efficacies. The rhythm benchmark's
+  lives the tests record read new acts and efficacies. The reward chambers whose brains learn at
+  those points were read again on this source, and their READMEs and the guides give the
+  readings. Among them, the declared gate G2 of the
+  [ordered recall](benchmarks/sequence/README.md) now fails: in its recall world two of twelve
+  `reward_recipe` lives stay at chance for their whole life (0.818 against the founder's 0.950).
+  The delayed response of the [preservation panel](benchmarks/credit/README.md) passes on 5 of 6
+  seeds against 4, and `memory_extinction=0.5` learns the moved arm in 10 and 8 lives of 12
+  against 12 and 9 ([extinction](benchmarks/extinction/README.md)). The rhythm benchmark's
   preservation check ([benchmarks/rhythm/native_history.py](benchmarks/rhythm/native_history.py))
   reads that both phases ran their whole budget, where it read them below it.
 - A brain on a torch device loaded with a sampled act's eligibility still pending takes the

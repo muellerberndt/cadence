@@ -289,32 +289,31 @@ without it); the hold avoids those two and reverses late on one life at 1,000.
 
 ## Readings on 0.109.0
 
-The readings whose actor step the release changes ran again on commit 3d016c41, the source of
-0.109.0 before its release, whose composed actor steps 0.1 with bias 0.01, so `slow` is
-`founder` there. AWS c8g (Graviton, Python 3.11, NumPy path), one core a life; the contextual
-bandit and the delayed response of the preservation panel on an arm64 Mac, whose bandit lives
-repeat the c8g's byte for byte (the c8g's environment had no pytest, which those two chambers
-import). Same founders, delays and budgets as above.
+The readings whose actor step the release changes ran again on the release source of 0.109.0 (commit
+c203ca5c), whose composed actor steps 0.1 with bias 0.01, so `slow` is `founder` there, and whose
+two phases that score a sampled act run their whole budget. AWS c8g (Graviton, Python 3.11, NumPy
+path), one core a life. Same founders, delays and budgets as above.
 
 **Terminal reward through `step`**, founders at held-out .90 at 2,048 episodes, the mean held-out
 accuracy in brackets:
 
 | arm | delay 0 | delay 1 | delay 2 | delay 0, founders 500 to 511 |
 | --- | --- | --- | --- | --- |
-| `founder` | 0 of 6 (.50) | 0 of 6 (.50) | 0 of 6 (.50) | 0 of 12 (.50) |
+| `founder` | 0 of 6 (.50) | 0 of 6 (.50) | 0 of 6 (.50) | 1 of 12 (.54) |
 | `founder` with `recall=True` (a new brain's memory, `memory_rate=0.2`) | 6 of 6 (1.00) | 6 of 6 (1.00) | 6 of 6 (1.00) | |
-| `recall` (the founder memory, `memory_rate=1.0`) | 6 of 6 (1.00) | 6 of 6 (1.00) | 5 of 6 (.92) | |
-| `slow_episodic` with `memory_rate=1.0` | | 1 of 6 (.64) | 0 of 6 (.53) | |
+| `recall` (the founder memory, `memory_rate=1.0`) | 6 of 6 (1.00) | 6 of 6 (1.00) | 6 of 6 (1.00) | |
+| `slow_episodic` with `memory_rate=1.0` | | 2 of 6 (.72) | 0 of 6 (.58) | |
 
-At the composed step of 0.1 the founder answers one action for both cues on every founder (0 of
-12 at delay 0 on the confirmation founders, against 2 of 12 at .58 on 0.93), and with a recall
-memory it learns every delay to 2.
+At the composed step of 0.1 the founder answers one action for both cues on every development
+founder and on 11 of the 12 confirmation founders (1 of 12 at delay 0, against 2 of 12 at .58 on
+0.93), and with a recall memory it learns every delay to 2.
 
 - `founder` composes `memory_rate=1.0` here, so the same lives read with `memory_rate=1.0`
   named repeat them byte for byte.
-- `slow_episodic` names its step, which the release leaves as it is; with `memory_rate=1.0` it
-  reads 1 of 6 at delay 1 against 4 of 6 (.92) on 0.93, a difference of the library between the
-  two releases (the address lesson of 0.95 above). Today's `slow_episodic` composes
+- `slow_episodic` names its step, which the composed step of the release leaves as it is; with
+  `memory_rate=1.0` it reads 2 of 6 at delay 1 against 4 of 6 (.92) on 0.93, a difference of the
+  library between the two releases (the address lesson of 0.95 above, and the whole scoring
+  phases of 0.109.0). Today's `slow_episodic` composes
   `memory_rate=0.5` and did not run.
 
 **Preservation**, the reward chambers whose control is the composed step (seeds as above):
@@ -323,10 +322,10 @@ memory it learns every delay to 2.
 | --- | --- | --- | --- |
 | bandit with reversal | 30 of 30 blocks | 27 | 30 of 30 |
 | contextual bandit | 6 of 6 seeds | 3 | 6 of 6 |
-| delayed response | 4 of 6 seeds (.82, .91, .98, .75, 1.00, .93) | 6 | 6 of 6 |
+| delayed response | 5 of 6 seeds (.94, .91, .98, .75, 1.00, .93) | 6 | 6 of 6 |
 
 Without a setting the composed step of 0.1 wins every bandit block and every contextual seed and
-passes the delayed response on 4 of 6 seeds; with the extinction setting the three read 30 of
+passes the delayed response on 5 of 6 seeds; with the extinction setting the three read 30 of
 30, 6 of 6 and 6 of 6, so no chamber falls by two or more. `memory_rate=1.0` beside the control
 gives the same readings. The settings of the 0.93 rows name `actor_eta=0.1,
 actor_eta_bias=0.01`, and the odour nursery and the key-door nursery set their actors' step

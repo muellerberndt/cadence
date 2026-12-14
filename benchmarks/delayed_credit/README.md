@@ -209,14 +209,16 @@ PYTHONPATH=src python benchmarks/delayed_credit/chamber.py --kinds lstm --tag ls
 
 ## Readings on 0.109.0
 
-The rows whose actor step the release changes ran again on commit 3d016c41, the source of
-0.109.0 before its release, whose composed actor steps 0.1 with bias 0.01 (AWS c8g, Python 3.11,
-NumPy path, one core a life): the development table's default, `recall=False`,
-`actor_gamma=1, actor_lam=1` and `actor_hold=1.0` rows, and the declared run's default column.
-Every brain names `history_decays=[]` and `memory_rate=1.0`, the 0.96.0 composition (15,962 and
-16,772 parameters; 0.109.0 composes 16,548 and 17,488 by default). 4,096 episodes through
-`step`, the choice read greedy at the last budget; the diagnostics are the mean over founders of
-the last window of 128 episodes.
+The rows whose actor step the release changes ran again on the release source of 0.109.0 (commit
+c203ca5c), whose composed actor steps 0.1 with bias 0.01 (AWS c8g, Python 3.11, NumPy path, one core
+a life): the development table's default, `recall=False`, `actor_gamma=1, actor_lam=1` and
+`actor_hold=1.0` rows, and the declared run's default column. Every brain names `history_decays=[]`
+and `memory_rate=1.0`, the 0.96.0 composition (15,962 and 16,772 parameters; 0.109.0 composes 16,548
+and 17,488 by default). 4,096 episodes through `step`, the choice read greedy at the last budget;
+the diagnostics are the mean over founders of the last window of 128 episodes. The release runs the
+two phases that score a sampled act for their whole budget; of these brains only `recall=False`
+learns at the founder's teaching point, where that changes the step, and every other row reads as on
+the source before it.
 
 Development founders 0 to 5:
 
@@ -226,7 +228,7 @@ Development founders 0 to 5:
 | default | T-maze | 50 | 15,962 | 0 of 6 | .42 | 1.4e-6 | +.98 / -.97 | -.02 / .00 |
 | default | key-door | 10 | 16,772 | 6 of 6 | 1.00 | .14 | +.16 / -.84 | +.84 / +.48 |
 | default | key-door | 50 | 16,772 | 5 of 6 | .92 | 1.9e-6 | +.56 / -.70 | +.43 / +.14 |
-| `recall=False` | T-maze | 50 | 5,022 | 0 of 6 | .50 | 4.3e-7 | +.98 / -.97 | -.01 / .00 |
+| `recall=False` | T-maze | 50 | 5,022 | 0 of 6 | .50 | 8.5e-7 | +.98 / -.97 | -.02 / .00 |
 | `actor_gamma=1, actor_lam=1` | T-maze | 10 | 15,962 | 5 of 6 | .92 | .31 | -.50 / -1.00 | +511 / +513 |
 | `actor_gamma=1, actor_lam=1` | key-door | 10 | 16,772 | 5 of 6 | .92 | .23 | +.34 / -.32 | -474 / -408 |
 | `actor_hold=1.0` | T-maze | 50 | 15,962 | 6 of 6 | 1.00 | .068 | +.84 / -1.00 | +.16 / +.16 |

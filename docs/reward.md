@@ -505,11 +505,12 @@ Set them through `Brain.compose(..., actor_eta=0.03, ...)` or retune a running l
 
 ## A cue the answer does not show
 
-When two situations end in the same observation and only an earlier cue tells which action
-pays, a new brain's memory carries the cue: in the [two-cue chamber](../benchmarks/credit/README.md), every
-outcome learned through `step`, six development founders reach held-out .90 on 6, 6 and 6 of 6 at delays of
-0, 1 and 2 events, against 0 of 6 at each delay for `recall=False` and 6, 6 and 5 of 6 for the founder memory.
-Without the memory, compose the brain with the episodic memory at the composed actor step of 0.1:
+When two situations end in the same observation and only an earlier cue tells which action pays, a
+new brain's memory carries the cue: in the [two-cue chamber](../benchmarks/credit/README.md), every
+outcome learned through `step`, six development founders reach held-out .90 on 6, 6 and 6 of 6 at
+delays of 0, 1 and 2 events, against 0 of 6 at each delay for `recall=False` and 6 of 6 at each for
+the founder memory. Without the memory, compose the brain with the episodic memory at the composed
+actor step of 0.1:
 
 ```python
 cued = Brain.compose(12, 2, arousal=True, memory_choice=True, recall=False)
@@ -528,10 +529,10 @@ the actions the records chose teach it.
 In the [two-cue chamber](../benchmarks/credit/README.md) (a cue, then an identical two-event
 suffix, the answer paid +1 or -1, every outcome learned through `step`) these settings reached
 held-out .90 on 11 of 12 fresh founders on 0.93, against 2 of 12 at `recall=False` and the actor
-step of then (1.0); at the composed step of 0.1 `recall=False` reads 0 of 12. The context keeps
+step of then (1.0); at the composed step of 0.1 `recall=False` reads 1 of 12. The context keeps
 half of the cue per moment: on 0.93 one event between the cue and the suffix gave 4 of 6
 development founders and two gave 0 of 6; on 0.109.0 the same settings with the store written
-at 1.0 read 1 of 6 and 0 of 6. `memory_extinction` and `memory_context_hold` leave
+at 1.0 read 2 of 6 and 0 of 6. `memory_extinction` and `memory_context_hold` leave
 these readings as they are. The two-cue readings are measured through `step` only. In the other
 reward chambers, read under `live`, the same settings acquire the key-door chamber on 16 of 16
 lives (8 without), win 30 of 30 blocks of a bandit with reversals (30 without on 0.109.0, 27 at a step of 1.0) and
@@ -720,8 +721,8 @@ an ordinary transition unless `done` marks it. `Brain.compose` has no night of i
 the [night-replay chamber](../benchmarks/replay/README.md) a night is worth about as many
 fresh decisions when the day's updates are sound and harms when they are not: after a day of
 40 decisions the composed brain reads 1.00 after its night, and after a day of 144 decisions
-three rounds of night erode the default trace's 1.00 to 0.70, where the trace at 1.0 and 0.8, or
-off, keeps 1.00. Before a night, read `capped` (outcomes beyond the cap teach their sign alone),
+three rounds of night keep 1.00 with the default trace, the trace at 1.0 and 0.8, or the trace
+off. Before a night, read `capped` (outcomes beyond the cap teach their sign alone),
 `saturation` and the [working trace](memory.md#memory-in-the-composed-brain). Gate a slept brain on a frozen copy's dependence on the observation; a constant
 greedy choice is right only where no observation pays:
 

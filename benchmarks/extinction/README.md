@@ -40,20 +40,20 @@ A life takes a few seconds on one core.
 
 ## Readings on 0.109.0
 
-Twelve development seeds (0 to 11) and twelve confirmation seeds (11001 to 11012), read on
-commit 3d016c41, the source of 0.109.0 before its release, whose composed actor steps 0.1 with
-bias 0.01 (AWS c8g, NumPy path, one core a life). Lives acquiring the reversal (phase B), its
-median lag, and the median lag of the return to arm 0 (phase A again):
+Twelve development seeds (0 to 11) and twelve confirmation seeds (11001 to 11012), read on the
+release source of 0.109.0 (commit c203ca5c), whose composed actor steps 0.1 with bias 0.01 (AWS c8g,
+NumPy path, one core a life). Lives acquiring the reversal (phase B), its median lag, and the median
+lag of the return to arm 0 (phase A again):
 
 | Seeds | Failures pay | Without the rule | With `memory_extinction=0.5` |
 | --- | --- | --- | --- |
-| 0 to 11 | 0 | B on 1 of 12 (lag 120), A again lag 5.5 | B on 12 of 12 (lag 69), A again lag 14 |
-| 11001 to 11012 | 0 | B on 1 of 12 (lag 120), A again on 11 of 12, lag 3.5 | B on 9 of 12 (lag 81.5), A again lag 12.5 |
+| 0 to 11 | 0 | B on 2 of 12 (lag 120), A again lag 2.5 | B on 10 of 12 (lag 72.5), A again lag 15.5 |
+| 11001 to 11012 | 0 | B on 1 of 12 (lag 120), A again lag 2.5 | B on 8 of 12 (lag 87), A again lag 13.5 |
 | both | -1 | B on 24 of 24 | the same lives, byte for byte |
 
 Without the rule the first arm's record ends phase B at 0.93 to 0.94 of what it was; with it at
-0.58 to 0.60. The return to the first arm is slower with the rule (median 12.5 trials against
-3.5 on the confirmation seeds): its record was extinguished while the second arm paid.
+0.58 to 0.60. The return to the first arm is slower with the rule (median 13.5 trials against
+2.5 on the confirmation seeds): its record was extinguished while the second arm paid.
 
 On 0.93.0, whose composed actor stepped 1.0 with bias 0.05, the same seeds read B on 5 and 3 of
 12 without the rule and on 11 and 11 of 12 with it (lags 64 and 71.5), the first arm's record
