@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A word refused at a look-alike keeps its answer where it was paid**
+  (`Brain.compose(bound=records, voice=...)`). Two rules of the records let one refusal take a
+  taught word from the things it was paid at. A refused record of a sound refused the sound's
+  group at every moment that held the group's shared fields alike (cosine .8), so "red" said of
+  an orange ball and refused also silenced "red" at the red things, and a newer word answered
+  in its place. It now refuses the group only where the moment lies at least as near the refused
+  record as the nearest of the group's own paid records, on the fields the group shares, each at
+  the weight the question gives it. And under a learned code a moment was the same event as a
+  record that held each field alike at cosine .8, so the refused moment at the orange ball
+  revised the red ball's paid record and the refusal fell on it. A field other than a sound or
+  the question now has to be the same again (cosine .95, the bar the key has). In a school of 16
+  words on 15 things followed by 21 new words, each taught on one thing, the 89 pairs taught
+  were read right at 0.79 to 0.88 at the end on five founders, and at 0.97 to 1.00 with both
+  rules, at the same three asks a new word. Records and files are unchanged; a brain answers
+  differently only where a refused record of a sound lies farther from the moment than a paid
+  one.
+
 ## 0.109.0 - 2026-12-14
 
 ### Added
