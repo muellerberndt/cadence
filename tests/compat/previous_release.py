@@ -18,7 +18,8 @@ map keeps its values' declared order and its last moment's reports and views (``
 0.106.1), without them; this version checks the order comes back as declared. Older
 releases refuse checkpoints that use the new Recall features by name, a brain whose bound
 records key on its learned code (``bound_learned_code``) by name, and a brain whose answers a
-question selects (``bound_question``) by name. CI uses the NumPy loop
+question selects (``bound_question``) by name, and a journal of paid acts keyed on the recall
+memory's key of each moment (``paid_keys``, 0.109.0) by name. CI uses the NumPy loop
 (``CADENCE_FUSED=0``).
 """
 
@@ -83,6 +84,24 @@ def bound_with_question() -> cd.Brain:
     return brain
 
 
+def keys_journal() -> bool:
+    """Whether this version keys its journal of paid acts (``paid_keys``)."""
+    from cadence import generic
+
+    return "paid_keys" in generic.FEATURES
+
+
+def journal() -> cd.Brain:
+    """A brain whose journal of paid acts holds two rows."""
+    brain = cd.Brain.compose(6, 3, modules=(8,), recall_strength=True, recall_importance=True,
+                             recall_consolidation=0.25, backend="cpu", seed=2)
+    n = brain.connectome.n
+    for k in range(2):
+        brain._noted(np.eye(6)[[k]], np.array([k]), np.zeros((1, n)), np.array([0.5]),
+                     np.array([0.5]))
+    return brain
+
+
 def save(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     table = {"version": cd.__version__, "brains": {}}
@@ -142,6 +161,8 @@ def save(directory: Path) -> None:
         bound_on_code().save(directory / "bound_learned_code.npz")
     if asks_questions():
         bound_with_question().save(directory / "bound_question.npz")
+    if keys_journal():
+        journal().save(directory / "paid_keys.npz")
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -238,6 +259,19 @@ def load(directory: Path) -> None:
                     failures.append(f"bound_question: not refused by feature name: {error}")
             else:
                 failures.append("bound_question: previous release silently loaded the feature")
+    path = directory / "paid_keys.npz"
+    if path.exists():
+        if keys_journal():
+            if cd.Brain.load(path).paid_counts.tolist() != [1, 1]:
+                failures.append("paid_keys: the journal did not come back")
+        else:
+            try:
+                cd.Brain.load(path)
+            except ValueError as error:
+                if "feature 'paid_keys'" not in str(error):
+                    failures.append(f"paid_keys: not refused by feature name: {error}")
+            else:
+                failures.append("paid_keys: previous release silently loaded the feature")
     if failures:
         raise SystemExit("\n".join(failures))
     print(

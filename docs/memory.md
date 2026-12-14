@@ -1831,9 +1831,12 @@ per paid observation, the latest. A rest releases depth from a single stream's b
 same observation encoding as recall. If a learned code cannot settle for that read, the moved
 rows still leave the journal and `release_refused` records that the slots kept their depth. With
 several streams a moved row leaves and the slots keep their depth. A saved brain keeps its
-journal (`rest/moments`, `rest/actions`, `rest/counts`, `rest/drives`, `rest/heats` and
-`rest/shares`, with `rest/votes` for episodic votes, counted under `rest_acts` in its record), and
-`grow` begins the grown brain with an empty one.
+journal (`rest/moments`, `rest/keys`, `rest/actions`, `rest/counts`, `rest/drives`, `rest/heats`
+and `rest/shares`, with `rest/votes` for episodic votes, counted under `rest_acts` in its record),
+and names the feature `paid_keys`, which 0.108.1 and earlier refuse by name. `grow` begins the
+grown brain with an empty journal. Moments of no length (a blank moment) are one moment to the
+journal. Where the learned code's settle of a paid moment's key is refused, the payment joins no
+row.
 
 ### A cache's read (opt-in)
 

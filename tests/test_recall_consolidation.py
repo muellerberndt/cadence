@@ -578,9 +578,9 @@ def test_the_journal_counts_a_moment_told_again():
     """The journal of paid acts matches a paid moment to the row whose key lies most alike
     it at the recall memory's ``again`` or above, the strength law's reading of a moment told
     again: a body whose senses never repeat bit for bit counts the act that pays there again.
-    A moment less alike begins a row of its own, and so does a moment of no length, which the
-    memory never reads as told again; in a batch a later moment pays again the row an earlier
-    one wrote."""
+    A moment less alike begins a row of its own; moments of no length are one moment, like no
+    other, so blank moments paid again count on one row and leave the others in the bank; in a
+    batch a later moment pays again the row an earlier one wrote."""
     brain = compose()
     n, heat = brain.connectome.n, np.array([0.5])
     rng = np.random.default_rng(13)
@@ -607,10 +607,10 @@ def test_the_journal_counts_a_moment_told_again():
     assert brain.paid_counts.tolist() == [2, 1]
     note(np.zeros((1, WIDTH)))
     note(np.zeros((1, WIDTH)))
-    assert brain.paid_counts.tolist() == [2, 1, 1, 1]  # nothing to tell again
+    assert brain.paid_counts.tolist() == [2, 1, 2]  # a blank moment told again
     pair = np.concatenate([other, other * 1.001])  # the second tells the first again
     note(pair)
-    assert brain.paid_counts.tolist() == [2, 1, 1, 3]
+    assert brain.paid_counts.tolist() == [2, 2, 3]
     assert np.array_equal(brain.paid_moments[-1], pair[1])
 
 

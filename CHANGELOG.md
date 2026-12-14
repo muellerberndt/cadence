@@ -88,8 +88,13 @@
   (`observation_code`: the brain's code of its senses, the observations themselves without a
   code), saved with the journal as `paid_keys`, and a moment pays the row whose key lies most
   alike its own at the memory's `again` (cosine .95) or above, as the memory reads a moment told
-  again. A moment of no length is never told again. A save of 0.108.1 or earlier keys its rows
-  from their moments on load. In the memory hierarchy chamber with every sensed cell noisy
+  again. Moments of no length (a blank moment) are one moment, like no other, so blank moments
+  paid again count on one row, as they did. Where the learned code's settle of a moment's key
+  is refused, the payment joins no row and the outcome is learned as without the option. A file
+  with a journal names the feature `paid_keys`, which 0.108.1 refuses by name. A save of 0.108.1
+  or earlier keys its rows from their moments on load; where the learned code refuses that
+  settle, the brain loads without the journal and warns. In the memory hierarchy chamber with
+  every sensed cell noisy
   (`hierarchy.py --noise 0.05`, no moment repeats) consolidation teaches 816 lessons a life and
   the cold questions are answered with the read cut at .76 against .11, where 0.108.1 taught
   none; on moments that repeat the chamber reads as before, bit for bit. With several

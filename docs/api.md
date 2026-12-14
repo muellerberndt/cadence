@@ -370,7 +370,9 @@ whose sheet carries values or reads surprise, `bound` for records of bound momen
 settings under `bound` in the metadata and the store's arrays under `bound/`), with
 `bound_learned_code` beside it where they key on the learned code (`learned_code` in the
 metadata) and `bound_question` where a question selects their answers (`question` under
-`bound`), and
+`bound`), `paid_keys` for a journal of paid acts keyed on the recall memory's key of each moment
+(`recall_consolidation`: `rest_keyed` and `rest_acts` in the metadata, the arrays under `rest/`),
+and
 `cortex_reads` for a cortex that reads the observation beside or in place of its fixed code
 (`cortex_reads` in the metadata and the composition, 0.102.0). `Brain.load` refuses a file that names a feature
 this version does not hold, by that name, and a file whose features and contents disagree. A

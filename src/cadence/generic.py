@@ -163,13 +163,15 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # ``bound_learned_code`` (records of bound moments keyed on the learned code, which a reader
 # that keys them on a fixed code cannot read) and ``bound_question`` (records whose answers a
 # question selects and weighs, ``compose(question=sense)``, which a reader without it would
-# answer from every question's words).
+# answer from every question's words) and ``paid_keys`` (a journal of paid acts keyed on the
+# recall memory's key of each moment, ``recall_consolidation``, whose rows a reader that matches
+# moments bit for bit would read otherwise).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
      "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read",
      "recall_importance", "recall_sense", "recall_cache", "bound_learned_code",
-     "bound_question"}
+     "bound_question", "paid_keys"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -2265,8 +2267,11 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     ``longterm_motor``), ``recall_strength`` (the recall memory's ``strength``), ``surprise``
     (the brain's surprise), ``map`` (a held map with ``values`` or ``surprise``),
     ``bound_learned_code`` (bound records beside a learned code), ``bound_question`` (bound
-    records with a question) and the others of ``FEATURES``."""
+    records with a question), ``paid_keys`` (a keyed journal of paid acts) and the others of
+    ``FEATURES``."""
     out = []
+    if saved.get("rest_keyed") is True:
+        out.append("paid_keys")
     held = saved.get("space")
     if isinstance(held, dict) and (held.get("values") or held.get("surprise")):
         out.append("map")
@@ -2506,8 +2511,9 @@ def _slot_shares(shares: np.ndarray, slots: int) -> np.ndarray:
 def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any]) -> None:
     """The paid acts a rest replays (``recall_consolidation``), validated, into the loaded
     ``brain``: one row per observation, within the recall bank's capacity, with the recall
-    memory's key of each row's moment (``paid_keys``; a save of 0.108.1 or earlier holds none,
-    and its rows are keyed once from their moments)."""
+    memory's key of each row's moment (``paid_keys``, named by ``rest_keyed``; a save of 0.108.1
+    or earlier holds none, and its rows are keyed once from their moments: where a learned code
+    refuses that settle, the brain loads without the journal and warns)."""
     learner, recall = brain.learner, brain.recall
     names = ("moments", "actions", "counts", "drives", "heats", "shares")
     count = meta.get("rest_acts")
@@ -2516,6 +2522,8 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         recall is None or not recall.importance
         or isinstance(count, bool) or not isinstance(count, int)
         or not 1 <= count <= recall.capacity
+        or ("rest_keyed" in meta and meta["rest_keyed"] is not True)
+        or ("rest/keys" in data) != (meta.get("rest_keyed") is True)
         or any("rest/" + name not in data for name in names)
         or any(name.startswith("rest/") and name[5:] not in (*names, "votes", "keys")
                for name in data)
@@ -2561,17 +2569,32 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         ))
     ):
         raise ValueError("invalid saved paid acts")
-    keyed = brain._journal_keys(moments[:1].astype(float))
-    if keys is not None and keys.shape[1] != keyed.shape[1]:
-        raise ValueError("invalid saved paid acts")
+    if keys is not None:
+        try:
+            width = brain._journal_keys(moments[:1].astype(float)).shape[1]
+        except RuntimeError:  # a key's settle refused: the saved keys stand
+            width = keys.shape[1]
+        if keys.shape[1] != width:
+            raise ValueError("invalid saved paid acts")
+    else:
+        try:
+            keys = brain._journal_keys(moments.astype(float))
+        except RuntimeError:
+            warnings.warn(
+                "the journal of paid acts of an earlier release is keyed on load, and the "
+                "learned code's settle of its moments was refused: the brain loads without "
+                "it, and its rest consolidates no act paid before the save",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+            return
     brain.paid_drives = drives.astype(float)
     brain.paid_heats = heats.astype(float)
     brain.paid_shares = _slot_shares(shares.astype(float), slots)
     brain.paid_moments = moments.astype(float)
     brain.paid_actions = actions.astype(np.int64)
     brain.paid_counts = counts.astype(np.int64)
-    brain.paid_keys = (np.array(keys, dtype=float) if keys is not None
-                       else brain._journal_keys(brain.paid_moments))
+    brain.paid_keys = np.array(keys, dtype=float)
     if votes is not None:
         brain._paid_votes = np.asarray(votes, dtype=float)
 
@@ -8330,9 +8353,9 @@ class Brain:
         (``_given``), never below zero (``_rise``). The need is the most any slot rises, and
         the read decided the slots that rise ``Recall.USED`` or more. With one slot the need
         is how much more often the brain gives the paid act with the read than without it.
-        None without the option, without a paid act, or where the solve is refused (the
-        outcome is then learned as without the option). Pure: nothing is read from or
-        written to the memories."""
+        None without the option, without a paid act, or where the solve or the settle of the
+        moment's key is refused (the outcome is then learned as without the option). Pure:
+        nothing is read from or written to the memories."""
         recall = self.recall
         if (
             recall is None or not recall.consolidation or self._moment is None
@@ -8348,10 +8371,11 @@ class Brain:
             return None
         try:
             state = self._qualified(quiet, operation="predict")
+            keys = self._journal_keys(x)
         except RuntimeError:
             return None
         rise = self._rise(gave, self._given(state, action, heat, vote=self._quiet_vote))
-        return (x, action, rise.max(axis=1), quiet, rise >= recall.USED, self._journal_keys(x))
+        return (x, action, rise.max(axis=1), quiet, rise >= recall.USED, keys)
 
     def _journal_keys(self, x: np.ndarray) -> np.ndarray:
         """The recall memory's key of observations ``x`` (``observation_code``), for the
@@ -8371,7 +8395,8 @@ class Brain:
     def _paid_matches(self, keys: np.ndarray, *, advance: bool) -> list[int]:
         """The journal row each moment pays again, or -1: the row whose key lies most alike
         the moment's key (``keys``, the recall memory's, ``_journal_keys``) at a cosine of the
-        memory's ``again`` or above, the latest among equals. The journal reads a moment told
+        memory's ``again`` or above, the latest among equals; keys of no length (a blank
+        moment) are one moment. The journal reads a moment told
         again as the memory's strength law does, on what the brain makes of its senses: the
         observations themselves for a brain without a code, else their code. Lessons use the
         old journal; recording also sees earlier payments in this batch, in order, each in
@@ -8387,7 +8412,10 @@ class Brain:
         matches = []
         for index, key in enumerate(keys):
             length = lengths * np.linalg.norm(key)
-            alike = np.where(length > 0, (pool @ key) / np.where(length > 0, length, 1.0), 0.0)
+            if np.linalg.norm(key) > 0:
+                alike = np.where(length > 0, (pool @ key) / np.where(length > 0, length, 1.0), 0.0)
+            else:  # keys of no length are one moment, and like no other
+                alike = np.where(lengths > 0, 0.0, 1.0)
             found = np.flatnonzero(live & (alike >= recall.again))[::-1]
             previous = int(found[np.argmax(alike[found])]) if len(found) else -1
             matches.append(previous)
@@ -8502,7 +8530,8 @@ class Brain:
         each paid moment without the recall memory's read, ``heat``, how the acts were drawn
         (``_drawn``), and ``gave``, the share of the brain's acts on each moment that gave each
         motor slot the act's choice (``_given``), and ``keys``, the recall memory's key of each
-        moment (``paid_keys``; ``_journal_keys`` when None). An observation paid again
+        moment (``paid_keys``; ``_journal_keys`` when None, and nothing joins where that
+        settle is refused). An observation paid again
         (``_paid_matches``, on those keys) for the same act, with ``decided`` the same choices
         in the slots the read decided, counts once more and keeps its latest observation, key,
         act, drive, heat and share; paid for another act it begins anew with that act.
@@ -8517,7 +8546,12 @@ class Brain:
             return
         moments, actions, counts = self.paid_moments, self.paid_actions, self.paid_counts
         drives, heats, shares = self.paid_drives, self.paid_heats, self.paid_shares
-        keys = self._journal_keys(x) if keys is None else np.asarray(keys, dtype=float)
+        if keys is None:
+            try:
+                keys = self._journal_keys(x)
+            except RuntimeError:  # a key's settle refused: the payment joins no row
+                return
+        keys = np.asarray(keys, dtype=float)
         held = self.paid_keys if len(counts) else np.zeros((0, keys.shape[1]))
         votes = self._paid_votes
         if votes is None and vote is not None:
@@ -9041,6 +9075,8 @@ class Brain:
             features.append("recall_sense")
         if self.recall is not None and self.recall.match:
             features.append("recall_cache")
+        if len(self.paid_counts):
+            features.append("paid_keys")
         if (self.longterm is not None and self.longterm.strength) or (
                 isinstance(store, SynapticMemory) and bool(store.fade_keep)):
             features.append("strength")
@@ -9190,6 +9226,7 @@ class Brain:
             # the paid acts a rest replays (``recall_consolidation``): a brain that holds none
             # saves none
             metadata["rest_acts"] = len(self.paid_counts)
+            metadata["rest_keyed"] = True
             data["rest/moments"] = self.paid_moments
             data["rest/keys"] = self.paid_keys
             data["rest/actions"] = self.paid_actions
@@ -9837,7 +9874,8 @@ class Brain:
                 result._awaiting = (acted, sensed)
             if "rehearsal" in meta or any(name.startswith("rehearsal/") for name in data):
                 _load_episodes(result, meta, data)
-            if "rest_acts" in meta or any(name.startswith("rest/") for name in data):
+            if ("rest_acts" in meta or "rest_keyed" in meta
+                    or any(name.startswith("rest/") for name in data)):
                 _load_paid_acts(result, meta, data)
             if any(name.startswith("quiet/") for name in data):
                 quiet, recalled = data.get("quiet/drive"), result.recall
