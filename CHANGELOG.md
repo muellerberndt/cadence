@@ -97,12 +97,13 @@
 - `Hearing.steps` and `LogMel.steps` on fewer frames than one step return an empty float32 batch of
   width `mels * window`, where they raised ValueError from a reshape. `Hearing` refuses a `window`
   or `stack` that is not a positive integer (it took 1.5 and `True`, and `Hearing.from_dict`
-  truncated 1.5 to 1) and a NaN or infinite `clip` or `scale`, `windows` refuses the same sizes, and
-  `Hearing.fit` refuses utterances of different band counts, which it broadcast together.
-  `StreamReader` refuses a temperature that is not finite and positive, standardizes one window per
-  step where it standardized ceil(window / stack) and kept the last, and keeps only the samples and
-  frames the next step reads, not a view of each pushed block; the rows it gives the brain are the
-  same as before.
+  truncated 1.5 to 1) and a NaN or infinite `clip` or `scale`; a whole size saved as a float (24.0,
+  as a hearing made with `window=24.0` saved it) still loads as the integer. `windows` refuses the
+  same sizes, and `Hearing.fit` refuses utterances of different band counts, which it broadcast
+  together. `StreamReader` refuses a temperature that is not finite and positive, standardizes one
+  window per step where it standardized ceil(window / stack) and kept the last, and keeps only the
+  samples and frames the next step reads, not a view of each pushed block; the rows it gives the
+  brain are the same as before.
 - `Map.load` refuses a file whose record is not a JSON object with ValueError, where a `null`,
   list or number record failed with AttributeError or TypeError. A file `Map.save` wrote loads as
   before.
