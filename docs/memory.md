@@ -1630,9 +1630,8 @@ off at 0, and off a brain is the brain with importance alone, to the bit.
 
 #### Multi-head consolidation
 
-The combination below requires a checkout containing this change. The published 0.108.1
-package rejects multiple heads with strength. From the repository root, install the checkout
-with `python -m pip install -e .`.
+The combination below needs 0.109.0 or later; 0.108.1 and earlier reject several heads with
+strength.
 
 ```python
 import numpy as np
