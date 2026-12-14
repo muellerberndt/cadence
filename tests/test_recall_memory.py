@@ -204,8 +204,9 @@ def _taught(brain):
 # The taught life's checkpoint was re-recorded at 0.97.1, whose saved lesson report adds
 # demonstration_agreed_slots (#309): without that key the file reads the recorded digest.
 # Re-recorded at 0.109.0, where the composed actor steps 0.1 and its bias 0.01 (1.0 and 0.05 until
-# 0.108.1): every checkpoint saves the new steps, and the lives that learn from outcomes read
-# new acts.
+# 0.108.1) and the two phases that score a sampled act run their whole eligibility budget:
+# every checkpoint saves the new steps, and the lives that learn from outcomes read new acts
+# and efficacies.
 FOUNDERS = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -214,7 +215,7 @@ FOUNDERS = {
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "5ed8398b8b62e90bd2394d6cc58eaff8d209f0f75169ddc67b84bf7c0f57378e",
+        "checkpoint": "3d3f627ad893daf6a490014d9ea1c570812c345ffe1ddd069365f253bde948c1",
     },
     "lived": {
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True,
@@ -225,7 +226,7 @@ FOUNDERS = {
         "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1],
         "format": "cadence-brain/1",
         "names": "73388bfd03b1d7badf6c3be759e8376562d96c9f4052822b96f76e880a7dafef",
-        "checkpoint": "bcfb2c6e212907f1708b91010b4a4d4a5641fd433570f02b7a49780c57c1901e",
+        "checkpoint": "b228fc38e902a7d55e98f2bcae58ae0715938fee921b9eae69ee553bf7087aa4",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
@@ -235,7 +236,7 @@ FOUNDERS = {
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "9c43a1ce1a0db81a7af36799d989c749606d40f085a38a684c6191545d6a2e33",
+        "checkpoint": "c51a50bb31e86f4059434cdc528778d3bf6b390b34893a3c9bb36f53210c2e38",
     },
     "taught": {
         "build": (16, 8, {"modules": (64,), "lateral": 0.0, "seed": 1,

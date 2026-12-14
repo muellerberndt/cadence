@@ -134,12 +134,13 @@ def test_the_controls_bracket_the_task(short):
     assert step["executed_probability"] < 1.0
     assert all(0.3 < p["final"] < 0.7 for p in rows["random"]["phases"])
     assert rows["tabular"]["phases"][0]["final"] >= 0.85
-    # The composed brain through ``step``, its actor at the composed step of 0.1 (bias 0.01).
-    # Seed 0, 100 trials a rule: rule A ends with rule A's greedy choice (approach probabilities
-    # .64, .06, .68 and .13 for the four odours), and the rules end at .72, .59 and .69, below
-    # the declared operating point. At the step of 1.0 composed until 0.108.1 the same life
-    # ended rule A approaching every odour (greedy [1, 1, 1, 1], probabilities .82 to .99) and
-    # the rules at .59, .62 and .55.
+    # The composed brain through ``step``, its actor at the composed step of 0.1 (bias 0.01),
+    # the two phases that score a sampled act run whole. Seed 0, 100 trials a rule: rule A ends
+    # with rule A's greedy choice (approach probabilities .95, .40, .91 and .39 for the four
+    # odours), and the rules end at .70, .69 to .71 and .68 (macOS arm64 and Linux x86-64),
+    # below the declared operating point. At the step of 1.0 composed until 0.108.1, its phases
+    # stopped at the movement tolerance, the same life ended rule A approaching every odour
+    # (greedy [1, 1, 1, 1], probabilities .82 to .99) and the rules at .59, .62 and .55.
     released = nursery.run_life("defaults", 0, 100, {**short, "after": 100})
     assert released["phases"][0]["end_greedy"] == [1, 0, 1, 0]  # rule A's choice, not one action
     assert all(p["final"] < 0.75 for p in released["phases"])  # short of the operating point

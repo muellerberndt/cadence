@@ -96,10 +96,10 @@ def delayed_response(brain: cd.Brain, episodes: int, seed: int) -> float:
 
 
 def test_the_composed_brain_learns_from_reward_to_carry_a_cue_across_a_delay():
-    # Seeds 8 to 13 at the composed actor step of 0.1: 0.75 to 1.00 after 1,500 episodes, 0.89
-    # to 1.00 after 3,000, 0.95 to 1.00 after 6,000; seed 8 reads 0.97 after 2,000. At the step
-    # of 1.0 composed until 0.108.1 they read 0.96 to 1.00 after 1,500 (amplitude 0.3 at the
-    # earlier scale 12 solved 3 of the 6 there, seed 8 not).
+    # Seeds 8 to 13 at the composed actor step of 0.1, the scoring phases run whole: 1.00, 0.99,
+    # 1.00, 0.69, 1.00 and 0.99 after 2,000 episodes. At the step of 1.0 composed until 0.108.1,
+    # the phases stopped at the movement tolerance, they read 0.96 to 1.00 after 1,500 (amplitude
+    # 0.3 at the earlier scale 12 solved 3 of the 6 there, seed 8 not).
     assert delayed_response(cd.Brain.compose(3, 2, seed=8, recall=False), 2000, 8) >= 0.9
 
 
@@ -121,9 +121,10 @@ def contextual_bandit(brain: cd.Brain, seed: int, decisions: int = 600) -> float
 
 
 def test_a_continuing_brain_can_learn_to_ignore_a_history_that_does_not_matter():
-    # Seeds 0 to 5 at the composed actor step of 0.1: 1.00 each (at the step of 1.0 composed
-    # until 0.108.1: 0.60 to 0.96). The 0.81 composition at that step held every seed near
-    # chance (0.22 to 0.28, here 0.22); at the step of 0.1 it reads 0.24 to 0.97.
+    # Seeds 0 to 11 at the composed actor step of 0.1, the two phases that score a sampled act
+    # run whole: 1.00 each (at the step of 1.0 composed until 0.108.1, the phases stopped at the
+    # movement tolerance: 0.60 to 0.96 on seeds 0 to 5). The 0.81 composition at the step of 1.0
+    # holds every seed near chance (0.18 to 0.33, here 0.22).
     actor = {"actor_gamma": 0.0, "actor_lam": 0.0}
     assert contextual_bandit(cd.Brain.compose(4, 4, seed=1, **{"recall": False, **actor}), 1) >= 0.9
     earlier = cd.Brain.compose(

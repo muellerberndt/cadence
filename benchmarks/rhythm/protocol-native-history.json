@@ -21,7 +21,7 @@
   "gates": {"agreement_strictly_above": 0.8, "onset_min": 0.2, "onset_max": 0.3,
             "development_passes": 5, "confirmation_passes": 4,
             "every_prime": "must beat matched untaught, event-only lesion, and every other phase continuation",
-            "preservation": "all planned founders must pass imagination isolation, pending next-learning continuation and restored outputs; candidate, untaught, lesion and restored controls permit no refused act/lesson or exhausted teaching phase; preservation diagnostic sampled actions, eligibility, feedback and imagination must stay below their declared budgets",
+            "preservation": "all planned founders must pass imagination isolation, pending next-learning continuation and restored outputs; candidate, untaught, lesion and restored controls permit no refused act/lesson or exhausted teaching phase; preservation diagnostic sampled actions, feedback and imagination must stay below their declared budgets, and the two phases that score each sampled act run their whole eligibility budget (since 0.109.0)",
             "association_control": "old-recipe scores, refusals, phase exhaustion and exceptions are reported independently; they do not veto candidate admission or erase acquired candidate evidence"},
   "admission": "Full mode runs confirmation only after at least five of all six development founders pass, with every development preservation check passing. Missing/failed founders remain in denominators.",
   "selection": "Trace source was selected on development evidence. Decay 0.2 retains the original timescale; no runtime default changes. Repeating seeds 1601-1605 is a reproduction of the recorded confirmation, not new fresh evidence."

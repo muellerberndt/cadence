@@ -126,8 +126,9 @@ def lived(brain: cd.Brain) -> list[int]:
 # settles from: the lives that teach after an act read new checkpoint digests (their efficacies
 # move by at most 0.0021) and the image life's twelfth act reads 1 where it read 0.
 # Re-recorded at 0.109.0, where the composed actor steps 0.1 and its bias 0.01 (1.0 and 0.05 until
-# 0.108.1): every checkpoint saves the new steps, and the lives that learn from outcomes read
-# new acts.
+# 0.108.1) and the two phases that score a sampled act run their whole eligibility budget:
+# every checkpoint saves the new steps, and the lives that learn from outcomes read new acts
+# and efficacies.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -136,7 +137,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "8f1a5d90895bb3e70babcb04b5401423d7cd7dc104db7899000cf7468473f5d9",
+        "checkpoint": "c2d0d39f0845465ef2bb8176687dd1c07e98514bb57238d9dcc9b7fcf44351db",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
@@ -146,7 +147,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "107e020565692865bc2f29320e9fd62d55657cde641660141308b5ea91ad1f78",
+        "checkpoint": "dea2030dcc77d38f5a799b017294e76f6b507d8703ee17c3c972070956223488",
     },
     "recalled": {  # recall without the position term of 0.89.0: these records predate it
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True, "recall": True, "recall_founder": True,
@@ -166,7 +167,7 @@ FOUNDERS: dict[str, dict] = {
                            "recall_position": 0, "arousal": True}),
         "life": lived,
         "parameters": "2682044117eb96655f6d3e084c547a516c88d0987409bde96cf07d7074f5c49f",
-        "acts": [2, 1, 2, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 2, 0, 0, 0],
+        "acts": [2, 1, 2, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 2, 2, 0, 0],
         "format": "cadence-brain/1",
         "names": "8fc6ffe8ac86a1d325e454c2f5b06d31316374fd1b83a5c3ee68e0cbefd5c1c2",
         "checkpoint": None,
@@ -181,7 +182,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [2, 2, 2, 2, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "0dd66ff8d1b027dd6da6f06db6a87bf840b52b72574c61733db4b214f2700472",
+        "checkpoint": "5fe52e1a2f8c1626e6cf643244af013367edd6b31102689bee3f8b6a21aa3a30",
     },
     "image": {
         # the single-region image brain of earlier releases, wired by hand: the hippocampus
@@ -190,10 +191,10 @@ FOUNDERS: dict[str, dict] = {
         "builder": "single",
         "life": stepped,
         "parameters": "aecb598d8fbf5218c210bd2ad264206e9aae0e706105a6e1255a5c44316abe54",
-        "acts": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
+        "acts": [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1],
         "format": "cadence-brain/1",
         "names": "5f1e68f8add8efd7df5ddde72592d0f57cc6dd16035815256ce47ee57a92ca83",
-        "checkpoint": "b68749f85831346d79e62acaa51083aa56d78af8dc0aa594e52afdceb9c0074a",
+        "checkpoint": "4895d4c2dc88d238f68bc15c434271c440a56ef8699235a2eb53e9e8614eb36a",
     },
 }
 
@@ -266,7 +267,9 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
     """The fixture, the recall founder after its life saved by 0.94.0: it loads, and saved
     again it reloads and saves the same; it continues, and the continued life's checkpoint
     reloads and saves the same; on the NumPy solver the continuation is the recorded one and
-    the same life lived again saves what the loaded fixture saves."""
+    the same life lived again saves the recorded checkpoint. Until 0.108 that was what the
+    loaded fixture saves; since 0.109.0 the phases that score a sampled act run their whole
+    budget, the life's acts are the fixture's and its efficacies others."""
     fixture = FIXTURES / "recalled.npz"
     provenance = json.loads((FIXTURES / "provenance.json").read_text())
     brain = cd.Brain.load(fixture)
@@ -294,7 +297,7 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
         )
         FOUNDERS["recalled"]["life"](relived)
         assert checkpoint_digest(relived.save(tmp_path / "relived.npz")) == (
-            checkpoint_digest(again)
+            "8c0ce56a4110ecf48537a5126da9e4d7ff707a8f447191fd4546ce00f8863666"
         )
     with np.load(fixture, allow_pickle=False) as data:
         meta = metadata(data)

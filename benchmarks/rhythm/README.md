@@ -912,6 +912,10 @@ unmodified receipt, source hashes and execution details. The 66 checkpoint files
 remain in the local run directory recorded there; complete checkpoint verification
 requires those files. This repetition is an audit, not new fresh confirmation.
 
+Since 0.109.0 the two phases that score a sampled act run their whole eligibility budget, so the
+preservation check reads that each of them ran exactly that budget, where the receipts of
+2026-10-09 read them stopped below it by the movement tolerance.
+
 Run into a new directory; full mode enforces development admission before running
 the recorded confirmation seeds. Repeating those seeds is an audit of the original
 confirmation, not a new fresh confirmation:

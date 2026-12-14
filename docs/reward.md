@@ -87,7 +87,7 @@ the composed founders are `gamma=0.9, lam=0.8, eta=1.0, eta_bias=0.05, eta_criti
 | `eta_bias` | `None` | Bias step; `None` derives `eta / 10` at construction |
 | `eta_critic` | `0.05` | Critic step |
 | `dopamine_cap` | `1.0` | Clip of the actor's signal; `0` for none |
-| `eligibility_steps` | `None` | Steps of each reward-nudged phase; `None` uses the learner's `nudged_steps` |
+| `eligibility_steps` | `None` | Steps of each reward-nudged phase, run whole (no movement tolerance stops it); `None` uses the learner's `nudged_steps` |
 | `hold` | `None` | The actor's eligibility decay per moment apart from the critic's; `None` uses `gamma * lam` ([a reward many moments after the decision](#a-reward-many-moments-after-the-decision)) |
 | `entropy` | `0.0` | The policy's entropy in the step ([exploration](#exploration-over-long-reward-lives-opt-in)); `0`: none |
 | `consolidation` | `0.0` | What lessons taught, kept from reward steps synapse by synapse ([consolidation](#consolidation-opt-in)); `0`: none |

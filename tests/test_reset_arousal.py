@@ -331,16 +331,17 @@ def test_the_documented_bandit_counts(bandit: dict[tuple[str, str, int], list[Mo
     assert counts("moved", "keep", 0, last=40) == [40, 40, 40, 38, 40]
     # the same arm pays as before: kept at every moment, calm at every moment
     assert all(m[:2] == (0, False) for seed in range(5) for m in bandit[("same", "keep", seed)])
-    # after either reset the first 7 to 12 moments settle from rest at 32 sweeps each; the
+    # after either reset the first 7 to 11 moments settle from rest at 32 sweeps each; the
     # brain living on needs no sweep
     for arm in ("reset", "keep"):
-        for seed, lead in enumerate((12, 8, 7, 11, 7)):
+        for seed, lead in enumerate((10, 7, 7, 11, 7)):
             sweeps = [m[3] for m in bandit[("same", arm, seed)]]
             assert sweeps[:lead] == [32] * lead and not any(sweeps[lead:])
     assert not any(m[3] for seed in range(5) for m in bandit[("same", "none", seed)])
-    # the arm pays 2.0: aroused at none of 600 decisions after a kept reset or without a reset
-    # (at the actor step of 1.0, composed until 0.108.1: 9 and 6 of 600)
-    assert counts("more", "keep", 1) == [0] * 5
+    # the arm pays 2.0: aroused at 3 of 600 decisions after a kept reset and at none without a
+    # reset (at the actor step of 1.0 composed until 0.108.1, its scoring phases stopped at the
+    # movement tolerance: 9 and 6 of 600)
+    assert counts("more", "keep", 1) == [0, 3, 0, 0, 0]
     assert counts("more", "none", 1) == [0] * 5
     assert counts("more", "keep", 1, last=40) == [0] * 5
 
@@ -468,24 +469,25 @@ def _compact(state: dict[str, Any]) -> list[float]:
 # settles from: the lives that teach after an act read new checkpoint digests (their efficacies
 # move by at most 0.0021).
 # Re-recorded at 0.109.0, where the composed actor steps 0.1 and its bias 0.01 (1.0 and 0.05 until
-# 0.108.1): every checkpoint saves the new steps, and the lives that learn from outcomes read
-# new acts.
+# 0.108.1) and the two phases that score a sampled act run their whole eligibility budget:
+# every checkpoint saves the new steps, and the lives that learn from outcomes read new acts
+# and efficacies.
 FOUNDERS: dict[str, dict[str, Any]] = {
     "adult": {
         "build": (1, 2, {"modules": (16,), "seed": 0, "arousal": True}),
         "life": _adult,
         "digest": "32f58e96ba5ed96a5b25207c07f1c01618c02af6b80c7cbf915f8c9b16e35a9f",
         "acts": (
-            "10000100011010101000000000110000000001100000010000001000000000000001000101000110"
-            "00000001001101110111000000000000000000000000000000000000000000000000000000000000"
-            "0000011111101101011101"
+            "10000100011010001000000000110000000000100000000000000000000000000001000001000110"
+            "00000000000100110110000000000000000000000000000000000000000000000000000000000000"
+            "0001111110110101110101"
         ),
         "left": [
-            [0.002147528019914982, 123, 150, 100, 0.07599278888333974, 0.965964027809708, 0.44272889858537534, 0.31192592754473064, 151, 51, 100, 160, 2816, 867],
+            [0.0011901270995864812, 132, 150, 100, 0.05578682819050175, 0.9788534751303102, 0.47259997251959784, 0.3103853169695812, 151, 51, 100, 96, 2400, 2640],
         ],
         "format": "cadence-brain/1",
         "names": "51719b2e743a574301384fd5a9fd16fd200f979ba8585760a6db73faaaa43233",
-        "checkpoint": "845554eba1924b1148c05e63283cfc7c43725398b6356e2a6dcb71f1b094e8de",
+        "checkpoint": "c895898404e4f3ce55596afd78ec5d743c00dd3d1d5f36cedb8bee093341507a",
     },
     # recall without the position term of 0.89.0: the acts predate it; the checkpoint names
     # recall_position=0, which differs from its founder
@@ -497,12 +499,12 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "digest": "bf4d075047bb0d0713d3ab20312bd17853820de818de29e228b2edaf5bcdd26c",
         "acts": "111101100100011101101111111001111",
         "left": [
-            [1.0239586730144221, 11, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.021542175114927644, 14, 0, 14, 0, 192, 143],
-            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 288, 217],
+            [1.0239627017078958, 11, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.02154233981975496, 14, 0, 14, 0, 192, 414],
+            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 288, 648],
         ],
         "format": "cadence-brain/1",
         "names": "e78b45e964572a6df43fb29ef5d436b89ce341e486e4f55a1708b355cacefd00",
-        "checkpoint": "db01654234fdd285b1d5e08b57cd25a87faae1c17368e6aa66a7f6543ba9e3ac",
+        "checkpoint": "2c877e5f3f3d5e84217685af315a7364dc058ff59efcab9a17e4da7b6a9a228b",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "arousal": True, "memory_choice": True}),
@@ -510,12 +512,12 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "digest": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
         "acts": "111111011111111111111110011111111",
         "left": [
-            [0.24908158055584884, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.01628193069976354, 14, 0, 14, 0, 192, 195],
-            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 352, 310],
+            [0.24908077509011858, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.016281782062516882, 14, 0, 14, 0, 192, 417],
+            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 352, 656],
         ],
         "format": "cadence-brain/1",
         "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "26ef1b1cb463ff307f47540dfe4e9d44ca424725208ee9cce61af0fa179d60b0",
+        "checkpoint": "3dfd6b8768ffbed4f32d8925cd5eb2e4666d1503bf69d7153c36a359fdd39391",
     },
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3}),
@@ -525,7 +527,7 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "left": [],
         "format": "cadence-brain/1",
         "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "8ca13311295eac554ce547eacff08fbdd8db47653542107f27a47d2b5cefe937",
+        "checkpoint": "85df4a378b12cce6b2a470f3554075f63c0dc983770be79bb9ea7f533680ea98",
     },
 }
 
