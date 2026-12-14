@@ -8272,9 +8272,8 @@ class Brain:
         never below zero, ``(rows, slots)``. An act's need is the most any of its slots
         rises: a read that decides one slot of several is needed for the act."""
         rows, slots = len(gave), self.learner.slot_count
-        return np.maximum(
-            np.reshape(gave, (rows, slots)) - np.reshape(without, (rows, slots)), 0.0
-        )
+        rise = np.reshape(gave, (rows, slots)) - np.reshape(without, (rows, slots))
+        return np.asarray(np.maximum(rise, 0.0), dtype=float)
 
     def _decided(self, action: np.ndarray, decided: np.ndarray) -> np.ndarray:
         """The labels of a consolidation lesson: the act's choice in each motor slot the read
