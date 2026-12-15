@@ -2441,6 +2441,52 @@ if njit is not None:
                 trace_bias[b, i] = t
                 step_bias[i] += d * t
 
+    @_compiled
+    def _trace_energy_step(
+        trace: np.ndarray,
+        trace_bias: np.ndarray,
+        decay: float,
+        s_plus: np.ndarray,
+        s_minus: np.ndarray,
+        pre: np.ndarray,
+        post: np.ndarray,
+        span: float,
+        delta: np.ndarray,
+        energy: np.ndarray,
+        energy_bias: np.ndarray,
+        step_scale: np.ndarray,
+        step_bias: np.ndarray,
+    ) -> None:
+        """``_trace_step`` with each row's dopamine over one plus the squares of its synapses' new
+        eligibility, weighted by ``energy``, and those of its neurons' by ``energy_bias`` (one
+        number, or one each): two passes per row, the eligibility's and the weighted sum's."""
+        batch, edges = trace.shape
+        n = trace_bias.shape[1]
+        each, each_bias = len(energy) > 1, len(energy_bias) > 1
+        for e in range(edges):
+            step_scale[e] = 0.0
+        for i in range(n):
+            step_bias[i] = 0.0
+        for b in range(batch):
+            squares = 0.0
+            for e in range(edges):
+                a_plus, a_minus = s_plus[b, pre[e]], s_minus[b, pre[e]]
+                b_plus, b_minus = s_plus[b, post[e]], s_minus[b, post[e]]
+                c = (a_plus * (b_plus - b_minus) + (a_plus - a_minus) * b_minus) / span
+                t = decay * trace[b, e] + c
+                trace[b, e] = t
+                squares += (energy[e] if each else energy[0]) * t * t
+            for i in range(n):
+                c = (s_plus[b, i] - s_minus[b, i]) / span
+                t = decay * trace_bias[b, i] + c
+                trace_bias[b, i] = t
+                squares += (energy_bias[i] if each_bias else energy_bias[0]) * t * t
+            d = delta[b] / (batch * (1.0 + squares))
+            for e in range(edges):
+                step_scale[e] += d * trace[b, e]
+            for i in range(n):
+                step_bias[i] += d * trace_bias[b, i]
+
 
 def trace_step(
     trace: np.ndarray,
@@ -2452,24 +2498,28 @@ def trace_step(
     post: np.ndarray,
     span: float,
     delta: np.ndarray,
+    energy: tuple[Any, Any] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Fused three-factor step: returns ``(step_scale, step_bias)``; traces are updated in place."""
+    """Fused three-factor step: returns ``(step_scale, step_bias)``; traces are updated in place.
+    With ``energy``, each row's dopamine is divided by one plus the squares of its synapses' new
+    eligibility, weighted by ``energy[0]``, and those of its neurons', weighted by ``energy[1]``:
+    one number, or one per synapse and per neuron (``ActorCritic._energy``)."""
     assert available()
     step_scale = np.empty(trace.shape[1])
     step_bias = np.empty(trace_bias.shape[1])
-    _trace_step(
-        trace,
-        trace_bias,
-        float(decay),
-        s_plus,
-        s_minus,
-        pre,
-        post,
-        float(span),
-        np.ascontiguousarray(delta, dtype=np.float64),
-        step_scale,
-        step_bias,
-    )
+    delta = np.ascontiguousarray(delta, dtype=np.float64)
+    if energy is None:
+        _trace_step(
+            trace, trace_bias, float(decay), s_plus, s_minus, pre, post, float(span), delta,
+            step_scale, step_bias,
+        )
+    else:
+        _trace_energy_step(
+            trace, trace_bias, float(decay), s_plus, s_minus, pre, post, float(span), delta,
+            np.atleast_1d(np.asarray(energy[0], dtype=np.float64)),
+            np.atleast_1d(np.asarray(energy[1], dtype=np.float64)),
+            step_scale, step_bias,
+        )
     return step_scale, step_bias
 
 

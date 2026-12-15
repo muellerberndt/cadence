@@ -148,6 +148,39 @@ def test_a_lesson_and_the_dopamine_each_teach_the_gains():
     assert all(0.0 <= gain <= Hearing.BOUND for gain in brain.carried_gains.values())
 
 
+def test_an_outcome_moves_a_gain_by_its_dopamine():
+    """Under reward a gain's step is ``rate * delta * z / (1 + z^2)`` on its own eligibility
+    ``z``: an outcome the critic expected moves no gain, and one a tenth as surprising moves it
+    a tenth as far. A step normalized by its own size walked at random under reward."""
+    brain = brain_of(carried_gain=0.01)
+    actor, hearing = brain.basal_ganglia, brain.hearing
+    actor.trace_hearing = np.array([[2.0], [-0.5]])
+    actor._hearing_step(np.zeros(2))
+    assert brain.carried_gains == {"trace": 1.0} and not hearing.second.any()
+    moved = []
+    for size in (1.0, 0.1):
+        hearing.set(hearing.routes[0], 1.0)
+        actor._hearing_step(size * np.array([1.0, -1.0]))
+        moved.append(brain.carried_gains["trace"] - 1.0)
+    np.testing.assert_allclose(moved[0], 0.01 * (2.0 / 5.0 + 0.5 / 1.25) / 2)
+    np.testing.assert_allclose(moved[1], 0.1 * moved[0])
+    # an actor that takes no step teaches no gain
+    still = brain_of(carried_gain=0.01, actor_eta=0.0)
+    still.basal_ganglia.trace_hearing = np.array([[2.0], [-0.5]])
+    still.basal_ganglia._hearing_step(np.ones(2))
+    assert still.carried_gains == {"trace": 1.0}
+
+
+def test_gains_stay_calm_under_a_reward_that_says_nothing():
+    """Rewards drawn beside every act: after 1,000 outcomes each gain is near its working value."""
+    brain = brain_of(carried_gain=0.01, history_decays=(0.0,))
+    rng = np.random.default_rng(11)
+    brain.act(rng.random((1, 6)))
+    for _ in range(1000):
+        brain.step(rng.random((1, 6)), reward=rng.normal(size=1), done=np.zeros(1, dtype=bool))
+    assert all(0.7 < gain < 1.3 for gain in brain.carried_gains.values()), brain.carried_gains
+
+
 def test_a_lesson_of_another_batch_reads_its_memory_as_silence():
     brain = brain_of(carried_gain=0.01)
     rng = np.random.default_rng(5)

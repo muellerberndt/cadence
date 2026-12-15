@@ -129,6 +129,9 @@ def lived(brain: cd.Brain) -> list[int]:
 # 0.108.1) and the two phases that score a sampled act run their whole eligibility budget:
 # every checkpoint saves the new steps, and the lives that learn from outcomes read new acts
 # and efficacies.
+# Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
+# credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
+# value reads as recorded before.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -136,18 +139,18 @@ FOUNDERS: dict[str, dict] = {
         "parameters": "8d42b245bdc9b36499675f913258d4ca9e532a91ad39a0bda82b666e4a441837",
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
         "format": "cadence-brain/1",
-        "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "c2d0d39f0845465ef2bb8176687dd1c07e98514bb57238d9dcc9b7fcf44351db",
+        "names": "a6ed98291d45f649c6219e13872602f99280ae1a942a27fc4f7cf4e1c548c253",
+        "checkpoint": "8586bd8f9716fc2ecebe80b8e8cc2d7614ad1d41d633dc0cdafd4c99caaaf1c4",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
                          "recall": False}),
         "life": lived,
         "parameters": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
-        "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
         "format": "cadence-brain/1",
-        "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "dea2030dcc77d38f5a799b017294e76f6b507d8703ee17c3c972070956223488",
+        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
+        "checkpoint": "881302fad4dc7220930122e9ab056de95487357e0e5c4317dfacffc983cd28e6",
     },
     "recalled": {  # recall without the position term of 0.89.0: these records predate it
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True, "recall": True, "recall_founder": True,
@@ -155,9 +158,9 @@ FOUNDERS: dict[str, dict] = {
                          "efference_amplitude": 1.0, "memory_choice": True}),
         "life": lived,
         "parameters": "bf4d075047bb0d0713d3ab20312bd17853820de818de29e228b2edaf5bcdd26c",
-        "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1],
+        "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1],
         "format": "cadence-brain/1",
-        "names": "272cd7aa87c6eb361ba04b442ba83f88b5d63f2acfdf46de8aecf36e40ac76bd",
+        "names": "a890f55547e590d1d61f295f1fc9fecf6813146d4f68a53011327c092d7dd4c5",
         "checkpoint": None,
     },
     "boundary": {
@@ -167,9 +170,9 @@ FOUNDERS: dict[str, dict] = {
                            "recall_position": 0, "arousal": True}),
         "life": lived,
         "parameters": "2682044117eb96655f6d3e084c547a516c88d0987409bde96cf07d7074f5c49f",
-        "acts": [2, 1, 2, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 2, 2, 0, 0],
+        "acts": [2, 1, 2, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 1, 0, 0, 0],
         "format": "cadence-brain/1",
-        "names": "8fc6ffe8ac86a1d325e454c2f5b06d31316374fd1b83a5c3ee68e0cbefd5c1c2",
+        "names": "cb245f50898f77dfffded280aa0508657090095a821762d270563ceda0dc096d",
         "checkpoint": None,
     },
     "wide": {
@@ -179,10 +182,10 @@ FOUNDERS: dict[str, dict] = {
                              "arousal": True, "recall": False}),
         "life": lived,
         "parameters": "1eac71c04400948031c90dc1b00bd09f3cc5068037a88e69e6d3af225e0b89ae",
-        "acts": [2, 2, 2, 2, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "acts": [2, 2, 2, 1, 0, 2, 2, 0, 2, 2, 0, 2, 0, 1, 2, 2, 2],
         "format": "cadence-brain/1",
-        "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "5fe52e1a2f8c1626e6cf643244af013367edd6b31102689bee3f8b6a21aa3a30",
+        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
+        "checkpoint": "8f5b1af47c444b0762563db1645219cfc67256491c1cf520c016dfcfb0c04344",
     },
     "image": {
         # the single-region image brain of earlier releases, wired by hand: the hippocampus
@@ -191,10 +194,10 @@ FOUNDERS: dict[str, dict] = {
         "builder": "single",
         "life": stepped,
         "parameters": "aecb598d8fbf5218c210bd2ad264206e9aae0e706105a6e1255a5c44316abe54",
-        "acts": [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1],
+        "acts": [1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1],
         "format": "cadence-brain/1",
-        "names": "5f1e68f8add8efd7df5ddde72592d0f57cc6dd16035815256ce47ee57a92ca83",
-        "checkpoint": "4895d4c2dc88d238f68bc15c434271c440a56ef8699235a2eb53e9e8614eb36a",
+        "names": "f2424876cf58da2f2821648e3c9cbf2361ba4bc246a3787fb48e6437f19552f0",
+        "checkpoint": "8de7dc45adc893271db9a397374c5b3e40e69d83b2127b36b9f97e88ae3de38d",
     },
 }
 
@@ -289,11 +292,15 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
         inputs, actions, options = FOUNDERS["recalled"]["build"]
         # the fixture's genes: its life began under 0.84.3, whose need scale of zero is the
         # expert route's value since the constant of 0.93.0 (the founder's arousal law otherwise),
-        # and its actor stepped at 1.0 and 0.05, the composed steps until 0.108.1
+        # and its actor took the plain step of 0.109.0 and earlier at 1.0 and 0.05, the composed
+        # steps until 0.108.1
         founder = cd.Brain.compose(inputs, actions, **{"recall": False, **options}).arousal.config
         relived = cd.Brain.compose(
             inputs, actions, **{"recall": False, **{**options, "arousal": replace(founder, need_scale=0.0)}},
-            actor_eta=1.0, actor_eta_bias=0.05,
+            reward=cd.ActorCriticConfig(
+                gamma=0.9, lam=0.8, eta=1.0, eta_bias=0.05, eta_critic=0.3, dopamine_cap=1.0,
+                eligibility_steps=12, centred=False,
+            ),
         )
         FOUNDERS["recalled"]["life"](relived)
         assert checkpoint_digest(relived.save(tmp_path / "relived.npz")) == (

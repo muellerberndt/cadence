@@ -70,7 +70,7 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
                                     "rows, a constant; "
                                     "learning=LearnerConfig(rehearsal_capacity=...) moves it as "
                                     "an expert; cadence 0.94.0 takes it"),
-    "actor_dopamine_cap": ("0.93.0", 1.0, "a composed brain's dopamine saturates at 1.0, a "
+    "actor_dopamine_cap": ("0.93.0", 10.0, "a composed brain's dopamine saturates at 10, a "
                            "constant; reward=ActorCriticConfig(dopamine_cap=...) moves it as "
                            "an expert; cadence 0.92.1 takes it"),
     "actor_eligibility_steps": ("0.93.0", 12, "a composed brain scores a sampled action's "
@@ -110,7 +110,7 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
 # a checkpoint carries and loads the expert's value as it does every field.
 CONSTANTS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "learning": MappingProxyType({"beta": 0.1, "momentum": 0.9, "rehearsal_capacity": 512}),
-    "actor": MappingProxyType({"dopamine_cap": 1.0, "eligibility_steps": 12}),
+    "actor": MappingProxyType({"dopamine_cap": 10.0, "eligibility_steps": 12, "centred": True}),
     "arousal": MappingProxyType({"need_scale": 0.1}),
 })
 # Learning settings the teaching point sets (``teaching=``); ``learning=LearnerConfig(...)``
@@ -147,7 +147,16 @@ CONSTANT_SCALES = {"history": 1.2, "recall": 1.2}
 
 def removed(name: str) -> str:
     """The one sentence that refuses a retired public name (``RETIRED``): the release that
-    retired it and what the brain does instead."""
+    retired it and what the brain does instead; or the name of a constant that never was a
+    setting (``CONSTANTS``)."""
+    if name not in RETIRED:
+        prefix, _, field = name.partition("_")
+        kind = {"learning": "learning=LearnerConfig", "actor": "reward=ActorCriticConfig",
+                "arousal": "arousal=ArousalConfig"}[prefix]
+        return (
+            f"{name} is a constant of a composed brain, {CONSTANTS[prefix][field]!r}: "
+            f"{kind}({field}=...) moves it as an expert"
+        )
     release, _, instead = RETIRED[name]
     return f"{name} was retired in {release}: {instead}"
 

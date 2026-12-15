@@ -38,7 +38,8 @@ def test_no_history_composes_the_brain_without_it():
     extra = heard.parameters() - plain.parameters()
     synapses = len(heard.connectome.pre) - len(plain.connectome.pre)
     neurons = heard.connectome.n - plain.connectome.n
-    assert extra == synapses + neurons + 1  # its synapses, its neurons' biases and its gain
+    # its synapses, its neurons' biases, what the critic reads of each, and its gain
+    assert extra == synapses + 2 * neurons + 1
 
 
 @pytest.mark.parametrize("options", [{"recall": False}, {"recall_founder": True},

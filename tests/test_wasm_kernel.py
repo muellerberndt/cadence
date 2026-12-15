@@ -5,6 +5,7 @@ exports one for one. The kernels themselves are checked in a browser
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -61,19 +62,21 @@ def test_the_module_holds_a_kernel_of_every_name_fused_calls() -> None:
         _wasm.install(namespace)
     finally:
         _wasm._EXPORTS = held
-    source = (ROOT / "src" / "cadence" / "fused.py").read_text()
-    called = set(re.findall(r"\b(_[a-z_]+|rows_finite)\(", source))
-    defined = set(re.findall(r"^\s+def (_[a-z_]+|rows_finite)\(", source, re.M))
     for name in ("_kernel", "_kernel_parallel", "_residual_kernel", "_residual_kernel_parallel",
                  "_solve_rows", "_fast_solve", "_publish", "_standing", "rows_finite",
-                 "_trace_step", "_place", "_pick", "_group_power", "_divisor", "_plain",
-                 "_moments", "_step", "_tied", "_add_episode_terms", "_clear_choice"):
+                 "_trace_step", "_trace_energy_step", "_place", "_pick", "_group_power", "_divisor",
+                 "_plain", "_moments", "_step", "_tied", "_add_episode_terms", "_clear_choice"):
         assert name in namespace, name
-    # every compiled kernel the Python wrappers call is one the module stands in for
-    wrappers = {"_launch", "_publish", "_standing", "_solve_rows", "_fast_solve", "_trace_step",
-                "_group_power", "_add_episode_terms", "_clear_choice"}
-    assert wrappers & called <= set(namespace) | {"_launch"}
-    assert "_solve_rows" in defined
+    # every compiled kernel a function of ``fused.py`` calls from Python is one the module stands
+    # in for: a kernel without its twin would run as Python in a browser, or not at all
+    tree = ast.parse((ROOT / "src" / "cadence" / "fused.py").read_text())
+    kernels = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+               and "_compiled" in {getattr(mark, "id", "") for mark in node.decorator_list}}
+    called = {call.func.id for node in tree.body if isinstance(node, ast.FunctionDef)
+              for call in ast.walk(node)
+              if isinstance(call, ast.Call) and isinstance(call.func, ast.Name)}
+    assert {"_solve_rows", "_trace_step", "_trace_energy_step"} <= kernels & called
+    assert kernels & called <= set(namespace)
 
 
 def test_a_brain_reads_the_same_with_the_module_absent() -> None:

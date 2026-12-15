@@ -89,14 +89,24 @@ def names(release: str) -> list[str]:
     return [name for name in held if name in PATCH.get(release, held)]
 
 
-def compose(name: str) -> Any:
-    options = dict(PANEL[name][1])
+def earlier_actor() -> dict[str, Any]:
+    """The keywords that compose the actor every release up to 0.109.0 holds: its step is the plain
+    ``eta * dopamine * eligibility``. A release that knows no other is given none."""
+    config: Any = cd.ActorCriticConfig
+    if "centred" not in config.__dataclass_fields__:
+        return {}
+    return {"reward": config(gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3,
+                             dopamine_cap=1.0, eligibility_steps=12, centred=False)}
+
+
+def compose(name: str, **actor: Any) -> Any:
+    options = {**PANEL[name][1], **actor}
     common = {"modules": (8,), "seed": 1, "backend": "cpu"}
     if name != "default":
         common["recall_capacity"] = 16
     if name == "map_by_hand":
         held = small_map()
-        brain = cd.Brain.compose(held.count + held.units, 3, **common)
+        brain = cd.Brain.compose(held.count + held.units, 3, **common, **options)
         brain.space = held
         return brain
     if name == "map_named":

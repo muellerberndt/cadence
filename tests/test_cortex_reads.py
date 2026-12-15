@@ -66,7 +66,8 @@ def test_both_is_the_code_brain_plus_the_observation_and_its_projection():
     assert int((~kept).sum()) == 40 * 16  # one synapse a pair, into the first module
     assert np.array_equal(both.learner.brain.efficacy[kept], code.learner.brain.efficacy)
     assert np.array_equal(both.learner.brain.bias[: old.n], code.learner.brain.bias)
-    assert both.parameters() == code.parameters() + 40 * 16 + 40
+    # its synapses, its neurons' biases and the critic's weights on them
+    assert both.parameters() == code.parameters() + 40 * 16 + 2 * 40
     # every memory is the code brain's
     assert both.code_width == code.code_width == 64
     for name in ("sensory", "history", "recall", "next"):

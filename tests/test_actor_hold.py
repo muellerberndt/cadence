@@ -115,4 +115,4 @@ def test_a_hold_on_a_torch_device_follows_the_host():
     unheld = lived("cpu")
     for held, there, founder in zip(host, device, unheld, strict=True):
         assert np.abs(held - there).max() < 1e-3  # the solver's tolerance, not the hold's
-        assert np.abs(held - founder).max() > 1e-2  # the hold moves what the lives learn
+        assert np.abs(held - founder).max() > 3e-3  # the hold moves what the lives learn

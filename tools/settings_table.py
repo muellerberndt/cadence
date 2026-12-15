@@ -6,7 +6,7 @@
 Every name ``Brain.compose`` takes and a user can set is found by probing: each candidate from
 the library's own tables is passed alone to a small brain with a value no validator accepts, and
 a name refused as unknown is not taken. Names refused at any value (the learner fields a teaching
-point sets), retired names and ``image`` (the picture learned fields read, set by ``inputs``) are
+point sets, the composed brain's constants), retired names and ``image`` (the picture learned fields read, set by ``inputs``) are
 left out. Each setting's value is a new brain's: what ``describe()`` reports for brains composed
 with each part, else the founders the library holds (``Recall``, the long-term records, the held
 message, the learned code, maturity, the configurations), else the default of the signature.
@@ -73,7 +73,8 @@ def settable() -> list[str]:
     cd = _cadence()
     from cadence import _configuration as cfg
 
-    left_out = set(cfg.RETIRED) | set(cfg._TAUGHT) | {"image", "inputs", "actions"}
+    constants = {f"{part}_{name}" for part, held in cfg.CONSTANTS.items() for name in held}
+    left_out = set(cfg.RETIRED) | set(cfg._TAUGHT) | constants | {"image", "inputs", "actions"}
     taken = {"inputs", "actions"}
     for name in sorted(candidates() - left_out):
         try:

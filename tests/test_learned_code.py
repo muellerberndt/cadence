@@ -152,6 +152,9 @@ def taught(brain: cd.Brain) -> list[int]:
 # Re-recorded at 0.109.0, whose composed actor steps 0.1 with bias 0.01 (1.0 and 0.05 until
 # 0.108.1) and whose two phases that score a sampled act run their whole eligibility budget:
 # the descriptions, acts and checkpoints after a life.
+# Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
+# credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
+# value reads as recorded before.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3}),
@@ -159,19 +162,19 @@ FOUNDERS: dict[str, dict] = {
         "parameters": "8d42b245bdc9b36499675f913258d4ca9e532a91ad39a0bda82b666e4a441837",
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
         "format": "cadence-brain/1",
-        "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "c2d0d39f0845465ef2bb8176687dd1c07e98514bb57238d9dcc9b7fcf44351db",
+        "names": "a6ed98291d45f649c6219e13872602f99280ae1a942a27fc4f7cf4e1c548c253",
+        "checkpoint": "8586bd8f9716fc2ecebe80b8e8cc2d7614ad1d41d633dc0cdafd4c99caaaf1c4",
         "describe": "ced38153f15228a2aa09aaabac7b705813b461b8ca85f8c14f4ba642dd81355b",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True}),
         "life": lived,
         "parameters": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
-        "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
         "format": "cadence-brain/1",
-        "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "dea2030dcc77d38f5a799b017294e76f6b507d8703ee17c3c972070956223488",
-        "describe": "179c296c328846e38b82935dbc5ec9d95d27a56f0630ad080dbfaa07f4b46bcf",
+        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
+        "checkpoint": "881302fad4dc7220930122e9ab056de95487357e0e5c4317dfacffc983cd28e6",
+        "describe": "85a9eb78e9ef8dcbde609d2b94662e493654aceaf0c882de1614c9cabeceb332",
     },
     # recall without the position term of 0.89.0: the acts and parameters predate it; the
     # description and the checkpoint name recall_position=0, which differs from its founder
@@ -181,10 +184,10 @@ FOUNDERS: dict[str, dict] = {
                          "efference_amplitude": 1.0, "memory_choice": True}),
         "life": lived,
         "parameters": "bf4d075047bb0d0713d3ab20312bd17853820de818de29e228b2edaf5bcdd26c",
-        "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1],
+        "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1],
         "format": "cadence-brain/1",
-        "names": "272cd7aa87c6eb361ba04b442ba83f88b5d63f2acfdf46de8aecf36e40ac76bd",
-        "checkpoint": "8a71ccd2a2dd01bf21dd845ca78ee04b33a5d4606d7f8450d87fadeeb382b67a",
+        "names": "a890f55547e590d1d61f295f1fc9fecf6813146d4f68a53011327c092d7dd4c5",
+        "checkpoint": "abaff8a6a777cce602a6257e094f36e33785efa2981360f9cc8937277c77f77b",
         "describe": "caa37c34b9723511ce912ae8b1300d09fcb77a6648e4589bf5b6a84b5fbf5a28",
     },
     "taught": {
@@ -195,7 +198,7 @@ FOUNDERS: dict[str, dict] = {
         "acts": [4, 7, 1, 0, 0, 4, 4, 4, 0, 4, 4, 4, 0, 0, 7, 3, 0, 0, 7, 4, 0, 0, 7, 4, 1, 0, 0, 4, 3, 0, 0, 1, 0, 6, 0, 5, 0, 0, 0, 1],
         "format": "cadence-brain/1",
         "names": "0aab0d179b44428d742d358f48b22b0571e9fd78c4cefa76ad52551d9920c16e",
-        "checkpoint": "e5f39653e910dcaece9e043d9cc7d36a94a21c461d1098b69118f09adfd2e86b",
+        "checkpoint": "3ba78c50a694cda5a51c6bf576d759f754d5d66cbebe9246d5e5e2fea2bbd910",
         "describe": "de2e09620877915d1e02ab295531f19a6056f63b8f6aae71d9c23e74aeac2d07",
     },
     "wide": {
@@ -203,11 +206,11 @@ FOUNDERS: dict[str, dict] = {
                              "arousal": True}),
         "life": lived,
         "parameters": "1eac71c04400948031c90dc1b00bd09f3cc5068037a88e69e6d3af225e0b89ae",
-        "acts": [2, 2, 2, 2, 1, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "acts": [2, 2, 2, 1, 0, 2, 2, 0, 2, 2, 0, 2, 0, 1, 2, 2, 2],
         "format": "cadence-brain/1",
-        "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "5fe52e1a2f8c1626e6cf643244af013367edd6b31102689bee3f8b6a21aa3a30",
-        "describe": "76626751b8871ab3282c5299a1d7f0f962b54f7112426fec620854faae8a8ea2",
+        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
+        "checkpoint": "8f5b1af47c444b0762563db1645219cfc67256491c1cf520c016dfcfb0c04344",
+        "describe": "b895333152fa5833d2aeaca9b99ed3bbcffc9d19155cd1dcbf8c8d6c91079ab9",
     },
 }
 
@@ -277,19 +280,20 @@ def region_digest(brain: cd.Brain, acts: list[int], path: Path) -> str:
 # move by at most 0.0021), and the region life's acts differ at one of its 40.
 # Re-recorded at 0.109.0, whose composed actor steps 0.1 with bias 0.01 (1.0 and 0.05 until
 # 0.108.1) and whose two phases that score a sampled act run their whole eligibility budget.
+# Re-recorded at 0.110.0 with the founders above, for the same step.
 REGION_FOUNDERS: dict[str, dict] = {
     "region": {
         "build": (16, 8, {"modules": (24,), "seed": 5, "learned_code": 16, "recall": True, "recall_founder": True,
                           "recall_position": 0}),  # recorded before the position term
         "life": taught,
-        "digest": "f7019d387eb314a73bfca192288d684a18b947dd99e14992ebc26b6e2db91c93",
+        "digest": "f727195b2383bc4b44e97a2a1420ee059da846ad9d61811c9bb75d6035b4b6a6",
     },
     "region_fields": {
         "build": (16, 4, {"modules": (24,), "seed": 6, "learned_code": 16,
                           "learned_code_fields": (8, 8), "memory_choice": True,
                           "arousal": True}),
         "life": lived,
-        "digest": "095dbbb540f867900230c33a9f0edf4f48df417f16206003b285d11dfb3d8316",
+        "digest": "34112ea229ca02dc6dfd788e6f83d53c797aed34ef4159828814ad49487d8e6a",
     },
 }
 

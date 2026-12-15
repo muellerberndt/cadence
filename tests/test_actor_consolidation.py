@@ -35,9 +35,9 @@ def captured(brain: Brain, moments: int = 3) -> list[tuple[np.ndarray, np.ndarra
     steps = []
     apply = brain.learner.apply
 
-    def record(scale, bias):
+    def record(scale, bias, *usual):
         steps.append((np.array(scale, dtype=float), np.array(bias, dtype=float)))
-        return apply(scale, bias)
+        return apply(scale, bias, *usual)
 
     brain.learner.apply = record
     life(brain, moments)

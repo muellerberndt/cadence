@@ -1685,6 +1685,28 @@ class _StoreOnDevice:
 
 # -- the critic
 
+# The unit a composed brain's critic reads a neuron's activity in, about the spread of a working
+# neuron's. Beside activities read in it the constant input, one, counts as one neuron more; read
+# bare it would hold most of the eligibility's energy, and the weights would barely learn.
+SPREAD = 0.3
+
+
+def critic_step(trace: Any, delta: Any, usual: Any) -> Any:
+    """Each row's step of the critic's weights and, last, of its constant, before the rate:
+    ``delta x / (1 + |x|^2)`` on the row's eligibility. ``x`` is the eligibility of every
+    neuron's activity about its ``usual`` one, in units of ``SPREAD``, beside the constant
+    input's, and the constant takes back the value the new weights carry of the usual activity.
+    ``usual`` None: ``x`` is the eligibility as it is, the step of a brain saved before 0.110.0.
+    One form for the arrays of the host and of both devices."""
+    if usual is None:
+        return delta[:, None] * (trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True)))
+    x = 1.0 * trace
+    x[:, :-1] = (trace[:, :-1] - trace[:, -1:] * usual) / SPREAD
+    step = delta[:, None] * (x / (1.0 + (x * x).sum(axis=1, keepdims=True)))
+    step[:, :-1] = step[:, :-1] / SPREAD
+    step[:, -1] = step[:, -1] - (step[:, :-1] * usual).sum(axis=1)
+    return step
+
 
 class _CriticOnDevice:
     """A critic's weights and eligibility on the device of its brain (``ActorCritic``'s equations):
@@ -1731,27 +1753,30 @@ class _CriticOnDevice:
         xp = self.xp
         return xp.part(state, self.source) @ self.weights + self.owner.b_critic
 
-    def unread(self, delta: Any) -> tuple[Any, Any, Any]:
+    def rows(self, delta: Any, usual: Any) -> Any:
+        """``critic_step`` here: ``usual`` is every neuron's, on the host or on this device, one
+        row or a row per life."""
+        xp = self.xp
+        assert self.trace is not None
+        d = xp.here(delta) if isinstance(delta, np.ndarray) else xp.floats(delta)
+        if isinstance(usual, np.ndarray):
+            usual = xp.here(usual[..., self.owner.critic_index])
+        elif usual is not None:
+            usual = xp.floats(usual[..., self.source])
+        return critic_step(self.trace, d, usual)
+
+    def unread(self, delta: Any, usual: Any = None) -> tuple[Any, Any, Any]:
         """``candidate`` with nothing read: the weights, a flag of their finiteness and the bias's
         step, on the device, for a caller that reads them with the rest of an outcome."""
-        trace = self.trace
-        assert trace is not None
-        trace = trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True))
-        xp = self.xp
-        d = xp.here(delta) if isinstance(delta, np.ndarray) else xp.floats(delta)
-        step = self.owner.config.eta_critic * (d[:, None] * trace).mean(axis=0)
+        step = self.owner.config.eta_critic * self.rows(delta, usual).mean(axis=0)
         weights = self.weights + step[:-1]
-        return weights, xp.all_finite(weights), step[-1]
+        return weights, self.xp.all_finite(weights), step[-1]
 
-    def candidate(self, delta: np.ndarray) -> tuple[Any, float]:
+    def candidate(self, delta: np.ndarray, usual: Any = None) -> tuple[Any, float]:
         """``ActorCritic._critic_candidate``: one read, of the checks and the bias's step."""
         owner, xp = self.owner, self.xp
-        trace = self.trace
-        assert trace is not None
-        trace = trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True))
-        step = owner.config.eta_critic * (xp.here(delta)[:, None] * trace).mean(axis=0)
-        weights = self.weights + step[:-1]
-        read = xp.read(xp.all_finite(weights), step[-1], also=(weights,))
+        weights, finite, step = self.unread(delta, usual)
+        read = xp.read(finite, step, also=(weights,))
         bias = owner.b_critic + float(read[1])
         if not read[0] or not np.isfinite(bias):
             raise ValueError("critic parameters must remain finite")

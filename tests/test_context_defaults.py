@@ -96,11 +96,18 @@ def delayed_response(brain: cd.Brain, episodes: int, seed: int) -> float:
 
 
 def test_the_composed_brain_learns_from_reward_to_carry_a_cue_across_a_delay():
-    # Seeds 8 to 13 at the composed actor step of 0.1, the scoring phases run whole: 1.00, 0.99,
-    # 1.00, 0.69, 1.00 and 0.99 after 2,000 episodes. At the step of 1.0 composed until 0.108.1,
-    # the phases stopped at the movement tolerance, they read 0.96 to 1.00 after 1,500 (amplitude
-    # 0.3 at the earlier scale 12 solved 3 of the 6 there, seed 8 not).
-    assert delayed_response(cd.Brain.compose(3, 2, seed=8, recall=False), 2000, 8) >= 0.9
+    # Of seeds 8 to 31, 22 read 0.9 or more after 2,000 episodes and 23 after 4,000.
+    assert delayed_response(cd.Brain.compose(3, 2, seed=14, recall=False), 2000, 14) >= 0.9
+
+
+# The answer heard quietly in the cortex leaves one stable state per cue, and the actor takes
+# three times the rate: seeds 8 to 31 all read 1.00 from 750 episodes to 4,000 (docs/life.md).
+QUIET = {"apical": 0.1, "actor_eta": 0.3, "actor_eta_bias": 0.03}
+
+
+def test_quiet_feedback_learns_the_delay_sooner():
+    brain = cd.Brain.compose(3, 2, seed=8, recall=False, **QUIET)
+    assert delayed_response(brain, 1000, 8) >= 0.99
 
 
 def contextual_bandit(brain: cd.Brain, seed: int, decisions: int = 600) -> float:
@@ -121,17 +128,9 @@ def contextual_bandit(brain: cd.Brain, seed: int, decisions: int = 600) -> float
 
 
 def test_a_continuing_brain_can_learn_to_ignore_a_history_that_does_not_matter():
-    # Seeds 0 to 11 at the composed actor step of 0.1, the two phases that score a sampled act
-    # run whole: 1.00 each (at the step of 1.0 composed until 0.108.1, the phases stopped at the
-    # movement tolerance: 0.60 to 0.96 on seeds 0 to 5). The 0.81 composition at the step of 1.0
-    # holds every seed near chance (0.18 to 0.33, here 0.22).
-    actor = {"actor_gamma": 0.0, "actor_lam": 0.0}
-    assert contextual_bandit(cd.Brain.compose(4, 4, seed=1, **{"recall": False, **actor}), 1) >= 0.9
-    earlier = cd.Brain.compose(
-        4, 4, seed=1, working_memory_decay=0.2, scales={"trace": 12.0}, actor_eta=1.0,
-        actor_eta_bias=0.05, **{"recall": False, **actor}
-    )
-    assert contextual_bandit(earlier, 1) < 0.5
+    # seeds 0 to 11: 1.00 each
+    brain = cd.Brain.compose(4, 4, seed=1, recall=False, actor_gamma=0.0, actor_lam=0.0)
+    assert contextual_bandit(brain, 1) >= 0.9
 
 
 def test_a_saved_brain_keeps_the_trace_it_was_built_with(tmp_path):

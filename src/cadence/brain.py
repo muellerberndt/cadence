@@ -525,6 +525,21 @@ class Apical:
         if self.synapses.any() and (self.groups[np.asarray(post)[self.synapses]] < 0).any():
             raise ValueError("every apical synapse must land on a neuron of a pool")
 
+    def arriving(self, pre: np.ndarray, post: np.ndarray) -> np.ndarray:
+        """The most of a signal from above that comes down to each neuron through the pools, one
+        number per neuron: all of it outside the pools, and in a pool its ``fraction`` over the
+        ``floor``, the largest gain its normalization has, of the most that comes down to a
+        neuron its apical synapses start from."""
+        share = np.where(self.groups < 0, 1.0, 0.0)
+        named = np.unique(self.groups[self.groups >= 0])  # in the order of ``members``
+        above = [np.unique(pre[self.synapses & (self.groups[post] == pool)]) for pool in named]
+        for _ in named:  # each pass goes one pool further down
+            for members, sources, fraction in zip(self.members, above, self.fractions, strict=True):
+                if len(sources):
+                    share[members] = fraction / self.floor * share[sources].max()
+        share[share == 0.0] = 1.0  # a pool nothing from outside the pools comes down to
+        return share
+
     def gain(self, basal: np.ndarray, raw: np.ndarray) -> np.ndarray:
         """The normalization's gain ``(batch, pools)``: ``fraction * rms(b) / sqrt(rms(u)^2 +
         (floor * rms(b))^2)`` per row and pool."""
@@ -3604,6 +3619,7 @@ class _TorchKernel:
         self._connectome = connectome  # for the per-row contrast's edge index, made on first use
         self._row_index: Any = None
         self._rectangles_held: tuple[Any] | None = None  # made on first use
+        self._basal: Any = None  # 1 at each synapse off the apical compartment, on first use
         self.apical = apical
         if apical is not None:
             # the pools as an indicator matrix (neurons x pools): a pool's sum of squares and
@@ -4750,7 +4766,7 @@ class _TorchKernel:
         if rectangles is None:
             for first, stop, part in self.contrast_parts(s_plus, s_minus):
                 if salience is not None:
-                    part = part * salience[first:stop][:, self._row_index[0]]
+                    part = part * salience[first:stop][:, self.synapse_index()[0]]
                 trace[first:stop] += part.div_(span)
             return
         batch = s_plus.shape[0]
@@ -4770,16 +4786,40 @@ class _TorchKernel:
                     part = part * salience[first:stop][:, columns][:, None, :]
                 trace[first:stop, synapses] += part.div_(span).flatten(1)
 
+    def synapse_index(self) -> tuple[Any, Any]:
+        """Each synapse's presynaptic and postsynaptic neuron on the device, made on first use."""
+        if self._row_index is None:
+            self._row_index = (
+                self.torch.from_numpy(self._connectome.pre.copy()).to(self.device),
+                self.torch.from_numpy(self._connectome.post.copy()).to(self.device),
+            )
+        return cast("tuple[Any, Any]", self._row_index)
+
+    def drive_gained(self, moved: Any, usual: Any) -> Any:
+        """The drive each neuron gains at the activities ``usual`` from its synapses' efficacies
+        moving by ``moved``; a synapse on the apical compartment adds none. A row per life, where
+        the two carry one, is that life's own. Summed in a fixed order over the rectangles."""
+        pre, post = self.synapse_index()
+        drive = moved * self.gain_pre * usual[..., pre].to(moved.dtype)
+        if self.apical is not None:
+            if self._basal is None:
+                self._basal = self._placed(~self.apical.synapses)
+            drive = drive * self._basal
+        gained = drive.new_zeros((*drive.shape[:-1], self.n))
+        rectangles = self._rectangles()
+        if rectangles is None:
+            return gained.index_add_(-1, post, drive)
+        for start, neuron, rows, _, width in rectangles:
+            part = drive[..., start : start + rows * width]
+            gained[..., neuron : neuron + rows] = part.reshape(
+                *part.shape[:-1], rows, width
+            ).sum(dim=-1)
+        return gained
+
     def contrast_parts(self, s_plus: Any, s_minus: Any) -> Iterator[tuple[int, int, Any]]:
         """The contrast per row by parts of the streams: ``(first, stop, (rows, edges))``, each
         stream's own product of the two phases, in arrays of at most ``_CONTRAST_ENTRIES``."""
-        torch = self.torch
-        if self._row_index is None:
-            self._row_index = (
-                torch.from_numpy(self._connectome.pre.copy()).to(self.device),
-                torch.from_numpy(self._connectome.post.copy()).to(self.device),
-            )
-        pre, post = self._row_index
+        pre, post = self.synapse_index()
         batch = s_plus.shape[0]
         per = max(1, _CONTRAST_ENTRIES // max(1, 8 * pre.shape[0]))
         for first in range(0, batch, per):
@@ -6187,9 +6227,20 @@ class _MlxKernel:
         known[id(synapses)] = (synapses, parts)  # the synapses kept: their id stays theirs
         return parts
 
-    def _ranges_of(self, handle: Mapping[str, Any]) -> Any:
-        """A state's activations of a neuron range, ``(rows, width)``, wherever it keeps them."""
+    def _ranges_of(self, handle: Mapping[str, Any], about: Any = None) -> Any:
+        """A state's activations of a neuron range, ``(rows, width)``, wherever it keeps them; with
+        ``about``, one activity per neuron, the activations minus it."""
         plan = self.plan
+        if about is not None:
+            of, starts = self._ranges_of(handle), self.layout.starts
+            made: dict[int, Any] = {}
+
+            def shifted(r: int) -> Any:
+                if r not in made:
+                    made[r] = of(r) - about[int(starts[r]) : int(starts[r + 1])]
+                return made[r]
+
+            return shifted
         if plan is not None and isinstance(handle, _MlxState):
             sm, sources = handle["sm"], handle["sources"]
 
@@ -6386,7 +6437,8 @@ class _MlxKernel:
         self, plus: Mapping[str, Any], minus: Mapping[str, Any], trace: Sequence[Any] | None,
         trace_bias: Any, decay: np.ndarray, span: float, delta: np.ndarray, eta: float,
         eta_bias: float, scale: Sequence[Any], tables: dict[str, Any], cap: float,
-        also: Sequence[Any] = (), before: Any = None,
+        energy: tuple[float, float] | None = None, about: Any = None, also: Sequence[Any] = (),
+        before: Any = None, whole: tuple[Mapping[int, float], Any] | None = None,
     ) -> tuple[_MlxKernel, Any, float, float]:
         """A reward's step, all of it on the device: the dopamine ``delta``'s mean over the rows of
         each row's eligibility after this moment's contrast (``decay`` its own factor), at ``eta``
@@ -6394,20 +6446,65 @@ class _MlxKernel:
         synapses' eligibility itself moves after it, with nothing left to refuse (``eligible``): a
         row's contrast is an outer product, so the step needs no array of them. Returns the new
         kernel, the neurons' eligibility and the mean steps' sizes; a value that is not finite
-        raises ``ValueError`` with nothing changed. ``also`` is made in the same launch and
+        raises ``ValueError`` with nothing changed. With ``energy``, each row's dopamine is divided
+        by one plus ``energy[0]`` times the squares of its synapses' new eligibility and
+        ``energy[1]`` times those of its neurons' (``ActorCritic._energy``). With ``about``, each
+        neuron's usual activity, the activities enter the contrast about it and the biases take
+        back the drive the new blocks carry of it. With ``whole``, a factor by block and one per
+        neuron, the eligibility is read and stepped at it (``ActorCritic._whole``). ``also`` is
+        made in the same launch and
         ``before()`` runs after it, before this step's own check, for the checks a caller reads
         of what ``also`` made (the critic's and the memory's, refused first)."""
         mx, lay = self.mx, self.layout
         rows = len(delta)
-        plus_of, minus_of = self._ranges_of(plus), self._ranges_of(minus)
+        factors, each_neuron = ({}, None) if whole is None else whole
+        plus_of, minus_of = self._ranges_of(plus, about), self._ranges_of(minus, about)
         shared = plus.get("sources") if plus.get("sources") is minus.get("sources") else None
         plan = self.plan
         each_decay = mx.array(np.asarray(decay, dtype=np.float32))[:, None]
         each_span = mx.array(float(span), dtype=mx.float32)
         dopamine = mx.array(np.asarray(delta, dtype=np.float32))[:, None]
+        moved = {r: plus_of(r) - minus_of(r) for r in {int(x) for x in lay.pair_post}}
+        movement = mx.concatenate(
+            [plus_of(r) - minus_of(r) for r in range(lay.ranges)], axis=1
+        )
+        new_bias_trace = each_decay * (
+            mx.zeros_like(movement) if trace_bias is None else trace_bias
+        ) + movement / each_span
+        if energy is not None:
+            # a row's contrast is two outer products, so the squares of ``decay e + contrast /
+            # span`` are made from the rows and the held blocks, with no array of the new blocks
+            squares = mx.zeros((rows,), dtype=mx.float32)
+            squared = each_decay[:, 0] * each_decay[:, 0]
+            for k in range(lay.pairs):
+                pre, post = int(lay.pair_pre[k]), int(lay.pair_post[k])
+                moves_pre = shared is None or plan is None or pre in plan.place
+                u, v = plus_of(pre), moved[post]
+                w, x = u - minus_of(pre), minus_of(post)
+                contrast = mx.sum(u * u, axis=1) * mx.sum(v * v, axis=1)
+                if moves_pre:
+                    contrast = contrast + 2.0 * mx.sum(u * w, axis=1) * mx.sum(
+                        v * x, axis=1
+                    ) + mx.sum(w * w, axis=1) * mx.sum(x * x, axis=1)
+                square = contrast / (each_span * each_span)
+                if trace is not None:
+                    held = trace[k]
+                    along = (u[:, None, :] @ held)[:, 0, :]
+                    inner = mx.sum(along * v, axis=1)
+                    if moves_pre:
+                        along = (w[:, None, :] @ held)[:, 0, :]
+                        inner = inner + mx.sum(along * x, axis=1)
+                    square = square + squared * self._row_squares(held) + (
+                        2.0 * each_decay[:, 0] * inner / each_span
+                    )
+                squares = squares + (square if k not in factors else factors[k] ** 2 * square)
+            neurons = new_bias_trace if each_neuron is None else each_neuron * new_bias_trace
+            dopamine = dopamine / (
+                1.0 + float(energy[0]) * squares
+                + float(energy[1]) * mx.sum(neurons * neurons, axis=1)
+            )[:, None]
         faded = (dopamine * each_decay).T
         over_rows = float(eta) / rows
-        moved = {r: plus_of(r) - minus_of(r) for r in {int(x) for x in lay.pair_post}}
         steps = []
         for k in range(lay.pairs):
             pre, post = int(lay.pair_pre[k]), int(lay.pair_post[k])
@@ -6419,17 +6516,15 @@ class _MlxKernel:
             step = step / each_span
             if trace is not None:
                 step = step + (faded @ trace[k].reshape(rows, -1)).reshape(a1 - a0, b1 - b0)
-            steps.append(over_rows * step)
+            steps.append(over_rows * factors.get(k, 1.0) * step)
         new, total = self._moved_by(steps, scale, tables, cap)
-        movement = mx.concatenate(
-            [plus_of(r) - minus_of(r) for r in range(lay.ranges)], axis=1
-        )
-        new_bias_trace = each_decay * (
-            mx.zeros_like(movement) if trace_bias is None else trace_bias
-        ) + movement / each_span
-        bias_step = (
-            float(eta_bias) * (dopamine * new_bias_trace).mean(axis=0) * tables["plastic_neurons"]
-        )
+        bias_step = float(eta_bias) * (dopamine * new_bias_trace).mean(axis=0)
+        if each_neuron is not None:
+            bias_step = each_neuron * bias_step
+        if about is not None:
+            gained = [after - now for after, now in zip(new.blocks, self.blocks, strict=True)]
+            bias_step = bias_step - self._synaptic_input(about[None], gained, self.by_post)[0]
+        bias_step = bias_step * tables["plastic_neurons"]
         new.bias = self.bias + bias_step
         new.bias_columns = None
         bias_size = mx.mean(mx.abs(bias_step))
@@ -6447,16 +6542,33 @@ class _MlxKernel:
             float(bias_size.item()),
         )
 
+    def _row_squares(self, block: Any) -> Any:
+        """Each row's sum of squares of a block ``(rows, a, b)``, a part of the rows at a time
+        where the block is large, so the squares it passes through are gone before the next."""
+        mx = self.mx
+        rows, entries = int(block.shape[0]), int(block.shape[1]) * int(block.shape[2])
+        if rows * entries < _MLX_ELIGIBLE_ALONE:
+            return mx.sum(block * block, axis=(1, 2))
+        parts = []
+        each = max(1, _MLX_ELIGIBLE_ALONE // max(entries, 1))
+        for first in range(0, rows, each):
+            part = block[first : first + each]
+            part = mx.sum(part * part, axis=(1, 2))
+            mx.eval(part)
+            parts.append(part)
+        return mx.concatenate(parts)
+
     def eligible(
         self, plus: Mapping[str, Any], minus: Mapping[str, Any], trace: list[Any] | None,
-        decay: np.ndarray, span: float, synapses: int,
+        decay: np.ndarray, span: float, synapses: int, about: Any = None,
     ) -> tuple[list[Any], np.ndarray]:
         """Each row's eligibility after a moment's contrast, by block, and each row's mean size of
         it. A block ``trace`` alone holds is written over, so a large batch holds it once; a large
-        block is made alone, and the sizes it passes through are gone before the next."""
+        block is made alone, and the sizes it passes through are gone before the next. ``about``
+        as ``rewarded`` takes it."""
         mx, lay = self.mx, self.layout
         rows = len(decay)
-        plus_of, minus_of = self._ranges_of(plus), self._ranges_of(minus)
+        plus_of, minus_of = self._ranges_of(plus, about), self._ranges_of(minus, about)
         shared = plus.get("sources") if plus.get("sources") is minus.get("sources") else None
         plan = self.plan
         each_decay = mx.array(np.asarray(decay, dtype=np.float32))[:, None, None]

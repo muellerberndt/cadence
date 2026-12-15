@@ -50,6 +50,8 @@ def test_the_surprise_is_minus_log_p_minus_the_entropy_and_averages_to_zero() ->
 
 
 def test_the_entropy_step_is_the_acts_own_contrast_at_the_weight_of_its_surprise() -> None:
+    """The contrast about the usual activity, as the dopamine's step takes it: at that activity
+    the drive moves by the bias step alone."""
     weight = 0.5
     plain = Brain.compose(4, 3, seed=5, backend="cpu", episodic=False, recall=False)
     explored = Brain.compose(4, 3, seed=5, backend="cpu", episodic=False, recall=False,
@@ -61,25 +63,28 @@ def test_the_entropy_step_is_the_acts_own_contrast_at_the_weight_of_its_surprise
     _, plus, minus, _ = agent._pending
     span = 2.0 * explored.learner.config.beta
     w = explored.connectome
-    a_plus, a_minus = plus.activation, minus.activation
-    contrast = (a_plus[:, w.pre] * (a_plus[:, w.post] - a_minus[:, w.post])
-                + (a_plus[:, w.pre] - a_minus[:, w.pre]) * a_minus[:, w.post]) / span
-    contrast_bias = (a_plus - a_minus) / span
     before = (plain.brain.efficacy.copy(), plain.brain.bias.copy())
     plain.step(x, reward=[0.3], done=[False])
     explored.step(x, reward=[0.3], done=[False])
     report = explored.last_learning
     assert report["policy_entropy"] == pytest.approx(entropy[0])
+    usual = agent.usual
+    a_plus, a_minus = plus.activation - usual, minus.activation - usual
+    contrast = (a_plus[:, w.pre] * (a_plus[:, w.post] - a_minus[:, w.post])
+                + (a_plus[:, w.pre] - a_minus[:, w.pre]) * a_minus[:, w.post]) / span
+    contrast_bias = (a_plus - a_minus) / span
     eta = agent.config.eta
     eta_bias = agent.config.eta_bias
     moved = explored.brain.efficacy - plain.brain.efficacy
     expected = eta * weight * surprise[0] * contrast[0]
     plastic = explored.learner.plastic_synapses
     assert np.allclose(moved[plastic], expected[plastic], atol=1e-12)
-    assert np.allclose(explored.brain.bias - plain.brain.bias,
-                       np.where(explored.learner.plastic_neurons,
-                                eta_bias * weight * surprise[0] * contrast_bias[0], 0.0),
-                       atol=1e-12)
+    carried = (explored.brain.weights - plain.brain.weights) * usual[w.pre]
+    moved_drive = (explored.brain.bias - plain.brain.bias
+                   + np.bincount(w.post, weights=carried, minlength=w.n))
+    neurons = explored.learner.plastic_neurons
+    assert np.allclose(moved_drive[neurons],
+                       (eta_bias * weight * surprise[0] * contrast_bias[0])[neurons], atol=1e-12)
     assert not np.array_equal(before[0], plain.brain.efficacy)
 
 
@@ -109,6 +114,25 @@ def test_the_entropy_weight_is_finite_and_nonnegative_and_retunes() -> None:
     assert brain.describe()["genes"]["actor_entropy"] == 0.02
     life(brain, 5)
     assert "policy_entropy" in brain.last_learning
+
+
+def test_a_running_life_takes_the_entropy_from_its_next_act_on() -> None:
+    """The act under way was drawn without the entropy: its outcome steps as it would have, and
+    the acts after it carry the term."""
+    lives = []
+    for entropy in (0.0, 0.02):
+        brain = Brain.compose(4, 2, seed=0, backend="cpu")
+        x = np.full((1, 4), 0.5)
+        brain.step(x)
+        for _ in range(5):
+            brain.step(x, reward=[1.0])
+        brain.retune(actor_entropy=entropy)
+        brain.step(x, reward=[1.0])
+        assert "policy_entropy" not in brain.last_learning
+        lives.append(brain)
+    assert np.allclose(lives[0].brain.efficacy, lives[1].brain.efficacy, rtol=0, atol=1e-12)
+    lives[1].step(x, reward=[1.0])
+    assert lives[1].last_learning["policy_entropy"] > 0.0
 
 
 def test_many_lives_refuse_the_entropy() -> None:

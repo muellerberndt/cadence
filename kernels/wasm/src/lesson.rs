@@ -1,6 +1,6 @@
 //! A lesson's per-synapse passes and the small kernels around a moment: `_trace_step`,
-//! `_place`, `_pick`, `_group_power`, `_divisor`, `_plain`, `_moments`, `_step`, `_tied`,
-//! `_add_episode_terms` and `_clear_choice` of `cadence/fused.py`, in its order.
+//! `_trace_energy_step`, `_place`, `_pick`, `_group_power`, `_divisor`, `_plain`, `_moments`,
+//! `_step`, `_tied`, `_add_episode_terms` and `_clear_choice` of `cadence/fused.py`, in its order.
 
 use crate::{
     fabs, index, pymax, pymin, refused, sqrt, view, Index, View, FLOAT64, INT64,
@@ -54,24 +54,12 @@ pub(crate) unsafe fn trace_pass(
 ) -> i32 {
     let (batch, edges) = (trace.n0, trace.n1);
     let n = trace_bias.n1;
-    if pre.len() != edges || post.len() != edges || s_plus.n0 != batch || s_plus.n1 != n
-        || s_minus.n0 != batch || s_minus.n1 != n || trace_bias.n0 != batch
-        || delta.len < batch || step_scale.len != edges || step_bias.len != n
-        || next.n0 != batch || next.n1 != edges || next_bias.n0 != batch || next_bias.n1 != n
-    {
+    if next.n0 != batch || next.n1 != edges || next_bias.n0 != batch || next_bias.n1 != n {
         return refused(0);
     }
-    for e in 0..edges {
-        let (i, j) = (pre.get(e), post.get(e));
-        if i < 0 || j < 0 || i as usize >= n || j as usize >= n {
-            return refused(5);
-        }
-    }
-    for e in 0..edges {
-        step_scale.set(e, 0.0);
-    }
-    for i in 0..n {
-        step_bias.set(i, 0.0);
+    let code = trace_begins(trace, trace_bias, s_plus, s_minus, pre, post, delta, step_scale, step_bias);
+    if code < 0 {
+        return code;
     }
     for b in 0..batch {
         let d = delta.get(b) / batch as f64;
@@ -89,6 +77,94 @@ pub(crate) unsafe fn trace_pass(
             let t = decay * trace_bias.at(b, i) + c;
             next_bias.put(b, i, t);
             step_bias.set(i, step_bias.get(i) + d * t);
+        }
+    }
+    0
+}
+
+/// What both passes begin with: the arrays' shapes and the synapses' ends, and the step at zero.
+unsafe fn trace_begins(
+    trace: View<f64>, trace_bias: View<f64>, s_plus: View<f64>, s_minus: View<f64>, pre: Index, post: Index,
+    delta: View<f64>, step_scale: View<f64>, step_bias: View<f64>,
+) -> i32 {
+    let (batch, edges) = (trace.n0, trace.n1);
+    let n = trace_bias.n1;
+    if pre.len() != edges || post.len() != edges || s_plus.n0 != batch || s_plus.n1 != n
+        || s_minus.n0 != batch || s_minus.n1 != n || trace_bias.n0 != batch
+        || delta.len < batch || step_scale.len != edges || step_bias.len != n
+    {
+        return refused(0);
+    }
+    for e in 0..edges {
+        let (i, j) = (pre.get(e), post.get(e));
+        if i < 0 || j < 0 || i as usize >= n || j as usize >= n {
+            return refused(5);
+        }
+    }
+    for e in 0..edges {
+        step_scale.set(e, 0.0);
+    }
+    for i in 0..n {
+        step_bias.set(i, 0.0);
+    }
+    0
+}
+
+/// `_trace_energy_step`: `trace_step` with each row's dopamine over one plus the squares of its
+/// synapses' new eligibility, weighted by `energy`, and those of its neurons' by `energy_bias`
+/// (one number, or one each): the eligibility's pass, then the weighted sum's.
+#[no_mangle]
+pub unsafe extern "C" fn trace_energy_step(
+    trace: usize, trace_bias: usize, decay: f64, s_plus: usize, s_minus: usize, pre: usize, post: usize,
+    span: f64, delta: usize, energy: usize, energy_bias: usize, step_scale: usize, step_bias: usize,
+) -> i32 {
+    let trace = take!(trace, f64, FLOAT64, 0);
+    let trace_bias = take!(trace_bias, f64, FLOAT64, 1);
+    let s_plus = take!(s_plus, f64, FLOAT64, 3);
+    let s_minus = take!(s_minus, f64, FLOAT64, 4);
+    let pre = index_of!(pre, 5);
+    let post = index_of!(post, 6);
+    let delta = take!(delta, f64, FLOAT64, 8);
+    let energy = take!(energy, f64, FLOAT64, 9);
+    let energy_bias = take!(energy_bias, f64, FLOAT64, 10);
+    let step_scale = take!(step_scale, f64, FLOAT64, 11);
+    let step_bias = take!(step_bias, f64, FLOAT64, 12);
+    let (batch, edges) = (trace.n0, trace.n1);
+    let n = trace_bias.n1;
+    if energy.len != 1 && energy.len != edges {
+        return refused(9);
+    }
+    if energy_bias.len != 1 && energy_bias.len != n {
+        return refused(10);
+    }
+    let code = trace_begins(trace, trace_bias, s_plus, s_minus, pre, post, delta, step_scale, step_bias);
+    if code < 0 {
+        return code;
+    }
+    let (each, each_bias) = (energy.len > 1, energy_bias.len > 1);
+    for b in 0..batch {
+        let mut squares = 0.0;
+        for e in 0..edges {
+            let (i, j) = (pre.get(e) as usize, post.get(e) as usize);
+            let (a_plus, a_minus) = (s_plus.at(b, i), s_minus.at(b, i));
+            let (b_plus, b_minus) = (s_plus.at(b, j), s_minus.at(b, j));
+            let c = (a_plus * (b_plus - b_minus) + (a_plus - a_minus) * b_minus) / span;
+            let t = decay * trace.at(b, e) + c;
+            trace.put(b, e, t);
+            squares += energy.get(if each { e } else { 0 }) * t * t;
+        }
+        for i in 0..n {
+            let c = (s_plus.at(b, i) - s_minus.at(b, i)) / span;
+            let t = decay * trace_bias.at(b, i) + c;
+            trace_bias.put(b, i, t);
+            squares += energy_bias.get(if each_bias { i } else { 0 }) * t * t;
+        }
+        let d = delta.get(b) / (batch as f64 * (1.0 + squares));
+        for e in 0..edges {
+            step_scale.set(e, step_scale.get(e) + d * trace.at(b, e));
+        }
+        for i in 0..n {
+            step_bias.set(i, step_bias.get(i) + d * trace_bias.at(b, i));
         }
     }
     0

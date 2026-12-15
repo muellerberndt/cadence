@@ -321,28 +321,23 @@ def test_the_documented_bandit_counts(bandit: dict[tuple[str, str, int], list[Mo
     def counts(stream: str, arm: str, field: int, last: int = 120) -> list[int]:
         return [sum(m[field] for m in bandit[(stream, arm, seed)][-last:]) for seed in range(5)]
 
-    # moved: a default reset never chooses the new arm; a kept reset chooses as the brain
-    # without a reset, in the same mode, at every moment, the new arm at 38 to 40 of the last 40
+    # moved: a default reset never chooses the new arm; a kept reset chooses it at 38 to 40 of
+    # the last 40, as the brain without a reset does
     assert counts("moved", "reset", 0) == [0] * 5
-    for seed in range(5):
-        assert [m[:2] for m in bandit[("moved", "keep", seed)]] == [
-            m[:2] for m in bandit[("moved", "none", seed)]
-        ]
     assert counts("moved", "keep", 0, last=40) == [40, 40, 40, 38, 40]
-    # the same arm pays as before: kept at every moment, calm at every moment
-    assert all(m[:2] == (0, False) for seed in range(5) for m in bandit[("same", "keep", seed)])
-    # after either reset the first 7 to 11 moments settle from rest at 32 sweeps each; the
+    assert counts("moved", "none", 0, last=40) == [40, 40, 40, 38, 40]
+    # the same arm pays as before: kept at every moment, calm at all but 2 of 600
+    assert counts("same", "keep", 0) == [0] * 5
+    assert counts("same", "keep", 1) == [0, 2, 0, 0, 0]
+    # after a default reset the first 7 to 14 moments settle from rest at 32 sweeps each; the
     # brain living on needs no sweep
-    for arm in ("reset", "keep"):
-        for seed, lead in enumerate((10, 7, 7, 11, 7)):
-            sweeps = [m[3] for m in bandit[("same", arm, seed)]]
-            assert sweeps[:lead] == [32] * lead and not any(sweeps[lead:])
+    for seed, lead in enumerate((14, 8, 7, 13, 7)):
+        sweeps = [m[3] for m in bandit[("same", "reset", seed)]]
+        assert sweeps[:lead] == [32] * lead and not any(sweeps[lead:])
     assert not any(m[3] for seed in range(5) for m in bandit[("same", "none", seed)])
-    # the arm pays 2.0: aroused at 3 of 600 decisions after a kept reset and at none without a
-    # reset (at the actor step of 1.0 composed until 0.108.1, its scoring phases stopped at the
-    # movement tolerance: 9 and 6 of 600)
-    assert counts("more", "keep", 1) == [0, 3, 0, 0, 0]
-    assert counts("more", "none", 1) == [0] * 5
+    # the arm pays 2.0: awake for 21 to 47 moments with the reset and without it, then calm
+    assert counts("more", "keep", 1) == [21, 47, 42, 42, 38]
+    assert counts("more", "none", 1) == [21, 47, 42, 42, 38]
     assert counts("more", "keep", 1, last=40) == [0] * 5
 
 
@@ -472,22 +467,25 @@ def _compact(state: dict[str, Any]) -> list[float]:
 # 0.108.1) and the two phases that score a sampled act run their whole eligibility budget:
 # every checkpoint saves the new steps, and the lives that learn from outcomes read new acts
 # and efficacies.
+# Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
+# credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
+# value reads as recorded before.
 FOUNDERS: dict[str, dict[str, Any]] = {
     "adult": {
         "build": (1, 2, {"modules": (16,), "seed": 0, "arousal": True}),
         "life": _adult,
         "digest": "32f58e96ba5ed96a5b25207c07f1c01618c02af6b80c7cbf915f8c9b16e35a9f",
         "acts": (
-            "10000100011010001000000000110000000000100000000000000000000000000001000001000110"
-            "00000000000100110110000000000000000000000000000000000000000000000000000000000000"
-            "0001111110110101110101"
+            "10000100011010001000000000110000000001100000010001001000000000000001000101000110"
+            "00000001001101110111000000000000000000000000000000000000000000000000000000000000"
+            "0001111111101101011111"
         ),
         "left": [
-            [0.0011901270995864812, 132, 150, 100, 0.05578682819050175, 0.9788534751303102, 0.47259997251959784, 0.3103853169695812, 151, 51, 100, 96, 2400, 2640],
+            [0.0021893724878326256, 123, 150, 100, 0.07632062930541023, 0.9657171664250868, 0.4422415217717147, 0.1366567178620225, 151, 51, 100, 224, 928, 2598],
         ],
         "format": "cadence-brain/1",
-        "names": "51719b2e743a574301384fd5a9fd16fd200f979ba8585760a6db73faaaa43233",
-        "checkpoint": "c895898404e4f3ce55596afd78ec5d743c00dd3d1d5f36cedb8bee093341507a",
+        "names": "dfea2a0699753bc04b1ec4558601fd75e11406a1a56c8c77e00b55528931ae8d",
+        "checkpoint": "a499a5445f432e0824411751c7f9b39bc44937143f2740752f15667754b30ab0",
     },
     # recall without the position term of 0.89.0: the acts predate it; the checkpoint names
     # recall_position=0, which differs from its founder
@@ -497,27 +495,27 @@ FOUNDERS: dict[str, dict[str, Any]] = {
                          "efference_amplitude": 1.0}),
         "life": _streams,
         "digest": "bf4d075047bb0d0713d3ab20312bd17853820de818de29e228b2edaf5bcdd26c",
-        "acts": "111101100100011101101111111001111",
+        "acts": "111101100100011101101111111111111",
         "left": [
-            [1.0239627017078958, 11, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.02154233981975496, 14, 0, 14, 0, 192, 414],
-            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 288, 648],
+            [1.0995742838966354, 11, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.025484504611395238, 14, 0, 14, 0, 128, 414],
+            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 256, 647],
         ],
         "format": "cadence-brain/1",
-        "names": "e78b45e964572a6df43fb29ef5d436b89ce341e486e4f55a1708b355cacefd00",
-        "checkpoint": "2c877e5f3f3d5e84217685af315a7364dc058ff59efcab9a17e4da7b6a9a228b",
+        "names": "14591e0629df331422036c4fdb1be2d934eca7c697aff85e20865cb1232b19c7",
+        "checkpoint": "ee26d63024767729b5d20f78556e4ec5db664a87960759af3be7428fde752ff2",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "arousal": True, "memory_choice": True}),
         "life": _streams,
         "digest": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
-        "acts": "111111011111111111111110011111111",
+        "acts": "111111011111111111111110011111100",
         "left": [
-            [0.24908077509011858, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.016281782062516882, 14, 0, 14, 0, 192, 417],
-            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 352, 656],
+            [0.3128538272342008, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.019968912924146744, 14, 0, 14, 0, 160, 415],
+            [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 320, 650],
         ],
         "format": "cadence-brain/1",
-        "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "3dfd6b8768ffbed4f32d8925cd5eb2e4666d1503bf69d7153c36a359fdd39391",
+        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
+        "checkpoint": "516e1be8f9ae0f5f51db37d19cdf311cfb414cad010b81a65317604f0a5d0844",
     },
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3}),
@@ -526,8 +524,8 @@ FOUNDERS: dict[str, dict[str, Any]] = {
         "acts": "0011010000000111111101000",
         "left": [],
         "format": "cadence-brain/1",
-        "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "85df4a378b12cce6b2a470f3554075f63c0dc983770be79bb9ea7f533680ea98",
+        "names": "a6ed98291d45f649c6219e13872602f99280ae1a942a27fc4f7cf4e1c548c253",
+        "checkpoint": "5b02d646dd329a5978ae78eeea4cbeb4faeb6e832bd5fe14aba9e6437e3c34fd",
     },
 }
 

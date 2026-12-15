@@ -37,7 +37,7 @@ import numpy as np
 __all__ = ["available", "load"]
 
 # the version of the kernels' argument lists this file speaks (``kernel_version``)
-VERSION = 2
+VERSION = 3
 
 _EXPORTS: Any = None
 
@@ -152,6 +152,7 @@ _KINDS = {
     "kept_length_all": "qqnn",
     "rows_finite": "d",
     "trace_step": "wwfddiifdww",
+    "trace_energy_step": "wwfddiifdddww",
     "place": "idw",
     "pick": "difw",
     "group_power": "diww",
@@ -322,7 +323,8 @@ def install(namespace: dict[str, Any]) -> None:
     kernels: dict[str, Any] = {
         "rows_finite": rows_finite, "_standing": _standing, "_publish": _publish,
         "_kernel": _kernel, "_residual_kernel": _residual_kernel, "_solve_rows": _solve_rows,
-        "_fast_solve": _fast_solve, "_trace_step": call["trace_step"], "_place": call["place"],
+        "_fast_solve": _fast_solve, "_trace_step": call["trace_step"],
+        "_trace_energy_step": call["trace_energy_step"], "_place": call["place"],
         "_pick": call["pick"], "_group_power": _group_power, "_divisor": call["divisor"],
         "_plain": call["plain"], "_moments": call["moments"], "_step": call["step"],
         "_tied": _tied, "_add_episode_terms": call["add_episode_terms"],
