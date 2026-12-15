@@ -37,13 +37,10 @@ for _ in range(300):
 
 Use reward when outcomes pay actions: bandits, reversing rules, rewards a few choices later
 ([reversal](../benchmarks/reversal/README.md), [key-door](../benchmarks/keydoor/README.md),
-[competing skills](../benchmarks/competing/README.md)). The composed actor steps 0.1 per unit
-dopamine and trace (`actor_eta`), its bias 0.01 (`actor_eta_bias`). On one stream with signed,
-noisy outcomes and a cost per move, that step lets the cue decide (agreement 0.93 after a day of
-40 decisions and 1.00 after a night, 5 of 5 founders), and ten times it walked the policy to one
-held action (0.60 after the day, 0.39 after the night) in the
-[night-replay chamber](../benchmarks/replay/README.md). Where you know the right answer, a lesson
-teaches faster ([train a brain](teach.md)).
+[competing skills](../benchmarks/competing/README.md)). Where you know the right answer, a lesson
+teaches faster ([train a brain](teach.md)). A brain that lives on rewards for thousands of moments
+takes a few settings of its own: [learning during a continuing
+life](life.md#learning-during-a-continuing-life) gives them, with their pitfalls.
 
 ## Eligibility traces and dopamine
 
@@ -54,16 +51,31 @@ give every synapse its contrast, an estimate of the score of that action under t
 the learner imitates with a quadratic one. `learn` then applies
 
 ```
-elig[e]      <- gamma * lam * elig[e] + contrast[e]
-delta         = r + gamma * V(s') - V(s)
-efficacy[e] += eta * delta * elig[e]
+elig[e]     <- gamma * lam * elig[e] + contrast[e]
+delta        = r + gamma * V(s') - V(s)                clipped at dopamine_cap
+efficacy[e] += eta * delta * elig[e] / (1 + |elig|^2)
 ```
 
-`delta` is the same for every synapse and sets the sign and size of each change; `V` is a
-linear readout of the critic neurons, usually the hidden population. The actor's signal is
-clipped at `dopamine_cap`. The critic learns from the same clipped signal, its step divided
-by its trace's energy: the bounded signal stabilizes the update, and the critic need not
-predict the return in reward units.
+`delta` is the same for every synapse and sets the sign and size of each change. The step keeps a
+long life of rewards stable in three ways:
+
+- **About the usual.** Every neuron's activity enters its contrast as the difference from its usual
+  activity (its mean over the last 3,000 outcomes), and the biases take back the drive the new
+  weights carry of that mean. What is always on is learned by the biases alone; the weights learn
+  what varies.
+- **Over its energy.** `|elig|^2` sums the squares of a stream's whole eligibility, so one outcome
+  moves the stream's synapses by at most `eta * |delta| / 2` together, however much credit has built
+  up. A sure choice leaves little contrast and moves little: a skill changes least where it is sure.
+- **One rate for every region.** Under an [apical compartment](anatomy.md#the-apical-compartment)
+  a known share of the teaching signal comes down to each region; the step reads its credit at the
+  whole size, so quiet feedback does not slow the lower regions.
+
+`V` is a linear reading of the critic neurons, taken about the usual activity and over its energy in
+the same way. In a composed brain they are every region but the motor region, so a value can rest on
+a sense, a trace or a memory directly. Its constant follows what a usual moment is worth: the mean
+reward, each counted up to `dopamine_cap`, over one minus the mean discount of the outcomes so far.
+The actor and the critic step by the same `delta`. At `eta_critic=0` the critic is frozen, its
+constant too.
 
 Sampling and eligibility use the same temperature. With temperature `T_i` for slot `i`, its
 nudge mask is scaled by `c/T_i`, `c` the smallest of the base and supplied temperatures, so
@@ -75,22 +87,24 @@ it carries across moments, a routine (unaroused) moment of `live` fades it by `g
 
 `ActorCritic(learner, critic, config=None, seed=0)`. In a composed brain
 each field is the named setting `actor_<field>`, set in `Brain.compose` or `brain.retune`;
-the composed founders are `gamma=0.9, lam=0.8, eta=1.0, eta_bias=0.05, eta_critic=0.3`, and
-`dopamine_cap=1.0` and `eligibility_steps=12` are constants of the composed brain
+the composed founders are `gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3`, and
+`dopamine_cap=10.0`, `eligibility_steps=12` and `centred=True` are constants of the composed brain
 ([defaults table](tune.md#defaults-and-expert-overrides)).
 
 | `ActorCriticConfig` field | Default | Meaning |
 | --- | --- | --- |
-| `gamma` | `0.99` | Discount |
+| `gamma` | `0.99` | Discount: outcomes count about `1 / (1 - gamma)` moments ahead |
 | `lam` | `0.9` | Eligibility decay; credit at a delay of `d` transitions is scaled by `(gamma * lam) ** d` |
-| `eta` | `0.5` | Actor synapse step per unit dopamine per unit trace |
+| `eta` | `0.5` | Actor step on the synapses, per unit dopamine |
 | `eta_bias` | `None` | Bias step; `None` derives `eta / 10` at construction |
 | `eta_critic` | `0.05` | Critic step |
-| `dopamine_cap` | `1.0` | Clip of the actor's signal; `0` for none |
+| `dopamine_cap` | `1.0` | Clip of `delta`, for the actor and the critic; `0` for none |
 | `eligibility_steps` | `None` | Steps of each reward-nudged phase, run whole (no movement tolerance stops it); `None` uses the learner's `nudged_steps` |
 | `hold` | `None` | The actor's eligibility decay per moment apart from the critic's; `None` uses `gamma * lam` ([a reward many moments after the decision](#a-reward-many-moments-after-the-decision)) |
+| `keep` | `0.0` | The chance that a sampled choice outlasts its moment ([a choice that lasts](#a-choice-that-lasts-opt-in)) |
 | `entropy` | `0.0` | The policy's entropy in the step ([exploration](#exploration-over-long-reward-lives-opt-in)); `0`: none |
 | `consolidation` | `0.0` | What lessons taught, kept from reward steps synapse by synapse ([consolidation](#consolidation-opt-in)); `0`: none |
+| `centred` | `True` | The step above. `False`: `eta * delta * elig` and a critic of the named neurons as they are, the rule of 0.109.0 and earlier, which a brain saved by those releases keeps when it is loaded |
 
 `beta`, the base `temperature` and `tolerance` come from the learner's `LearnerConfig`
 (composed: `temperature`; `beta` is 0.1, a constant); the teaching point (`teaching`) sets the steps
@@ -118,22 +132,21 @@ of lessons alone.
 
 ## Actor rates
 
-Every actor parameter steps by its rate times the dopamine times its own eligibility, with no
-running average of the steps and no division by their size: the rates are steps per unit
-dopamine per unit trace. Keep the bias rate below the synapse rate; a bias rate far above it
-makes a policy whose greedy action ignores the observation. A named `actor_eta` in
-`Brain.compose` or `retune` keeps the current bias rate; pass `actor_eta_bias=None` to derive
-`eta / 10` again. Construction emits a `RuntimeWarning`, and changes nothing, when `eta_bias`
-exceeds a positive `eta`; the warning does not cover `eta_critic`.
+The composed rates, 0.1 for the synapses and 0.01 for the biases, learn while they keep what was
+learned. Keep the bias rate a tenth of the synapse rate; a bias rate far above it makes a policy
+whose greedy action ignores the observation. A named `actor_eta` in `Brain.compose` or `retune`
+keeps the current bias rate; pass `actor_eta_bias=None` to derive `eta / 10` again. Construction
+emits a `RuntimeWarning`, and changes nothing, when `eta_bias` exceeds a positive `eta`; the
+warning does not cover `eta_critic`.
 
-Raise `actor_eta` only for short lives. At ten times the composed step (1.0), a long life of
-rewards drives the motor neurons to the limits of their activation, where a nudge has no slope:
-the greedy answer is then the same whatever the observation, and the contrast that would move it
-back is near zero. In a continuing life, where no outcome ends an episode, that step collapses
-the policy on tasks a linear actor-critic learns, and the composed step learns them as it does
-([a life without resets](#a-life-without-resets)). Keep the bias rate a tenth of the synapse rate.
-`report["saturation"]` near 1 and one greedy `act` across different observations show the pinned
-readout ([troubleshooting](troubleshooting.md#learning-from-reward)).
+Raise the rate to 0.3 only beside `apical=0.1`, where the pay follows within a few moments of the
+act ([learning during a continuing life](life.md#learning-during-a-continuing-life)). Where the
+motor region's feedback comes down at full strength, 0.3 forgets: in the [odour
+nursery](../benchmarks/reversal/README.md), learning from every outcome, the pair of odours whose
+pay never changes stays right on 8 of 24 lives, on 22 at 0.1 and on 24 at 0.3 with the compartment.
+Above 0.3 the policy of a continuing life can settle on one action ([a life without
+resets](#a-life-without-resets)). `report["saturation"]` near 1 and one greedy `act` across different
+observations show the pinned readout ([troubleshooting](troubleshooting.md#learning-from-reward)).
 
 ## Maturity (opt-in)
 
@@ -170,10 +183,9 @@ documents, with its step in the use and without the moment's relaxation.
 `maturity` is a construction setting: `retune` refuses it, and `grow` and `graft` keep the
 brain's maturity, its use and its store's noise scales. Without `maturity`, a
 `maturity_scale` or `maturity_recovery` other than its founder is refused. A larger scale keeps
-a brain young for longer. At the founder scale the reward chambers of the
-[preservation panel](../benchmarks/credit/README.md#preservation) keep `m` at 0.98 or above
-(the busiest use is about 3.4 step units per synapse), while an arena brain uses far more in its
-100,000-moment nursery and ends it at `m` 0.07 to 0.7.
+a brain young for longer. At the founder scale 12,000 moments of the
+[continuing-life chamber](../benchmarks/continuing_life/README.md) use 1 to 2 step units per synapse in
+its forage and its chain (`m` above 0.99) and 8 to 9 in its lookup (`m` 0.62 to 0.71).
 
 It costs one noise scale per consolidated record of the store (`brain.hippocampus.gate_noise`),
 counted by `parameters()` with the use, a pass over the synapses on each actor update to
@@ -209,13 +221,20 @@ carried gains keep their steps. `actor_consolidation` is not `consolidation`, th
 store's slow write rate ([associative store](memory.md#associative-store-the-hippocampus)).
 
 Measured in the [forager chamber's life](../benchmarks/forager/README.md#life): a taught brain
-that lives on through `live`, rewarded for each plant it eats. On the chamber's declared
-founders the plants it eats per 100 moments over a life of 1,500 moments, against its frozen twin
-playing its greedy answers (5.77): `live` as composed 3.50, with `actor_consolidation=1.0` 3.58,
-more on 4 of 8 founders. At a step of 1.0, the composed step until 0.108.1, consolidation made
-the difference (2.16 against 3.60 on 0.105.0, more on 8 of 8). On the development founders a life
-at the composed step eats about what a life without any reward step eats (3.20 against 3.49),
-and consolidation brings it to 3.49.
+lives on through `live`, rewarded for each plant it eats. On the chamber's eight declared founders
+it eats 3.94 plants per 100 moments as composed and 3.82 with `actor_consolidation=1.0`, where its
+frozen twin, playing its greedy answers, eats 6.29. At the composed rate the reward steps cost the
+skill little. What that life loses it loses to the aroused play and the store's records, and [two
+settings](life.md#the-memories-of-a-continuing-life) keep the whole skill (6.24). Consolidation earns
+its pass at a raised rate: at `actor_eta=1.0` on 0.105.0 the life ate 2.16 without it and 3.60 with
+it, more on 8 of 8.
+
+It keeps a skill the life seldom asks for. Six [spiders](life.md#three-lives-from-end-to-end) were taught
+to walk and to turn, then lived 50,000 moments on the metres they made, one turn in 2,000 moments.
+Examined alone and frozen, they made 78 of 78 turns at 1.0 and at 0.3, 76 at 0.1 and 30 without it.
+The price is speed: from the second 10,000 moments to the fifth and sixth the kept walkers went
+from 513 to 548 metres toward the goal per 10,000. The others went from 605 to 536, and ran 768
+to make them.
 
 | Setting | Founder | Changed by | What it does |
 | --- | --- | --- | --- |
@@ -226,16 +245,9 @@ Limits:
 - It reads the lessons' second moment: with lessons at the founder teaching point
   (`teaching="founder"`, which keeps none) it keeps nothing and says so once with a
   `RuntimeWarning`. A brain composed with neither `episodic` nor `recall` takes that point.
-- It keeps the skill from the reward steps only. In the same chamber the aroused play and the
-  associative store's records cost more of it; [learning during a continuing
-  life](life.md#learning-during-a-continuing-life) gives the settings that keep the whole skill.
-- At a step of 1.0 it kept the skill at the cost of what a brain learns anew in life; at the
-  composed step of 0.1 it costs nothing of it. In the chamber, when one kind of plant turns
-  harmful, `live` as composed comes to bite it a little less (its share of the bites falls from
-  .485 to .464, on 2 of 8 founders by more than .05), and so does `live` with consolidation (.492
-  to .464, on 2 of 8), while the frozen twin's share holds (.488 to .487). At a step of 1.0 `live`
-  fell from .50 to .44 on 5 of 8 founders while it lost most of its skill, and with consolidation
-  the share held (.48 to .48) ([#391](https://github.com/muellerberndt/cadence/issues/391)).
+- It keeps the skill from the reward steps only, not from the play and the records of a life.
+- At a rate of 1.0 it kept the skill at the cost of what a brain learns anew in life
+  ([#391](https://github.com/muellerberndt/cadence/issues/391)).
 - It steps on the host: a brain on a torch device and `Lives` refuse it; MLX takes the host
   path. A brain saved with it is refused by 0.105.0 and earlier.
 
@@ -244,61 +256,57 @@ multiplication a reward step.
 
 ## Exploration over long reward lives (opt-in)
 
-Over a long life of small rewards, the actor can settle on one button that the reward does not
-favour, and hold it ([#296](https://github.com/muellerberndt/cadence/issues/296)); the larger its
-step, the sooner.
-At birth one or two motor neurons are active and the others rest at the 0 rail, where a nudge
-has little slope: an active button's contrast is .28 to .43, a resting one's .01 to .04. Each
-outcome moves the active outputs, so the policy drifts toward one of them, and a button at rest
-that the reward favours rises slowly. In the
-[long reward life chamber](../benchmarks/actor_latch/README.md), whose three worlds keep a Doom
-player's observation, a step of 1.0 (the composed step until 0.108.1) scores below the frozen
-newborn in the world shaped like Doom basic, and the composed step of 0.1 does not: on 0.109.0
-it lifts 5 of 6 fresh founders above their newborns (+0.646 against -0.370), and the sixth holds
-one button at .98. On the development founders no single change of the bias step, the critic,
-the trace, the input width or the memories makes the composed step hold a button there; at a
-step of 1.0 those changes left the hold as it was. In the Doom body a step of 0.1 held one button
-at .9 or more in 5 of 18 lives on 0.96.1, a step of 1.0 in 14; on 0.109.0 the composed brain of
-the [Doom battery](../benchmarks/doom/README.md) holds one in 6 of its 9 lives, three of them the
-attack button of defend the center, where attacking pays.
-
-`Brain.compose(..., actor_entropy=k)` (or `ActorCriticConfig(entropy=k)`) adds the policy's
-entropy to the actor's step, the regularizer a conventional actor-critic carries. A sampled act
-keeps its surprise, `-log p(action) - H` under the policy that sampled it (summed over the motor
-slots), and its outcome's step adds that act's own contrast at the weight `k` times the surprise:
+A policy that has found one paying act grows sure of it and stops trying the others. The
+temperature then leaves every other act the same small chance whatever it would cost, .6% each of
+eleven at the composed 0.2, and a skill whose parts pay only together is no longer met by chance.
+`Brain.compose(..., actor_entropy=k)` leaves each act the chance its cost leaves it: cheap acts stay
+alive, harmful ones go. It adds the policy's entropy to the actor's step, the regularizer a
+conventional actor-critic carries. A sampled act keeps its surprise, `-log p(action) - H` under the
+policy that sampled it (summed over the motor slots), and its outcome's step adds that act's own
+contrast at the weight `k` times the surprise:
 
 ```
-step[e] = eta * (delta * elig[e] + k * surprise * contrast[e])
+step[e] = eta * (delta * elig[e] / (1 + |elig|^2) + k * surprise * contrast[e])
 ```
 
-Over the policy's own actions the surprise averages to zero, so the term is the sampled
-gradient of the entropy: an act the policy takes often has a negative surprise and steps its
-button down, a rare act steps its button up, and the dopamine decides where the reward pays more
-than the pull toward an even policy. The term uses the act's own contrast, never the trace, so
-it credits no earlier decision. `report["policy_entropy"]` reads the entropy of each act.
+Over the policy's own acts the surprise averages to zero, so the term is the sampled gradient of
+the entropy. It uses the act's own contrast, never the trace, so it credits no earlier decision.
 
 | Setting | Founder | Changed by | What it does |
 | --- | --- | --- | --- |
-| `actor_entropy` | `0.0` | `retune` | the weight of the entropy term; 0 is the composed actor |
+| `actor_entropy` | `0.0` | `retune` | the weight of the entropy term; `report["policy_entropy"]` reads each act's entropy |
 
-What it gives, on six fresh founders each ([the declared run](../benchmarks/actor_latch/README.md#the-declared-run)):
-`actor_entropy=0.1` removes the hold in every life of the chamber and of the Doom body (no
-button above .41) and reads +0.919 in the aiming world, against +0.646 at the composed step of
-0.1 (on 0.96.1: +0.918, against -0.350 at a step of 1.0). It reaches
-its even policy by lowering the active outputs, and where the reward's preference is faint it
-leaves every motor neuron at rest (`saturation` .96 to 1.00), where a nudge has little slope: in Doom's
-defend the center and health gathering, whose good policies press one button far more than the
-others, the brain reads below its frozen newborn. Use it where an outcome pays clearly and the
-right action depends on the situation; the composed step slows the hold there too and, on
-0.96.1, left a non-paying button held in a third of the long survival lives. A moment cost about
-a third more on an x86 c7i (36.5 against 27.6 ms) and the same on a Graviton c8g (27.5 against
-27.7 ms).
+- **0.02 where a young life has to find a chain of cheap acts.** In the [survival
+  game](life.md#three-lives-from-end-to-end) a fire takes six gathered pieces and pays nothing before it
+  burns. Without the term gathering falls to 2 to 5% of the acts first, and one life in sixteen never
+  finds the fire; with it sixteen of sixteen do.
+- **None where one act at a time pays.** The composed step keeps its choices apart by itself: in the
+  aiming world of the [long reward life chamber](../benchmarks/actor_latch/README.md) it lifts six of
+  six fresh founders from -0.37 to between +0.83 and +0.94 and holds no button above .55 of its acts
+  ([#296](https://github.com/muellerberndt/cadence/issues/296)).
+- **None in a body between two skills.** Switched on at 0.02 as six walking spiders met their first
+  goals, before any of them could turn, it took the walk from all six within 20,000 moments: until
+  the next skill pays, nothing but the entropy speaks.
+- **0.1 is too much for most lives.** It keeps every policy near even, no button above .41 in that
+  chamber and in the Doom body, and where a good policy presses one button far more than the others
+  (Doom's defend the center and health gathering) the brain reads below its frozen newborn.
 
-It learns on the host: `backend="cpu"` and `"mlx"` (whose update it takes on the host, as a
-maturity does); a brain on a torch device refuses the outcome, and `Lives` refuses the setting by
-name. A pending act's surprise is saved with the brain. A brain that names no entropy, or 0,
-keeps every bit of the composed actor on `backend="cpu"`, and its configuration saves without
-the field.
+It learns on the host, with `backend="cpu"` or `"mlx"`; a brain on a torch device and
+[`Lives`](backends.md#many-lives-at-once) refuse it.
+
+## A choice that lasts (opt-in)
+
+The policy is sampled afresh at every moment, so a skill made of several like acts in a row is
+rarely met by chance: four in a row of an act drawn one time in eleven come once in 14,641 tries.
+`Brain.compose(..., actor_keep=k)` lets a sampled choice outlast its moment with the chance `k`, so
+it lasts `1 / (1 - k)` moments on average, five at 0.8. Each motor neuron keeps its sampling noise
+from moment to moment in place of drawing it anew. Taken one at a time the acts are still drawn from
+the policy itself, and a policy that changes its mind takes its choice along.
+
+Use it where the world pays for repeated acts, as in the [Stone Age
+life](life.md#learning-during-a-continuing-life): no seed finds fire without it. Leave it at 0 for a
+body or a voice that corrects itself many times a second, and where every cue asks for another act:
+a bandit whose arms swap is solved in 16 of 24 lives at 0.72 and in 23 at 0.
 
 ## A life without resets
 
@@ -308,53 +316,48 @@ of the next moment carries each payment back to the moves before it. The
 five founders, with a linear softmax actor-critic on the same observations as the reference.
 Mean payment of the last 1,000 moments, the range over founders:
 
-| World (best play) | Composed actor | `actor_eta=1.0, actor_eta_bias=0.05` | Linear actor-critic |
-| --- | --- | --- | --- |
-| Lookup: 11 situations, the matching action pays (1.0) | 0.74 to 0.88 | 0.12 to 0.50 | 0.85 to 0.95 |
-| Forage: gather, then eat (0.5) | 0.46 to 0.47 | 0.00 on 3 founders, 0.47 on 2 | 0.49 to 0.50 |
-| Chain: five steps in order (0.2) | 0.02 to 0.17 | 0.00 to 0.05 | 0.19 |
+| World (best play) | Composed actor | `apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | `actor_eta=1.0, actor_eta_bias=0.05` | Linear actor-critic |
+| --- | --- | --- | --- | --- |
+| Lookup: 11 situations, the matching action pays (1.0) | 0.69 to 0.75 | 0.78 to 0.83 | 0.64 to 0.92 | 0.85 to 0.95 |
+| Forage: gather, then eat (0.5) | 0.43 to 0.46 | 0.44 to 0.47 | 0.00 to 0.32 | 0.49 to 0.50 |
+| Chain: five steps in order (0.2) | 0.03 to 0.10 | 0.15 to 0.17 | 0.16 to 0.19 | 0.19 |
 
-At a step of 1.0, the composed step until 0.108.1, the policy finds the forage alternation and
-then loses it, and on lookup it holds one action for hundreds of moments at a time. The composed
-step learns lookup and forage as the linear reference does. Credit four moments before its
-payment is where the composed actor lags: two founders of five learn the chain within 12,000
-moments, and the linear actor-critic learns it on every founder.
+Quiet feedback at 0.3 learns all three on every founder, the chain included, whose first step lies
+four moments before its payment. At the composed rate the lives of 6,000 to 12,000 moments end while
+they still improve. At 1.0 the policy finds the forage alternation and loses it again.
 
 ## Decision and reset contract
 
 Drives are nonempty finite `(batch, neurons)` arrays, rewards and bootstrap values
 `(batch,)`, `done` boolean; validation precedes every update. Each row keeps its own
 potential, adaptation and eligibility. `done` rows restart from rest and
-bootstrap from `bootstrap`, or zero without it. A time limit is not terminal: mark the
-truncated row `done` and pass the value of its last observation as `bootstrap`. On a composed
-brain that value is `brain.value(last)`:
+bootstrap from `bootstrap`, or zero without it.
+
+`step(x, reward=r, done=[True])` pays the last act and takes `x` as the first moment of the next
+episode. That is right for streams that begin again at once. Where the last thing the brain saw is
+its end, close the life with `learn`, which pays the last act and issues no other: an act drawn on
+the dying view would open the next life. A time limit is no end: pass `brain.value(last)`, what the
+life still promised, as `bootstrap`, or the brain learns that the moment was worth nothing.
 
 ```python
 import numpy as np
 import cadence as cd
 
 timed = cd.Brain.compose(4, 2, seed=0)
-timed.step(np.eye(4)[[0, 1]])                     # two streams; each sampled action awaits
-last = np.eye(4)[[2, 3]]                          # the observations at the cut
-cut = np.array([True, False])                     # the time limit cuts stream 0 here
-bootstrap = timed.value(last)                     # (streams,), read before the outcome
-timed.step(last, reward=np.array([0.5, 0.0]), done=cut, bootstrap=bootstrap)
+last = np.eye(4)[[2]]                             # the last observation of a life
+timed.step(np.eye(4)[[0]])
+timed.learn([-1.0], [True], last)                 # the life ended: pay its last act
+timed.step(np.eye(4)[[0]])                        # the next life begins with a fresh stream
+timed.learn([0.5], [True], last, bootstrap=timed.value(last))  # only its time ran out
 ```
 
-`Brain.value` reads what `learn` settles for the next state of a stream that goes on: the drive of
-the row with the working trace, the efference copy, the heard history, the recall memory's slots
-and the place records as they stand, settled from the stream's activity (from rest before the
-brain has acted), and the critic's value of that state. The memories enter because the episode
-was cut before its end: had it gone on, its next state would have read them. The read writes nothing
-and leaves the streams, traces, pending action, records, parameters and random generators as they
-were. Without the store a truncated row bootstrapped this way takes the dopamine of a row that goes
-on, to the bit. With the store the two part by the outcome's own record: `learn` writes the
-outcome to the place records before it settles the next state, and `value`, read before the
-outcome, reads the records without it. On an `ActorCritic` built by hand the value of a drive is
-`value_of(next_drive)`, settled cold. `learn`
-settles the next state before the update, and the next `act` settles again from it under
-the new parameters (the cached phase is reused only for an unchanged drive and
-parameters): two free and two nudged phases per decision.
+Of several streams, `done` and `bootstrap` mark the rows that end or are cut. `Brain.value` reads
+what `learn` settles for the next state of a stream that goes on, its memories included, and writes
+nothing. With the associative store the two part by the outcome's own record, which `learn` writes
+before it settles the next state. On an `ActorCritic` built by hand the value of a drive is
+`value_of(next_drive)`, settled cold. `learn` settles the next state before the update, and the next
+`act` settles again from it under the new parameters (the cached phase is reused only for an
+unchanged drive and parameters): two free and two nudged phases per decision.
 
 `act(..., greedy=True)` is an evaluation read: it keeps no eligibility for its action and
 cannot be followed by `learn`. Another `act` replaces the pending action. Finish a reward
@@ -379,207 +382,139 @@ prerequisite actions: [sequential tasks](#what-breaks-a-chain).
 ## Traps, with their measurements
 
 Each is a property of the rule or the readout, with its reading in the `learn` report;
-[troubleshooting](troubleshooting.md#learning-from-reward) maps symptoms to them.
+[troubleshooting](troubleshooting.md#learning-from-reward) maps symptoms to them. The pitfalls of a
+long life are in [learning during a continuing life](life.md#learning-during-a-continuing-life).
 
-- **Continued learning interferes with acquired behaviour.** Arousal gates updates and
-  protects no earlier response. A smaller actor step reduces interference without retaining a
-  skill; `consolidation` governs record writes and leaves actor weights alone
-  ([prerequisite chains](#the-pattern-the-measurements-support), item 3).
-- **The temperature is relative to the activation range [0, 1].** At 0.05, outputs 0.3
-  apart choose with probability 0.998 and the nudge `beta * (target - p)` vanishes. Outputs
-  near rest take 0.05, outputs at 0.7 to 1.0 take 0.3.
+- **The temperature caps the surest choice.** Motor activations lie in [0, 1], so of `K` actions
+  the surest is drawn at most `e^(1/T) / (e^(1/T) + K - 1)` of the time: at the composed 0.2 on
+  99.3% of the moments of two actions and 93.7% of eleven. At 0.1 it is 99.95% of eleven; at 0.05
+  outputs 0.3 apart leave the nudge almost no slope to learn from.
+- **Rewards beyond the cap.** A composed brain's `delta` is clipped at 10: past it outcomes teach
+  their sign alone (`capped`). Scale rewards so that an ordinary one is about 1.
 - **The saturation latch.** With one output saturated and the other silenced the contrast
   `a_pre * (b_plus - b_minus)` is zero whatever the reward: `saturation` near 1 with `trace`
   near 0. Bring the outputs into the sensitive band (gain, `calibrate_bias`) and keep them
   there with `LearnerConfig(scale_cap=...)` below 8.
 - **A value on a code that cannot see progress.** A terminal reward on a state code that is
-  the same along the approach surprises by a fixed amount every time, and the shared synapses
-  drift into the latch. Make outcomes symmetric or put progress in the code.
+  the same along the approach surprises by a fixed amount every time. Put progress in the code.
 - **A shared code, a readout on a rail, a thinned seam.**
   [`preflight`](#check-before-the-first-lesson) finds all three.
-- **A critic faster than the actor.** A large `eta_critic` zeroes the dopamine before the
-  actor moves; a large `eta` puts an output on its rail in one lesson. Read `delta` and
-  `saturation` over repeated outcomes before raising either.
+- **A raised critic rate.** An outcome moves a value by about `eta_critic` times its error: at 1 it
+  overwrites the value, and above 2 the values swing wider with every outcome. Keep the composed
+  0.3.
 - **Eligibility mixed along one approach.** Several decisions in one episode put approach and
   avoid nudges in one trace; take one decision per episode and credit it.
 
 ## Sequential tasks and prerequisite chains
 
-A brain that learns a single step well, food in one move, often fails a chain of steps: gather
-wood, gather stone, make fire, warm up. The usual sign is a policy that settles on the one
-action that pays most often. The readings below come from the
-[prerequisite-chain nursery](../benchmarks/chain/README.md), the
-[key-door nursery](../benchmarks/keydoor/README.md) and the
-[competing-skill ring](../benchmarks/competing/README.md).
+A brain that learns a single step well, food in one move, can fail a chain of steps: gather wood,
+gather stone, make fire, warm up. The usual sign is a policy that settles on the one action that
+pays most often. The readings come from the [continuing-life
+chamber](../benchmarks/continuing_life/README.md), the
+[key-door](../benchmarks/keydoor/README.md) and [prerequisite-chain](../benchmarks/chain/README.md)
+nurseries and the [competing-skill ring](../benchmarks/competing/README.md).
 
 ### What breaks a chain
 
 - **Hidden state.** If the observation does not show what the creature holds, the right action
-  depends on history and the chain is a short-term memory task. With the stage hidden, no
-  learning arm in the chain nursery beats the memoryless ceiling (62 completions per thousand
-  moments): stages with identical observations cannot be told apart. The working trace carries
-  history ([memory](memory.md#working-trace)); give the last module enough width when history
-  has to carry the state.
-- **Late pay.** Credit across intervening choices travels through the actor's eligibility and
-  the critic. With pay only at the completion of a four-step observed chain, the greedy policy
-  completes as often as uniform random (42 per thousand moments) while answering 0.67 of the
-  stages right: the early steps are learned and the whole chain is not. The key-door nursery
-  acquires at delays of two and five choices with a raised critic rate (item 2 below) and fails
-  at ten.
+  depends on history and the chain is a short-term memory task: stages with identical observations
+  cannot be told apart. The [working trace](memory.md#working-trace) carries the last moments; give
+  the last module enough width when history has to carry the state.
+- **Late pay.** Credit crosses the choices in between through the eligibility, which fades by
+  `actor_gamma * actor_lam` a moment, and through the critic, which hands the pay back one choice at
+  a time. A five-step chain that pays only at its end is completed at .03 to .10 a moment by the
+  composed brain and at .15 to .17 with the settings of item 2 below, after the same 12,000 moments
+  (the best is .2).
+- **A horizon shorter than the chain.** An outcome counts about `1 / (1 - actor_gamma)` moments ahead,
+  ten as composed. What pays later than that is not learned.
+- **Too few tries.** A skill of many like acts is first met by chance, and a sure policy stops
+  trying: [exploration](#exploration-over-long-reward-lives-opt-in), [a choice that
+  lasts](#a-choice-that-lasts-opt-in).
+- **Senses on unlike scales.** A count to six beside a warmth between 0 and 1 drowns it: divide each
+  reading by its range.
 - **Readout saturation.** Near saturation a finite update produces little contrast between
-  actions, and exploration cannot escape the latch. Read the motor activations and the margin
-  between the chosen and the next action before changing a rate
-  ([reward traps](#traps-with-their-measurements)).
-- **Loud carried context.** In a chain the next action depends on what the brain sees in the
-  present moment. A carried interpretation fed back too strongly makes it depend on the moment
-  before. The founder trace scale (`scales["trace"]`) of 1.2 lets the present decide at birth,
-  and learning strengthens the carry where the past predicts the outcome
-  ([memory](memory.md#working-trace)).
-- **Continued learning.** A policy acquired at the nursery's actor step can erode under its own
-  continued learning when the later pay is signed and noisy: the noisy pay overwrites the
-  associative store's one-shot record of the chosen action's reward (`memory_rate` 1.0; a new
-  brain composes 0.2, which averages it, #169). A
-  smaller actor step does not prevent it (item 3 below). More drilling past acquisition moves
-  the policy instead of consolidating it.
+  actions. Read the motor activations and the margin between the chosen and the next action before
+  changing a rate ([reward traps](#traps-with-their-measurements)).
+- **Loud carried context.** The next action depends on what the brain sees now. A carried
+  interpretation fed back too strongly makes it depend on the moment before. The founder trace scale
+  (`scales["trace"]`) of 1.2 lets the present decide at birth, and learning strengthens the carry
+  where the past predicts the outcome ([memory](memory.md#working-trace)).
+- **A one-shot record under noisy pay.** At `memory_rate=1.0` one noisy outcome replaces the
+  associative store's record of an action. A new brain's 0.2 averages it.
 
 ### The pattern the measurements support
 
-1. **Observe the chain's state and shape the pay.** Expose inventory as senses (has wood, has
-   stone, has fire) and keep a hidden-inventory condition as a separate memory test. Pay
-   executed actions through `Brain.live`; teaching a sequence by labels is a separate
-   contract. With the state observed and pay at every correct step, the chain nursery's brain
-   completes 204 per thousand moments against a tabular learner's 250 and answers 0.92 of the
-   stages right. Backward lessons (episodes that start at a random stage with the
-   prerequisites granted) reach 33: the granted completions meet the need, so the brain calms
-   and learns less. Disclose supplied shaping and verify the full chain from stage zero under
-   end-only pay.
-2. **Raise the critic rate when credit spans about five choices.** The key-door nursery runs
-   `actor_eta_critic=5.0` and acquires rule A in 18 of 20 lives, against 11 of 20 at the
-   composed 0.3; at 10 the values run high and the creature latches the opposite way. Select
-   the rate on the task with the composed 0.3 as control.
-3. **Average or freeze the associative record where noisy pay follows acquisition.** In the
-   competing ring, actor steps of 0.003 and 0.001 retain no more than the nursery's 0.03. A
-   brain with an averaged record (`memory_rate=0.2`, a new brain's rate) acquires as well as
-   one at `memory_rate=1.0` and takes about 0.10 off the loss over the ring. A store frozen where the noisy pay begins
-   (`retune(memory_rate=0.0, consolidation=0.0)`) holds the skill there at a cost to a
-   competing one.
-4. **Choose `live` or `step` after the caregiver leaves.** `live` learns only while aroused,
-   by a surprising outcome or by pay below what life usually brings; `step` learns from every
-   outcome ([routine and repair](life.md#routine-and-repair-live)). Which path erodes a taught
-   chain depends on the founder. Where most surprises are punishments, `live` alone does not
-   hold the skill, an averaged record holds a little more and a frozen store holds it (item 3).
-   Teach by demonstration and correction through the episodic memory
-   ([episodic](memory.md#episodic-memory-what-happened-in-this-situation-before)).
+1. **Observe the chain's state and pay the need.** Expose the inventory as senses (wood, stone,
+   fire) and keep a hidden-inventory condition as a separate memory test. Pay what the body gains or
+   loses at each moment, or every correct step. Disclose supplied shaping, and verify the full chain
+   from stage zero under end-only pay.
+2. **Set the horizon, quiet the feedback, leave the critic alone.** Choose `actor_gamma` so that
+   `1 / (1 - actor_gamma)` covers the chain, and compose `apical=0.1`; beside it
+   `actor_eta=0.3, actor_eta_bias=0.03` where the whole chain takes a few moments. The critic's
+   composed 0.3 is the rate for this: in the key-door nursery the same brain passes 22 of 24 lives
+   at 0.3 and 18 at the protocol's 5.
+3. **Average or freeze the associative record where noisy pay follows acquisition.** A new brain's
+   `memory_rate=0.2` takes about 0.10 off the loss over the competing ring against 1.0, and a smaller
+   actor step takes nothing off it. A store frozen where the noisy pay begins
+   (`retune(memory_rate=0.0, consolidation=0.0)`) holds the skill there at a cost to a competing one.
+4. **Choose `live` or `step` after the caregiver leaves.** `live` learns only while aroused, by a
+   surprising outcome or by pay below what life usually brings; `step` learns from every outcome
+   ([routine and repair](life.md#routine-and-repair-live)).
 5. **Read the greedy policy stage by stage.** Whole-chain success hides a stalled stage. Read
    the greedy answer, the right action's probability and its margin at every stage, and the
-   sampled policy's completion rate beside the greedy one: a frozen greedy copy can answer one
-   action in every situation while the sampled probabilities move with the situation.
-6. **Declare the probe schedule and freeze the budget.** Longer training can degrade an
-   acquired skill. Probe saved copies at a declared schedule (the chain nursery probes every
-   2,000 of 20,000 moments), select the training budget in development, freeze it before
-   testing fresh founders and disclose any checkpoint selection.
-
-### Settings involved
-
-The composed founders ([brain](tune.md#defaults-and-expert-overrides)) are `actor_gamma`
-0.9, `actor_lam` 0.8, `actor_eta` 0.1 (bias 0.01) and `actor_eta_critic` 0.3
-([their meaning](#eligibility-traces-and-dopamine)). The chambers run their own operating
-points, which are not library defaults:
-
-| Chamber | Operating point | Controls |
-| --- | --- | --- |
-| Prerequisite chain | modules (48, 24), `actor_eta` 0.03 (bias 0.003), `actor_lam` 0.6, `actor_gamma` 0.95, `actor_eta_critic` 5, temperature 0.3 | a tenth of the step; uniform random, memoryless ceiling, frozen newborn, tabular Q-learning |
-| Key-door | `actor_eta_critic` 5.0, `actor_lam` 0.95, `actor_gamma` 0.95, `actor_eta` 0.1, selected on development seeds | the composed 0.3, 0.8 and 0.9 |
-| Competing ring | the chain founder above; arms retune `actor_eta` to 0.003 or 0.001 at the ring's door, or compose with `memory_rate=0.2` | the nursery's 0.03 and `memory_rate` 1.0 |
-
-Set them through `Brain.compose(..., actor_eta=0.03, ...)` or retune a running life
-([retune](tune.md#retune-the-same-life)).
-
-### Work in progress
-
-- A measured memory horizon for a hidden chain state: [#84](https://github.com/muellerberndt/cadence/issues/84).
-- How carried context persists and is revised across a task: [#189](https://github.com/muellerberndt/cadence/issues/189).
-- A mechanism that keeps an acquired skill at the nursery's own step: [#169](https://github.com/muellerberndt/cadence/issues/169).
-- Delayed credit beyond five choices: [#111](https://github.com/muellerberndt/cadence/issues/111).
-- Conventional competitors (online Elman and GRU actor-critics) on the chain: [#184](https://github.com/muellerberndt/cadence/issues/184).
+   sampled policy's completion rate beside the greedy one.
+6. **Declare the probe schedule and freeze the budget.** Probe saved copies at a declared schedule,
+   select the training budget in development, freeze it before testing fresh founders and disclose
+   any checkpoint selection.
 
 ## A cue the answer does not show
 
-When two situations end in the same observation and only an earlier cue tells which action pays, a
-new brain's memory carries the cue: in the [two-cue chamber](../benchmarks/credit/README.md), every
-outcome learned through `step`, six development founders reach held-out .90 on 6, 6 and 6 of 6 at
-delays of 0, 1 and 2 events, against 0 of 6 at each delay for `recall=False` and 6 of 6 at each for
-the founder memory. Without the memory, compose the brain with the episodic memory at the composed
-actor step of 0.1:
+When two situations end in the same observation and only an earlier cue tells which action pays, the
+brain has to carry the cue to the answer. In the [two-cue
+chamber](../benchmarks/credit/README.md) (a cue, events that are the same for both cues, then an
+answer paid +1 or -1, every outcome learned through `step`), founders of twelve that answer held-out
+episodes at .90 or better after 2,048 episodes, by the events between the cue and the answer:
+
+| Brain | None | One | Two |
+| --- | --- | --- | --- |
+| As composed: its recall memory carries the cue | 12 | 12 | 9 |
+| `recall=False, memory_choice=True` | 12 | 7 | 0 |
+| `recall=False, apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | 10 | 2 | 0 |
+| `recall=False` | 2 | 0 | 0 |
+
+Leave the recall memory on where a cue has to be carried. A brain without it can key its associative
+store on the stream's temporal context, which keeps half of the cue per moment:
 
 ```python
 cued = Brain.compose(12, 2, arousal=True, memory_choice=True, recall=False)
 assert cued.memory_choice and cued.basal_ganglia.config.eta == 0.1
 ```
 
-The brain without a memory does not learn this choice from the outcome. Its associative record is
-keyed on the observation, which both situations share at the answer, so its vote there is the
-same for both cues, and the readout walks to one action for both: at the composed step of 0.1
-every development founder at delays 0, 1 and 2 and every fresh founder at delay 0 answers both
-cues alike.
-The context records of `memory_choice=True` key on the stream's temporal context, so the two
-cues' records differ at the shared answer; the step of 0.1 keeps the readout off a rail while
-the actions the records chose teach it.
+Keyed on the observation alone, the store's record is the same for both cues at the answer, so its vote
+is the same for both.
 
-In the [two-cue chamber](../benchmarks/credit/README.md) (a cue, then an identical two-event
-suffix, the answer paid +1 or -1, every outcome learned through `step`) these settings reached
-held-out .90 on 11 of 12 fresh founders on 0.93, against 2 of 12 at `recall=False` and the actor
-step of then (1.0); at the composed step of 0.1 `recall=False` reads 1 of 12. The context keeps
-half of the cue per moment: on 0.93 one event between the cue and the suffix gave 4 of 6
-development founders and two gave 0 of 6; on 0.109.0 the same settings with the store written
-at 1.0 read 2 of 6 and 0 of 6. `memory_extinction` and `memory_context_hold` leave
-these readings as they are. The two-cue readings are measured through `step` only. In the other
-reward chambers, read under `live`, the same settings acquire the key-door chamber on 16 of 16
-lives (8 without), win 30 of 30 blocks of a bandit with reversals (30 without on 0.109.0, 27 at a step of 1.0) and
-learn the contextual bandit on 6 of 6 seeds (6 without, 3 at a step of 1.0); in the odour nursery two of six lives at the short exposure reverse
-late (10 of 12 lives pass every check, 11 without).
-
-In the chamber, that brain's own updates move the preference at the answer about 40 times
-more along the association activity both cues share than along the cue, mostly through the
-forward term's presynaptic activity and the motor bias. Right and wrong outcomes carry that
-shared part in equal halves that cancel, so the shared preference wanders, and the outcomes
-sink the common motor drive onto the activation's flat branch, where the cue part barely moves
-the policy. An actor-critic with exact gradients on a small model of the same structure,
-trained on the same episodes, learns the answer on 6 of 6 development founders: the structure
-carries the cue, and the local update does not deliver it.
-
-Taught by a lesson at the answer instead, the cue has to reach the answer through the events
-in between. The working trace keeps about half of it per event and fails from two events. The
-recall memory with no age charge, `recall_recency=0.0` as in a new brain, carries it through eight
-(12 of 12 fresh founders at 4 and at 8; the founder recency of 0.25 reads 0 of 6 at 8). The
-binding chambers' continuing life holds under this setting, since its
-[position term](memory.md#position-how-long-ago-a-moment-happened) prefers the newer slots.
-The trace, the slots and the settled activity of the moment before carry the cue to the
-answer together; with all three cleared every founder answers at chance. In the prerequisite
-chain taught by lessons along the teacher's path, the intermediate stages stay right on every
-founder with and without the setting. In the reward-learning chain chamber (one continuing
-stream through `live`), a fresh copy with no slots answers the intermediate stages right less
-often (by .06 to .17 with this setting, by up to .22 at the recall memory's founder recency),
-and with this setting the chain is completed from its start as often as without it.
+Taught by a lesson at the answer instead, the cue has to reach it through the events in between. The
+working trace keeps about half of it per event and fails from two events. The recall memory with no age
+charge, `recall_recency=0.0` as in a new brain, carries it through eight (12 of 12 fresh founders at 4
+and at 8; the founder recency of 0.25 reads 0 of 6 at 8). The trace, the slots and the settled activity
+of the moment before carry it together; with all three cleared every founder answers at chance.
 
 ## Reward at the end of an episode
 
 In a game that pays only when it ends, every move's dopamine is the outcome less the critic's
 value of the position the move was made in, so the critic decides how the moves of a game share
 its outcome. A critic whose values move together across positions gives every move the same
-baseline. What it can rank is set by what the association region it reads represents, by the
-experience it gets and by its rate. Read the spread of its values, school it on demonstrated
-episodes before the brain's own outcome learning starts, and teach the region the outcome with
-a value lesson.
+baseline. What it can rank is set by what the regions it reads represent and by the experience it
+gets. Read the spread of its values, school it on demonstrated episodes before the brain's own
+outcome learning starts, and teach the cortex the outcome with a value lesson.
 
 ### Check the spread of the values
 
 The mean value settles near the average return whatever the critic ranks. Read the values of a
 fixed set of positions beside their mean and, where the positions' outcomes are known, how well
 the values rank them. `brain.basal_ganglia.value_of(brain.stimulus(positions, memory=False))`
-settles each position cold and leaves the streams as they are. `actor_eta_critic` sets the
-spread more than the ranking: a raised rate spreads the values wider and ranks the positions no
-better.
+settles each position cold and leaves the streams as they are. Keep the composed
+`actor_eta_critic` of 0.3: ten times that ranks the positions no better.
 
 ### A critic school
 
@@ -590,13 +525,13 @@ credits them. `memory_rate=0` alone leaves the consolidated record learning at `
 (0.05, more with salience), which would record the outcomes of the issued actions.
 
 ```python
-def walk_school(rate, steps=600):
+def walk_school(steps=600):
     """Demonstrated walks on a line of seven cells that pay only at the ends."""
     cells = 7
     walker = Brain.compose(cells, 2, modules=(16,), seed=0, recall=False)
     school = {"actor_eta": 0.0, "actor_eta_bias": 0.0, "memory_rate": 0.0, "consolidation": 0.0}
     kept = {name: walker.describe()["genes"][name] for name in school}
-    walker.retune(actor_eta_critic=rate, **school)
+    walker.retune(**school)
     actor = walker.learner.brain.efficacy.copy()
     rng = np.random.default_rng(1)
     place = np.full(4, cells // 2)                  # four streams, each walking from the middle
@@ -613,14 +548,12 @@ def walk_school(rate, steps=600):
     walker.retune(**kept)                           # the brain's own outcome learning starts here
     return walker.basal_ganglia.value_of(walker.stimulus(np.eye(cells)[1:-1], memory=False))
 
-composed, raised = walk_school(0.3), walk_school(3.0)
-assert composed[-1] > composed[0] and raised[-1] > raised[0]  # both rank the two ends
-assert raised.std() > 2 * composed.std()            # a raised rate spreads the values wider
+values, worth = walk_school(), [-0.63, -0.28, 0.0, 0.28, 0.63]  # an even walk's, at gamma 0.9
+assert (np.diff(values) > 0).all() and np.abs(values - worth).max() < 0.16
 ```
 
 The school ranks the positions of the games it replays. The brain's own games then move the
-critic toward the outcomes of its own play, and a raised critic rate lets them overwrite the
-school sooner; the composed rate kept the school's ranking best.
+critic toward the outcomes of its own play, sooner at a raised critic rate.
 
 ### A value lesson
 
@@ -651,26 +584,31 @@ Teach the outcome slot 1 for a moment of a game that was won and 0 for one lost 
   shuffled outcomes too, so the cost is the second slot's. On varied outcomes the brain played
   slightly better against fixed opponents.
 
-The composed critic reads the association region; `probabilities` reads the
-slot's choice among its two outcomes.
+`probabilities` reads the slot's choice among its two outcomes.
 
 ## A reward many moments after the decision
 
-A reward paid when an episode ends reaches the decision that earned it through the actor's
-eligibility, and the composed eligibility fades by `actor_gamma * actor_lam`, .72 a moment: ten
-moments after a decision .04 of its contrast is left, fifty moments after it one part in ten
-million. The critic carries credit across the gap only where the brain senses the coming outcome
-on the way (a key in a pouch, a score on a screen); where the moments in between look the same
-after a right and a wrong decision, the eligibility is the one path. Raising `actor_gamma` and
-`actor_lam` to 1 keeps the contrast and makes the critic's value diverge, since the critic shares
-that discount. `actor_hold` sets the actor's decay apart from the critic's:
+A late reward reaches the decision that earned it along two paths. Where the brain senses the coming
+outcome on the way (a key in a pouch, a score on a screen), the critic hands the credit back moment
+by moment, as far as its horizon of `1 / (1 - actor_gamma)` moments. Where the moments in between
+look the same whichever way the decision went, the actor's eligibility is the one path, and the
+composed one fades by `actor_gamma * actor_lam`, .72 a moment: ten moments after a decision .04 of
+its contrast is left, fifty moments after it one part in ten million. At a delay of ten the composed
+brain learns either. Beyond that, name the path the task has:
+
+| The moments in between | Settings | Founders that answer at .90, fifty moments late |
+| --- | --- | --- |
+| show the outcome coming | `actor_gamma=0.98, apical=0.1, actor_entropy=0.02` | key-door: 12 of 12, and 1 of 12 as composed |
+| look alike | `actor_hold=1.0` | T-maze: 6 of 6, and none of 6 as composed |
+
+The readings are the [delayed-credit chamber](../benchmarks/delayed_credit/README.md)'s after 4,096
+episodes through `step`. `actor_hold` sets the actor's decay apart from the critic's:
 
 ```python
 import numpy as np
 from cadence import Brain
 
-held = Brain.compose(9, 2, seed=0, arousal=True, actor_eta=0.1, actor_eta_bias=0.01,
-                     actor_hold=1.0)
+held = Brain.compose(9, 2, seed=0, arousal=True, actor_hold=1.0)
 config = held.basal_ganglia.config
 assert config.decay == 1.0 and config.gamma * config.lam == 0.9 * 0.8  # the critic's own
 rng = np.random.default_rng(0)
@@ -685,33 +623,19 @@ for episode in range(4):                    # a T-maze: the cue at the junction,
 ```
 
 With `actor_hold=1.0` each act's contrast stays in the actor's synapse, bias, recall and hearing
-traces until the episode ends (`done`, or `reset`), and the step a decision gets is the
-episode's dopamine summed over the moments from the decision on: the outcome less a baseline
-of the critic's values, `V(s_0) + (1 - gamma) * (V(s_1) + ... + V(s_k))`. A hold below 1 gives a horizon of about `1 / (1 - hold)` moments; in a life with no
-episode ends, choose one, since a hold of 1 there sums every act since the last `done`. The
-critic keeps `actor_gamma` and `actor_lam`. `None`, the founder, keeps `gamma * lam` for every
-trace and every bit of a brain that names no hold, and saves its checkpoint without the field; a
-brain saved with a hold carries it, and 0.96.1 and earlier refuse that checkpoint.
+traces until the episode ends (`done`, or `reset`), and the step a decision gets is the episode's
+dopamine summed over the moments from the decision on: the outcome less a baseline of the critic's
+values, `V(s_0) + (1 - gamma) * (V(s_1) + ... + V(s_k))`. A hold below 1 gives a horizon of about
+`1 / (1 - hold)` moments; in a life with no episode ends, choose one, since a hold of 1 there sums
+every act since the last `done`. `None`, the founder, keeps `gamma * lam`, and 0.96.1 and earlier
+refuse a brain saved with a hold.
 
-Keep the composed actor step of 0.1 with the hold. A held trace sums the contrast of every act of
-the episode into each outcome's step, and at a step of 1.0, the composed step until 0.108.1, the
-readout goes to a
-rail within the first quarter of a life ([the saturation latch](#traps-with-their-measurements),
-[issue 296](https://github.com/muellerberndt/cadence/issues/296)): in the
-[delayed-credit chamber](../benchmarks/delayed_credit/README.md) the hold at a step of 1.0
-learns a 50-moment T-maze on 2 of 6 development founders, and at the composed step of 0.1 on 6 of
-6 (1.00 on 0.109.0).
-
-On six fresh founders (the chamber's declared run on 0.96.0, 4,096 episodes through `step`), a
-tenth of that release's step with `memory_choice=True` and `actor_hold=1.0` learns the T-maze at delays of 10 and 50
-on 6 of 6, as an LSTM actor-critic with exact gradients through the episode does; without the
-hold the T-maze at 50 reads 2 of 6, the default 0 of 6, as the composed step of 0.1 reads on
-0.109.0, which learns the key-door at 50 on 6 of 6 by itself. Where the brain senses the coming outcome
-the hold costs: on the key-door, whose pouch the critic sees, the same settings without the hold
-read 5 of 6 at delay 50 and with it 3 of 6, the missing founders latched on one reach for both
-keys. At 200 moments the latch takes most lives (T-maze 3 of 6, key-door 0 of 6). Hold the actor's
-credit where the moments between a decision and its outcome look alike whichever way it went, and
-leave it out where the brain sees the outcome coming.
+- **Keep the composed actor step with the hold.** A held trace sums the contrast of every act of the
+  episode into each outcome's step: at a step of 1.0 the held T-maze is learned on 2 of 6 founders.
+- **Leave the hold out where the brain sees the outcome coming.** On the key-door it costs founders:
+  3 of 6 with it and 5 of 6 without (0.96.0).
+- **Do not raise `actor_gamma` and `actor_lam` to 1 in its place.** The critic shares that discount,
+  and its values diverge.
 
 ## Replaying a life through `step`
 

@@ -119,10 +119,8 @@ assert brain.arousal.moments["routine"] > 4 * brain.arousal.moments["aroused"]
 ```
 
 `consolidation` above is one stream's operating point on the
-[odour nursery](../benchmarks/reversal/README.md). The actor's rates are the composed ones since
-0.109.0, 0.1 with a bias rate of 0.01; the composed rate of 1.0 until 0.108.1 locked a single
-stream's policy on the odour nursery. Select them per task;
-[`retune`](tune.md#retune-the-same-life) changes them in the same life.
+[odour nursery](../benchmarks/reversal/README.md); the actor's rates are the composed ones. Select
+them per task; [`retune`](tune.md#retune-the-same-life) changes them in the same life.
 
 The law, per outcome with unsigned temporal-difference error `error`:
 
@@ -271,16 +269,149 @@ through `live` and leave the credit to eligibility.
 
 ## Learning during a continuing life
 
-A brain that keeps living learns from outcomes through `live` and `step`, and from lessons where
-a teacher answers. Where the founder's learning does not reach a behaviour, these opt-in settings
-do, each read in the chamber that measures it (under `live` with reward only where it learns
-from reward):
+Teaching and living are two schools. What you can show belongs in a nursery, taught by lessons
+before the life begins ([a nursery before life](teach.md#a-nursery-before-life)). This section is for
+the life: the world pays, every moment is also a lesson, and the brain has to add to what it can do
+and keep what it has. It holds with a nursery before it and without one.
+
+```python
+import numpy as np
+from cadence import Brain
+
+camper = Brain.compose(2, 3, seed=0, apical=0.1, recall=False)
+for life in range(3):
+    wood, warmth, paid = 0, 1.0, None
+    for moment in range(50):                      # gather wood, burn it, or rest; it gets colder
+        seen = np.array([[wood / 6, warmth]])     # every reading between 0 and 1
+        act = camper.step(seen) if paid is None else camper.step(seen, reward=[paid])
+        before, warmth = warmth, warmth - 0.1
+        if act[0] == 0:
+            wood = min(wood + 1, 6)
+        elif act[0] == 1 and wood >= 3:
+            wood, warmth = wood - 3, min(1.0, warmth + 0.6)
+        paid = warmth - before                    # the body's need pays
+        if warmth <= 0:
+            break
+    last, died = np.array([[wood / 6, warmth]]), warmth <= 0
+    camper.learn([-1.0 if died else paid], [True], last,
+                 bootstrap=None if died else camper.value(last))
+assert not camper.pending_feedback                # every life was closed
+```
+
+### The settings of a life
+
+Compose `apical=0.1` and leave the rest alone until the life asks for it.
+
+| The life | Setting | Why |
+| --- | --- | --- |
+| Any long life on reward | `apical=0.1` | [Quiet feedback](anatomy.md#the-apical-compartment) leaves a trained brain one settled answer to a situation. At full strength there can be two, and a solved task lapses |
+| The pay follows within a few moments of the act | `actor_eta=0.3, actor_eta_bias=0.03` beside it | Three times the composed rate, and nothing forgotten. Keep the composed rate where one skill has to hold while the next is learned ([pitfalls](#pitfalls-of-a-life)) |
+| The pay comes later than ten moments | `actor_gamma` | Outcomes count about `1 / (1 - actor_gamma)` moments ahead: 0.995 for 200 ([fifty moments late](reward.md#a-reward-many-moments-after-the-decision)) |
+| A skill is made of many like acts | `actor_keep=0.8` | [A choice lasts](reward.md#a-choice-that-lasts-opt-in) five moments on average |
+| A chain of cheap acts pays only at its end | `actor_entropy=0.02` | [A sure policy keeps trying](reward.md#exploration-over-long-reward-lives-opt-in) what costs little |
+| A body or a voice that acts many times a second, or many actions | `temperature=0.1` | At the composed 0.2 the surest of two actions is drawn on 99.3% of the moments and the surest of eleven on 93.7%; at 0.1 on all but one in 2,000 |
+| The senses show all the choice needs | `recall=False` | A memory of other moments only adds its own reading of the present one |
+| Lessons taught it a skill that life seldom asks for | `actor_consolidation=1.0` | [What the lessons wrote](reward.md#consolidation-opt-in) is kept synapse by synapse. It reads lessons given at the `"deep"` or `"normalized"` [point](teach.md#which-teaching-point) |
+
+The delayed response of the [preservation panel](../benchmarks/credit/README.md#preservation), 24 founders
+over 4,000 episodes, read greedily every 250: the first reading at .90 or better, and what became of it.
+
+| Brain | First at .90, median and latest | Later readings under .90 | Lives that lapse |
+| --- | --- | --- | --- |
+| As composed | 1,250 and 3,500 episodes | 4.9% | 8 of 24 |
+| `apical=0.1` | 1,500 and 2,000 | none | none |
+| `apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | 500 and 750 | none | none |
+
+### Three lives from end to end
+
+**A survival game, with no teacher.** The brain reads its body, its stores and its way to wood, stone,
+food and fire in 18 numbers and has eleven acts. The pay is what each act did for hunger, warmth,
+energy and health. A fire takes four pieces of wood and two of stone, each several like acts away, and
+pays nothing until it burns.
+
+```python
+survivor = Brain.compose(18, 11, seed=0, apical=0.1, actor_gamma=0.995, actor_keep=0.8,
+                         actor_entropy=0.02, recall=False)
+```
+
+Sixteen brains of sixteen live to the game's limit of ten days on at least 20 of 25 lives after 50 to
+125 lives, and on 97 of 100 from there to their 200th. A brain that never learns lives three days.
+
+**A walking spider, taught first.** A [nursery](teach.md#a-nursery-before-life) shows it the gait and
+the turn. Then it lives on the metres it makes toward a goal that moves every 2,000 moments, a metre
+back charged as a metre forward is paid.
+
+```python
+walker = Brain.compose(544, 4 * 27, seed=0, slots=(27,) * 4, modules=(64, 32), temperature=0.1,
+                       apical=0.1, actor_consolidation=1.0, recall=False, teaching="deep")
+```
+
+Twelve spiders of twelve lived 100,000 moments without a fall. Their goals moved to another side of
+them 516 times, and they faced every one, in a median of 35 moments and 102 at the slowest. They made
+561 metres toward their goals per 10,000 moments at first and 608 at the end, each of the twelve more
+than at first.
+
+**The same spider with no teacher.** The pay takes the teacher's place, one skill after the other.
+`actor_consolidation` and `teaching` can be left out: without lessons they change nothing. For its
+first 60,000 moments each metre along its own heading earns 20, wherever that points. Then a metre
+earns 5 as far as the body faces its goal, nothing while it faces away, and each radian it turns toward
+the goal 10. A metre back and a radian away are charged as much, and a moment earns at most 0.5.
+
+Twelve of twelve learned to walk and then to go where they are sent, half of them within 30,000
+moments of their first goal and all of them by their 140,000th moment. At 160,000 moments 86 to 98 of
+every 100 metres they walk lead toward the goal. Sent 24 new ways each, they faced 276 of 288 goals, in
+a median of 84 moments. A teacher is the faster and surer start.
+
+### Pitfalls of a life
+
+- **Closing a life with another act.** Where a view ends a life, pay the last act with `learn(reward,
+  [True], last)`. `step(last, done=[True])` draws an act on the dying view, and the next life's first
+  outcome pays it ([how a life ends](reward.md#decision-and-reset-contract)). A time limit is no
+  death: add `bootstrap=brain.value(last)`.
+- **A raised critic rate.** 0.3 is the rate of the composed critic. It overshoots from 1 on.
+- **A higher actor rate with the full feedback.** Above 0.1 without `apical=0.1` a life learns faster
+  and forgets what it had ([actor rates](reward.md#actor-rates)).
+- **A horizon shorter than the task.** Pay beyond `1 / (1 - actor_gamma)` moments teaches nothing about
+  the acts before it.
+- **A policy sure too early.** One paying act takes the whole policy, and the chain that pays more is
+  never tried: see `actor_entropy` above. A longer choice does not help: at `actor_keep=0.9` most
+  lives of the game above stay at their first skill.
+- **A rare skill wears away.** Every outcome moves the weights a little, and a taught skill that comes
+  up once in thousands of moments is worn down by all the others. Name `actor_consolidation=1.0`
+  before the life begins: of 78 turns six schooled spiders could make, 48 were gone after 50,000
+  moments of walking without it, none with it. Asking for the turn four times as often did not keep
+  it: 42 were gone.
+- **Freezing a brain that lived on reward.** Its learning is part of how it lives. Brains that live
+  ten days of the game above with `step` live one to five when the same weights only `act`. Let such a
+  brain go on learning; a skill that has to stand still is taught by lessons.
+- **A choice that lasts in a body.** A walking body and a voice have to correct themselves at every
+  moment: leave `actor_keep` at 0.
+- **Nothing left to earn.** Standing still is free, and a brain that stands earns nothing, expects
+  nothing and learns nothing: a walk lost that way does not come back. Paid by the metre toward its goal
+  alone, a walker that cannot turn is charged at every step while the goal lies behind it, and two of
+  twelve stood still. Never charge the skill it has for the one it lacks, pay the next skill by itself,
+  and keep the composed rate: at `actor_eta=0.3` three of twelve stood still on the pay of the spider above.
+- **A pay the habit earns in full.** Paid alike wherever the walk led, two spiders of twelve walked in
+  circles, one of them after it had faced its goals for 50,000 moments: the circle was faster. The way
+  to the goal has to be the best paid one.
+- **A pay that stops growing.** What earns no more is not improved. At 100 a metre and at most 0.5 a
+  moment nothing beyond 50 metres per 10,000 moments is paid, and a spider stays there. Dopamine has
+  a limit of its own, 10: scale the pay so that an ordinary outcome is about 1.
+- **Readings on unlike scales.** A count to six beside a warmth between 0 and 1 drowns it: divide each
+  reading by its range.
+- **A narrow last region.** The motor region reads the last region alone. Keep it as wide as the
+  composed 64 neurons.
+
+### The memories of a continuing life
+
+Where the founder's learning does not reach a behaviour, these opt-in settings do, each read in the
+chamber that measures it (under `live` with reward only where it learns from reward):
 
 | Situation | Settings | Chamber and mechanism |
 | --- | --- | --- |
 | A reversal whose failures pay nothing: the paid arm's record keeps voting after the pay moves | `memory_choice=True, memory_extinction=0.5` | [extinction](../benchmarks/extinction/README.md); [a paid action that stops paying](memory.md#a-paid-action-that-stops-paying-extinction) |
 | A chain whose stages look alike and whose misses leave the observation as it was | `memory_choice=True, memory_context_hold="unchanged"` | [context key](../benchmarks/context_key/README.md); [stages that look alike](memory.md#stages-that-look-alike-the-context-hold) |
-| A choice that depends on a cue the answer does not show, from the terminal reward alone | `memory_choice=True` (the composed actor step of 0.1) | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
+| A choice that depends on a cue the answer does not show, from the terminal reward alone | nothing: a new brain's recall memory carries the cue; without it `memory_choice=True` | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
 | The same cue carried through distractors, taught by a lesson at the answer | nothing: a new brain's memory has no age charge (`recall_recency=0.0`) | the same chamber and section |
 | A skill taught by lessons, kept while the brain lives on rewards | `actor_consolidation=1.0, temperature=0.05, arousal_heat=0.0, memory_amplitude=0.0` | [forager life](../benchmarks/forager/README.md#life); [consolidation](reward.md#consolidation-opt-in) |
 | Which of two writes a read finds, from reward alone | nothing: a new brain holds `recall_position_reward=4.0` and the anchor; the chamber's recipe adds `recall_address_reward=1.0, recall_next=False` | [ordered recall](../benchmarks/sequence/README.md#ordered-recall-orderpy); [position](memory.md#position-how-long-ago-a-moment-happened) |
@@ -442,15 +573,14 @@ constant observation whose paying arm moved after 300 moments
 (`Brain.compose(1, 2, modules=(16,), arousal=True, recall=False)`, seeds 0 to 4):
 
 - Reset with `keep=()`, adults chose the newly paying arm at none of the next 120 moments.
-- Reset keeping the arousal, they fell short of the income they were used to, woke and chose as
-  they did living on without the reset at every one of the 120 moments, the newly paying arm at
-  38 to 40 of the last 40. Uniform random chooses it at half the moments.
-- Reset into a stream that paid as the old one did, they kept their arm, calm, at all 120 moments.
-- Reset into one whose arm paid 2.0 in place of 1.0, they were aroused at 3 of 600 moments, and
-  adults living on without the reset at none (9 and 6 of 600 under 0.108.1, whose composed actor
-  stepped 1.0 and scored a sampled act with phases stopped at the movement tolerance).
+- Reset keeping the arousal, they fell short of the income they were used to, woke and chose the
+  newly paying arm at 38 to 40 of the last 40 moments, as they did living on without the reset.
+- Reset into a stream that paid as the old one did, they kept their arm at all 120 moments, calm at
+  all but 2 of 600.
+- Reset into one whose arm paid 2.0 in place of 1.0, they were awake for 21 to 47 moments, with the
+  reset and without it, and calm over the last 40.
 
-Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 7 to 11
+Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 7 to 14
 moments after a reset settled from rest at 32 sweeps each, where the continuing stream needed no
 sweep.
 

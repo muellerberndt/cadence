@@ -90,7 +90,7 @@ ears = Brain.compose(hearing.shape, alphabet.size, seed=0,
                      learned_fields=64, modules=(256,), fields_motor=1.0,
                      learning_surprise=False,
                      actor_eta=0.0, actor_eta_bias=0.0, actor_eta_critic=0.0)
-assert ears.parameters() == 1_285_724
+assert ears.parameters() == 1_288_284
 ```
 
 Each setting is the one the letters chamber (`benchmarks/letters`,

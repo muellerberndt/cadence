@@ -200,9 +200,19 @@ the outcomes are symmetric before touching the rule.
 clipped at `dopamine_cap`) and `report["saturation"]`, compare `predict` with greedy `act`
 ([replaying a life](reward.md#replaying-a-life-through-step)), and tune through the
 [rate ownership table](tune.md#defaults-and-expert-overrides).
-After a long life of rewards at a raised `actor_eta`, such as the 1.0 composed until 0.108.1,
-the motor neurons can sit at their limits; train long lives at the composed 0.1 or less
-([actor rates](reward.md#actor-rates)).
+After a long life of rewards at an `actor_eta` far above the composed 0.1 the motor neurons can sit
+at their limits ([actor rates](reward.md#actor-rates)).
+
+**A task it had solved comes and goes while it lives on.** Compose `apical=0.1`: with the motor
+region's feedback at full strength a trained brain can hold two settled answers to one situation
+([the settings of a life](life.md#the-settings-of-a-life)).
+
+**It learns one paying act and never the chain behind it.** Name the horizon (`actor_gamma`), a little
+`actor_entropy` and, where a skill is many like acts in a row, `actor_keep`
+([the settings of a life](life.md#the-settings-of-a-life)).
+
+**A new life begins with a lesson about the last one's end.** Close each life with `learn(reward,
+[True], last)`, never with another act ([pitfalls of a life](life.md#pitfalls-of-a-life)).
 
 **Reward comes only at the end of an episode and the values sit in one band.** Read their
 spread across positions beside their mean, and their ranking of positions whose outcomes are

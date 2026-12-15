@@ -343,7 +343,8 @@ seen = {"eyes": np.random.default_rng(1).random((1, 32)),
         "food": {"bearing": np.eye(8)[[2]], "distance": np.eye(4)[[1]]}}
 assert len(body.connectome.populations["observation"]) == body.inputs == 52
 assert np.array_equal(body.observation_code(seen), coded.observation_code(seen))  # the key
-assert body.parameters() == coded.parameters() + 52 * 64 + 52   # synapses and biases
+# 52 neurons more: their synapses, their biases and what the critic reads of them
+assert body.parameters() == coded.parameters() + 52 * 64 + 52 + 52
 assert body.describe()["layout"]["code"]["cortex"] == "both"
 assert body.act(seen, greedy=True).shape == (1,)
 ```

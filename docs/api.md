@@ -1183,7 +1183,7 @@ rows again (at least one row), each with its episode, drawn from a reservoir of
 | --- | --- |
 | `step(drive, labels, warm=None, weight=None, *, answer=None, targets=None) -> (LearnedState, report)` | Free phase, nudged phase(s), one update. `targets` with `labels=None` pulls toward a distribution per row (`soft_targets`), every row taught under `surprise`. A refused qualified phase raises `LearningPhaseError` and changes nothing. |
 | `free(drive, warm=None)`, `nudged(drive, free, target, sign=1.0, weight=None)`, `targets(labels)`, `soft_targets(probabilities)`, `nudge_for(target, beta, weight=None, apical_gain=None)` | Run one phase, construct per-neuron targets from labels or a distribution, or build a `Nudge`. |
-| `contrast(free, nudged, opposite=None)`, `contrast_rows(free, nudged, opposite=None)`, `update(free, nudged, opposite=None, *, share=1.0)`, `apply(delta_scale, delta_bias)` | Read the contrast in aggregate or per row, or apply an update. `share` scales the optimizer step while preserving the full contrast and running moments. `update` does not check qualification. |
+| `contrast(free, nudged, opposite=None)`, `contrast_rows(free, nudged, opposite=None)`, `update(free, nudged, opposite=None, *, share=1.0)`, `apply(delta_scale, delta_bias, usual=None)` | Read the contrast in aggregate or per row, or apply an update. With `usual`, one activity a neuron, each bias also takes back the drive its neuron's synapses gain at that activity, as the composed actor's step does. `share` scales the optimizer step while preserving the full contrast and running moments. `update` does not check qualification. |
 | `calibrate(drive, *, level=None, grid=None) -> float` | Picks the global gain by the free output operating point; reports in `last_calibration`; raises `RuntimeError` without a usable candidate and changes nothing ([calibration](settling.md#calibrating-the-operating-point)). |
 | `predict(drive)`, `accuracy(drive, labels, batch=256)`, `parameters()`, `to_dict()` | Readout, score, plastic parameter count. |
 | `save(path, *, compressed=True)`, `Learner.load(path, *, backend=None, device=None, config=None, precision=None)` | [Checkpoints](#checkpoints-cadencecheckpoint). |
@@ -1232,19 +1232,20 @@ names the release that retired its setting ([CHANGELOG](../CHANGELOG.md)).
 ActorCritic(learner, critic, config=None, seed=0)
 ActorCriticConfig(gamma=0.99, lam=0.9, eta=0.5, eta_bias=None, eta_critic=0.05,
                   dopamine_cap=1.0, eligibility_steps=None, hold=None, entropy=0.0,
-                  consolidation=0.0)
+                  consolidation=0.0, centred=True, keep=0.0)
 Maturity(scale, recovery, use=0.0)
 ```
 
 The reward learner of a stream: a `Learner` whose outputs are the actions, a learned linear
 critic on the `critic` neurons, eligibility traces and a dopamine signal. Fields, the report
-and the decision contract are in [learning from reward](reward.md#settings). `dopamine_cap`
-and `eligibility_steps` are constants of a composed brain (1.0 and 12; `actor_dopamine_cap` and
-`actor_eligibility_steps` are refused by name); an `ActorCriticConfig`
-given as `reward=` is the expert route and keeps them as given. `hold`, `entropy` and
+and the decision contract are in [learning from reward](reward.md#settings). `dopamine_cap`,
+`eligibility_steps` and `centred` are constants of a composed brain (10.0, 12 and `True`), refused
+by their `actor_` names; an `ActorCriticConfig` given as `reward=` is the expert route and keeps them
+as given. `hold`, `entropy`, `keep` and
 `consolidation` are a composed brain's opt-ins `actor_hold` ([a reward many moments after the
 decision](reward.md#a-reward-many-moments-after-the-decision)), `actor_entropy`
-([exploration](reward.md#exploration-over-long-reward-lives-opt-in)) and `actor_consolidation`
+([exploration](reward.md#exploration-over-long-reward-lives-opt-in)), `actor_keep` ([a choice that
+lasts](reward.md#a-choice-that-lasts-opt-in)) and `actor_consolidation`
 ([consolidation](reward.md#consolidation-opt-in)).
 
 | Member | Behaviour |
