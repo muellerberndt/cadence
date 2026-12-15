@@ -289,6 +289,9 @@ without it); the hold avoids those two and reverses late on one life at 1,000.
 
 ## Readings on 0.109.0
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 The readings whose actor step the release changes ran again on the release source of 0.109.0 (commit
 c203ca5c), whose composed actor steps 0.1 with bias 0.01, so `slow` is `founder` there, and whose
 two phases that score a sampled act run their whole budget. AWS c8g (Graviton, Python 3.11, NumPy

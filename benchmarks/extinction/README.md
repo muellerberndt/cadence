@@ -40,6 +40,9 @@ A life takes a few seconds on one core.
 
 ## Readings on 0.109.0
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 Twelve development seeds (0 to 11) and twelve confirmation seeds (11001 to 11012), read on the
 release source of 0.109.0 (commit c203ca5c), whose composed actor steps 0.1 with bias 0.01 (AWS c8g,
 NumPy path, one core a life). Lives acquiring the reversal (phase B), its median lag, and the median

@@ -209,6 +209,9 @@ PYTHONPATH=src python benchmarks/delayed_credit/chamber.py --kinds lstm --tag ls
 
 ## Readings on 0.109.0
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 The rows whose actor step the release changes ran again on the release source of 0.109.0 (commit
 c203ca5c), whose composed actor steps 0.1 with bias 0.01 (AWS c8g, Python 3.11, NumPy path, one core
 a life): the development table's default, `recall=False`, `actor_gamma=1, actor_lam=1` and

@@ -175,7 +175,7 @@ def test_the_unrolled_parameters_are_the_lessons_and_return_to_a_brain(taught, t
     unrolled = gx.Unrolled(brain)
     graph = brain.connectome
     sources = graph.n - len(graph.populations["association"]) - len(graph.populations["motor"])
-    critic = len(graph.populations["association"]) + 1
+    critic = graph.n - len(graph.populations["motor"]) + 1  # it reads every region but the motor
     assert unrolled.count() + sources + critic == brain.parameters()
     before = brain.learner.brain.efficacy.copy(), brain.recall.head_map(0)[1].copy()
     unrolled.write_back()
@@ -274,7 +274,7 @@ def test_an_absent_region_leaves_nothing_of_it():
     absent = gx.newborn(gx.ARMS["FdA64"], 0, {})
     assert "prefrontal" not in absent.connectome.populations and absent.working_memory is None
     assert "prefrontal" in gr.make_brain("recipe", 0).connectome.populations  # none leaks
-    gone = 64 * 64 + 64  # its synapses and its neurons' frozen biases
+    gone = 64 * 64 + 2 * 64  # its synapses, its neurons' frozen biases and the critic's on them
     assert absent.parameters() == silent.parameters() - gone
     assert len(absent.connectome.pre) == len(silent.connectome.pre) - 64 * 64
     fan = np.bincount(absent.connectome.post, minlength=absent.connectome.n)

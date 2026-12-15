@@ -43,6 +43,9 @@ A life takes 5 to 30 seconds on one core.
 
 ## Readings on 0.109.0
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 Seeds declared before the run, 48 per signal (24 for the cost arms), both signals, read on the
 release source of 0.109.0 (commit c203ca5c), whose composed actor steps 0.1 with bias 0.01 and runs
 the two phases that score a sampled act for their whole budget (AWS c8g, NumPy path, one core a

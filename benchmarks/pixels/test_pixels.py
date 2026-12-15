@@ -154,7 +154,7 @@ def test_the_tied_arm_shares_the_pool_rows_and_every_life_counts_its_work():
     assert plain.connectome.synapses == tied.connectome.synapses
     assert plain.parameters() - tied.parameters() == 2 * rows * 64
     assert tied.describe()["layout"]["tied"][0]["blocks"] == [3, 1]
-    assert cn.hidden_for(shape, ch.ACTIONS, tied.parameters(), 1) == 5
+    assert cn.hidden_for(shape, ch.ACTIONS, tied.parameters(), 1) == 6
     spec = {"founder": 0, "condition": "lesson", "budgets": [16], "rows": 8, "panel": 8}
     out = px.life({"arm": "fields_tied", **spec})
     life = px.Life("fields_tied", shape, 0, "lesson")
@@ -168,7 +168,7 @@ def test_the_tied_arm_shares_the_pool_rows_and_every_life_counts_its_work():
     assert fields["code"] < out["macs"]["read"] < out["macs"]["lesson"]
     assert out["macs"]["lessons"] == 16 * out["macs"]["lesson"]
     control = px.life({"arm": "conv_matched_tied", **spec})
-    forward = cn.macs(shape, ch.ACTIONS, 5)
+    forward = cn.macs(shape, ch.ACTIONS, 6)
     assert control["macs"] == {"lesson": 3.0 * forward, "read": float(forward),
                                "lessons": 48.0 * forward}
     assert abs(control["parameters"] - out["parameters"]) < 1300

@@ -708,7 +708,7 @@ def capacity(brain):
         raise AssertionError("main-life memory streams grew or were replaced")
     for name, shape in (("trace", (8, brain.connectome.synapses)),
                         ("trace_bias", (8, brain.connectome.n)),
-                        ("trace_critic", (8, 33))):
+                        ("trace_critic", (8, len(actor.critic_index) + 1))):
         value = getattr(actor, name)
         if value is not None and value.shape != shape:
             raise AssertionError("actor/eligibility dimensions changed: " + name)
@@ -723,7 +723,7 @@ def capacity(brain):
             "mass_capacity_bytes": 8 * 8,
             "working_capacity_bytes": 8 * 32 * 8 * 2 + 8,
             "actor_trace_capacity_bytes": 8 * (brain.connectome.synapses + brain.connectome.n
-                                                + 33) * 8,
+                                                + len(actor.critic_index) + 1) * 8,
             "learner_optimizer_bytes": sum(getattr(brain.learner, name).nbytes for name in
                                            ("velocity", "velocity_bias", "second_moment",
                                             "second_moment_bias")),

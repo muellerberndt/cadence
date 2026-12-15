@@ -166,6 +166,9 @@ Returns are the mean over founders with their standard deviation. The chamber:
 
 ## Readings on 0.109.0
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 The arms whose actor step the release changes ran again on commit 3d016c41, the source of 0.109.0
 before its release, whose composed actor steps 0.1 with bias 0.01: the declared run's `entropy` arm
 and its frozen newborns in the Doom body and the chamber, its `default` in aim, and the development

@@ -16,9 +16,11 @@ a Q-table over the situation the observation shows (epsilon 0.1, so its best is 
 optimum on lookup and below it where a random move breaks a sequence).
 
 python benchmarks/continuing_life/run.py <world> <arm> <seed>
-arms: composed (the composed actor, actor_eta 0.1 and bias 0.01) | composed_step1 (the founder of
-0.108.1 and earlier: actor_eta 1.0, bias 0.05) | linear | qtable; prints the mean payment of the
-last 1,000 moments and the curve by 500.
+arms: composed (the composed actor, actor_eta 0.1 and bias 0.01) | quiet (with apical=0.1) |
+quiet_fast (with apical=0.1 at actor_eta 0.3, bias 0.03) | composed_step1 (actor_eta 1.0, bias 0.05)
+| live (the composed brain with arousal, through ``live`` with a need of 0.8 of the world's optimum,
+twice the moments) | linear | qtable; prints the mean payment of the last 1,000 moments and the
+curve by 500.
 """
 
 from __future__ import annotations
@@ -29,7 +31,14 @@ import numpy as np
 
 K, N = 11, 32
 STEPS = {"lookup": 6000, "forage": 8000, "chain": 12000}
-STEP1 = dict(actor_eta=1.0, actor_eta_bias=0.05)  # the composed founder until 0.108.1
+NEED = {"lookup": 0.8, "forage": 0.4, "chain": 0.16}  # of the ``live`` arm, a moment
+ARMS = {  # the brains, as settings over the composed one
+    "composed": {},
+    "quiet": dict(apical=0.1),
+    "quiet_fast": dict(apical=0.1, actor_eta=0.3, actor_eta_bias=0.03),
+    "composed_step1": dict(actor_eta=1.0, actor_eta_bias=0.05),
+    "live": dict(arousal=True),
+}
 
 
 def main(world: str, arm: str, seed: int) -> np.ndarray:
@@ -58,7 +67,7 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
             return 1.0
         return 0.0
 
-    paid = np.zeros(STEPS[world])
+    paid = np.zeros(STEPS[world] * (2 if arm == "live" else 1))
     if arm == "qtable":  # a table over the situation the observation shows
         q = np.zeros((K, K))
         _, k = observe()
@@ -90,13 +99,13 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
         return paid
     from cadence import Brain
 
-    options = {"composed": {}, "composed_step1": STEP1}[arm]
-    brain = Brain.compose(N, K, modules=(32, 16), seed=seed, backend="cpu", **options)
+    settings = {**ARMS[arm], **({"arousal_need": NEED[world]} if arm == "live" else {})}
+    brain = Brain.compose(N, K, modules=(32, 16), seed=seed, backend="cpu", **settings)
+    move = brain.live if arm == "live" else brain.step
     reward = None
     for t in range(len(paid)):
         x, k = observe()
-        a = brain.step(x[None]) if reward is None else brain.step(
-            x[None], reward=reward, done=[False])
+        a = move(x[None]) if reward is None else move(x[None], reward=reward, done=[False])
         paid[t] = outcome(k, int(np.asarray(a).reshape(-1)[0]))
         reward = [paid[t]]
     return paid

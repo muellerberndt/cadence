@@ -132,6 +132,9 @@ at exposure 10,000, never approached the moved sugar: aroused for 16% of rule B,
 approached that odour with a behaviour probability of 0.017 over the rule and ended both
 later rules avoiding the reversal pair.
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 The `defaults` rows ran again on the release source of 0.109.0 (commit c203ca5c; the composed
 actor at a step of 0.1, bias 0.01), on an AWS c8g (Graviton, Python 3.11,
 NumPy path), one core a life: the frozen protocol's `defaults` arm on seeds 500 to 509 at
