@@ -27,7 +27,7 @@ because a reward that comes rarely has a spread far above its mean: a brain fed 
 spreads, while it is short of its whole need. A need of zero has no want of its own.
 ``need_scale`` is a need in units of that spread: at every outcome the want is also at
 least the unmet share of ``need_scale * scale``, with the scale as it stood before the
-outcome entered it, and the exploration heat reads the want with the scale as it stands.
+outcome entered it; the exploration heat reads the drop with the scale as it stands.
 It applies after youth and once an outcome has entered the scale; a scale of zero, as
 after a default reset, leaves it at zero. A need is a level of reward and a scaled need
 a share of what the life's rewards spread over, so a life that pays rarely wants once its
