@@ -15,14 +15,17 @@ References learn on the same observations: a linear softmax actor-critic (TD(0),
 a Q-table over the situation the observation shows (epsilon 0.1, so its best is 0.9 of the
 optimum on lookup and below it where a random move breaks a sequence).
 
-python benchmarks/continuing_life/run.py <world> <arm> <seed>
+python benchmarks/continuing_life/run.py <world> <arm> <seed> [settings]
 arms: composed (the composed actor, actor_eta 0.1 and bias 0.01) | composed_step1 (the founder of
-0.108.1 and earlier: actor_eta 1.0, bias 0.05) | linear | qtable; prints the mean payment of the
-last 1,000 moments and the curve by 500.
+0.108.1 and earlier: actor_eta 1.0, bias 0.05) | live (the composed brain with arousal, living
+through ``live`` with a need of 0.8 of the world's optimum, twice the moments) | linear | qtable;
+``settings``, a JSON mapping, adds compose options to a Cadence arm (``'{"arousal_heat": 2.0}'``);
+prints the mean payment of the last 1,000 moments and the curve by 500.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 
 import numpy as np
@@ -30,9 +33,10 @@ import numpy as np
 K, N = 11, 32
 STEPS = {"lookup": 6000, "forage": 8000, "chain": 12000}
 STEP1 = dict(actor_eta=1.0, actor_eta_bias=0.05)  # the composed founder until 0.108.1
+OPTIMUM = {"lookup": 1.0, "forage": 0.5, "chain": 0.2}
 
 
-def main(world: str, arm: str, seed: int) -> np.ndarray:
+def main(world: str, arm: str, seed: int, settings: dict | None = None) -> np.ndarray:
     rng = np.random.default_rng(seed)
     hand = 0
 
@@ -58,7 +62,7 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
             return 1.0
         return 0.0
 
-    paid = np.zeros(STEPS[world])
+    paid = np.zeros(STEPS[world] * (2 if arm == "live" else 1))
     if arm == "qtable":  # a table over the situation the observation shows
         q = np.zeros((K, K))
         _, k = observe()
@@ -90,13 +94,21 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
         return paid
     from cadence import Brain
 
-    options = {"composed": {}, "composed_step1": STEP1}[arm]
-    brain = Brain.compose(N, K, modules=(32, 16), seed=seed, backend="cpu", **options)
+    options = {
+        "composed": {},
+        "composed_step1": STEP1,
+        "live": {"arousal": True, "arousal_need": round(0.8 * OPTIMUM[world], 3)},
+    }[arm]
+    brain = Brain.compose(N, K, modules=(32, 16), seed=seed, backend="cpu",
+                          **{**options, **(settings or {})})
     reward = None
     for t in range(len(paid)):
         x, k = observe()
-        a = brain.step(x[None]) if reward is None else brain.step(
-            x[None], reward=reward, done=[False])
+        if arm == "live":
+            a = brain.live(x[None]) if reward is None else brain.live(x[None], reward=reward)
+        else:
+            a = brain.step(x[None]) if reward is None else brain.step(
+                x[None], reward=reward, done=[False])
         paid[t] = outcome(k, int(np.asarray(a).reshape(-1)[0]))
         reward = [paid[t]]
     return paid
@@ -104,6 +116,6 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
 
 if __name__ == "__main__":
     world, arm, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
-    paid = main(world, arm, seed)
+    paid = main(world, arm, seed, json.loads(sys.argv[4]) if len(sys.argv) > 4 else None)
     curve = " ".join(f"{paid[i:i + 500].mean():.2f}" for i in range(0, len(paid), 500))
     print(f"{world} {arm} seed {seed}: last 1,000 {paid[-1000:].mean():.3f} | {curve}")

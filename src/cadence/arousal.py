@@ -5,7 +5,7 @@ an outcome that contradicts the forecast it made before acting (surprise), and a
 reward that stays below what its life usually pays (want, the suffering of a missed
 objective that it predicts correctly). An aroused brain samples its actions, keeps their
 eligibility, learns from every outcome and writes memory; the more it wants, the wider
-it explores. ``Brain.live`` runs this loop for a composed brain.
+it explores when ``heat`` is above zero. ``Brain.live`` runs this loop for a composed brain.
 
 The law, per outcome of the stream's preceding action::
 
@@ -108,7 +108,9 @@ class ArousalConfig:
     floor: float = 0.1  # nor is an error within this many reward scales
     fast: float = 0.05  # rate of the recent reward average
     slow: float = 0.005  # rate of the long-run reward, the usual error and the reward scale
-    heat: float = 2.0  # exploration temperature gained per unit of want
+    # exploration temperature gained per unit of want; the founder 0 samples an aroused brain at
+    # its base temperature, so what it learned shows while it wants (docs/life.md#the-want-heat)
+    heat: float = 0.0
     youth: int = 100  # the first moments of a life are aroused
     value_surprise: float = 1.0  # weight of the surprise at a contradicted value forecast
     need: float = 0.0  # the reward per moment the body requires; the unmet share is a want

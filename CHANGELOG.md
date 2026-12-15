@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **An aroused brain samples at its base temperature: the founder `heat` is 0.** `ArousalConfig`
+  and `Brain.compose(arousal=True)` build the want heat at 0, where 0.109.0 built 2.0 and a
+  brain that wanted sampled one motor slot at up to three times its temperature. A positive
+  `need` keeps a brain wanting while its income is below the need, and the heated slot then
+  sampled near uniformly at every moment. On the [continuing-life
+  chamber](benchmarks/continuing_life/README.md#through-live) through `live` with a need of 0.8 of
+  each world's optimum, founders 1 to 10, eight founders reach half the optimum on the chain at
+  heat 0 and none at 2.0 (mean payment 0.144 against 0.022, optimum 0.2); `lookup` reads 0.988
+  against 0.953 and `forage` 0.498 against 0.484. `arousal_heat=2.0` composes the brain of
+  0.109.0; a saved brain keeps the heat it was saved with. The guide is
+  [docs/life.md](docs/life.md#the-want-heat).
+
 ## 0.109.0 - 2026-12-14
 
 ### Added

@@ -42,11 +42,34 @@ chain 12,000), on the source of 0.109.0 before its release, NumPy path, one core
 - The Q-table is a weak reference on `lookup`, where every wrong action also earns the
   discounted value of the next situation; it is quoted for `forage` and `chain`.
 
+## Through `live`
+
+The `live` arm composes the brain with arousal and a need of 0.8 of the world's optimum (0.8 on
+`lookup`, 0.4 on `forage`, 0.16 on `chain`) and lives twice the moments through
+`live(x, reward=r)`. Mean payment of the last 1,000 moments, founders 1 to 10, on the source of
+0.109.0 with the want heat set by `arousal_heat`: 2.0, the founder of 0.109.0, and 0, the founder
+since:
+
+| World | `arousal_heat=2.0` | `arousal_heat=0` |
+| --- | --- | --- |
+| `lookup` (12,000 moments) | 1.000, 0.995, 1.000, 1.000, 0.999, 0.990, 1.000, 0.678, 0.989, 0.877 | 0.995, 0.999, 0.995, 1.000, 0.993, 1.000, 0.913, 1.000, 0.983, 1.000 |
+| `forage` (16,000) | 0.500, 0.496, 0.487, 0.500, 0.500, 0.488, 0.401, 0.464, 0.500, 0.500 | 0.498, 0.500, 0.500, 0.500, 0.500, 0.500, 0.499, 0.486, 0.499, 0.500 |
+| `chain` (24,000) | 0.024, 0.015, 0.018, 0.025, 0.028, 0.018, 0.021, 0.024, 0.016, 0.030 | 0.165, 0.020, 0.184, 0.161, 0.175, 0.162, 0.139, 0.093, 0.186, 0.158 |
+
+- With the need, a brain whose income stays below 0.8 of the optimum wants at every moment. At
+  heat 2.0 its one motor slot then samples at up to three times its temperature, and on `chain`,
+  where one random move breaks the sequence, no founder gets above the 0.02 that random moves
+  earn. At heat 0 eight founders reach half the optimum; founder 8 ends at 0.093 and still
+  rising, founder 2 at chance.
+- On `lookup` and `forage` both heats learn. Heat 0 holds every founder at 0.91 and 0.486 or
+  above; heat 2.0 leaves founder 8 at 0.68 on `lookup` and founder 7 at 0.40 on `forage`.
+
 ## Run
 
 ```bash
 PYTHONPATH=src python benchmarks/continuing_life/run.py forage composed 1
 ```
 
-Arms: `composed`, `composed_step1`, `linear`, `qtable`. A line prints the mean payment of the
-last 1,000 moments and the curve by 500 moments.
+Arms: `composed`, `composed_step1`, `live`, `linear`, `qtable`. A fourth argument, a JSON
+mapping, adds compose options to a Cadence arm (`'{"arousal_heat": 2.0}'` composes the heat of
+0.109.0). A line prints the mean payment of the last 1,000 moments and the curve by 500 moments.

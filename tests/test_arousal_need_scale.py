@@ -234,8 +234,9 @@ def law_readings() -> dict[str, tuple[list[list[Any]], dict[str, Any]]]:
     after it, and the state at the end."""
     rng = np.random.default_rng(20261021)
     out = {}
-    for name, config in (("founder", cd.ArousalConfig(youth=5)),
-                         ("needy", cd.ArousalConfig(youth=5, need=0.3))):
+    # the heat of 2.0 the founder held until 0.109.0, so the recorded law reads as it did
+    for name, config in (("founder", cd.ArousalConfig(youth=5, heat=2.0)),
+                         ("needy", cd.ArousalConfig(youth=5, need=0.3, heat=2.0))):
         arousal = cd.Arousal(config)
         readings: list[list[Any]] = []
         for t in range(120):

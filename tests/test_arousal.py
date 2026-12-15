@@ -111,7 +111,7 @@ def test_a_need_is_a_want_of_its_own_that_a_sparse_reward_meets_and_that_never_h
     threshold, and it habituates; the need's want is the unmet share of the need."""
     # the law without the scaled need (need_scale 0, the law of 0.84.3): the need alone
     content = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
-    needy = cd.Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0))
+    needy = cd.Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0, heat=2.0))
     assert needy.want == 1.0 and needy.heat == 3.0  # never paid: the whole need is unmet
     assert content.want == 0.0
     peaks = {}

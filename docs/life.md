@@ -44,9 +44,10 @@ associative write, and earlier eligibility fades by one step. Two things rouse i
   dilute it. The scaled need applies after youth, once an outcome has entered the spread.
 
 An aroused brain samples its policy, learns from every outcome as `step` does and writes the
-outcome that woke it to memory. Want heats one uniformly chosen motor slot to
-`learning.temperature * (1 + heat * want)`. Every actual reward updates the income averages, so
-a brain habituates to a poorer life unless a positive `need` keeps it wanting.
+outcome that woke it to memory. With `heat` above zero, want heats one uniformly chosen motor
+slot to `learning.temperature * (1 + heat * want)`; the founder, 0, samples an aroused brain at
+its base temperature ([the want heat](#the-want-heat)). Every actual reward updates the income
+averages, so a brain habituates to a poorer life unless a positive `need` keeps it wanting.
 
 `salience=[importance]` marks the preceding action's actual outcome, as in `step`, with one
 finite nonnegative value. When that outcome is learned, a positive mark makes a zero outcome
@@ -148,7 +149,7 @@ their ranges, a negative `need` or `need_scale`, and `fast < slow`.
 | `floor` | 0.1 | nor are errors within this many reward scales |
 | `fast` | 0.05 | rate of the recent reward; at `slow` it removes the long-run want |
 | `slow` | 0.005 | rate of the long-run reward, the usual error and the scale |
-| `heat` | 2.0 | temperature gain per unit of want on the heated slot; 0 removes it |
+| `heat` | 0.0 | temperature gain per unit of want on the heated slot; the founder 0 removes it ([the want heat](#the-want-heat)) |
 | `youth` | 100 | first moments of a life spent aroused |
 | `value_surprise` | 1.0 | weight of surprise at the critic's forecast |
 | `need` | 0.0 | reward per moment the body requires; 0 removes the need's want |
@@ -176,6 +177,18 @@ What to expect:
   find the moved reward.
 - In an unchanging world, reward noise rouses the founders for a small share of moments.
 - A routine moment pays one full settle.
+
+### The want heat
+
+Until 0.109.0 the founder heat was 2.0: a brain that wanted sampled one motor slot at up to three
+times its temperature. A positive `need` keeps a brain wanting for as long as its income stays
+below the need, so the heated slot then samples near uniformly at every moment, and what the
+brain learned shows in the other slots only, or nowhere where it has one slot. Measured on the
+[continuing-life chamber](../benchmarks/continuing_life/README.md#through-live) (`live` arm, a
+need of 0.8 of each world's optimum, founders 1 to 10), eight founders reach half the optimum
+on the chain at heat 0 and none at 2.0 (mean payment 0.144 against 0.022, optimum 0.2);
+`lookup` reads 0.988 against 0.953 and `forage` 0.498 against 0.484. The heat stays a gene of
+`ArousalConfig.space()`; `arousal_heat=2.0` composes the brain of 0.109.0.
 
 ## Qualification and refusal
 
@@ -279,7 +292,7 @@ from reward):
 | A chain whose stages look alike and whose misses leave the observation as it was | `memory_choice=True, memory_context_hold="unchanged"` | [context key](../benchmarks/context_key/README.md); [stages that look alike](memory.md#stages-that-look-alike-the-context-hold) |
 | A choice that depends on a cue the answer does not show, from the terminal reward alone | `memory_choice=True` (the composed actor step of 0.1) | [credit](../benchmarks/credit/README.md); [a cue the answer does not show](reward.md#a-cue-the-answer-does-not-show) |
 | The same cue carried through distractors, taught by a lesson at the answer | nothing: a new brain's memory has no age charge (`recall_recency=0.0`) | the same chamber and section |
-| A skill taught by lessons, kept while the brain lives on rewards | `actor_consolidation=1.0, temperature=0.05, arousal_heat=0.0, memory_amplitude=0.0` | [forager life](../benchmarks/forager/README.md#life); [consolidation](reward.md#consolidation-opt-in) |
+| A skill taught by lessons, kept while the brain lives on rewards | `actor_consolidation=1.0, temperature=0.05, memory_amplitude=0.0` | [forager life](../benchmarks/forager/README.md#life); [consolidation](reward.md#consolidation-opt-in) |
 | Which of two writes a read finds, from reward alone | nothing: a new brain holds `recall_position_reward=4.0` and the anchor; the chamber's recipe adds `recall_address_reward=1.0, recall_next=False` | [ordered recall](../benchmarks/sequence/README.md#ordered-recall-orderpy); [position](memory.md#position-how-long-ago-a-moment-happened) |
 
 The chambers' READMEs give each setting's readings and costs.
