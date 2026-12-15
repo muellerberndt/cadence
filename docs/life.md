@@ -44,9 +44,12 @@ associative write, and earlier eligibility fades by one step. Two things rouse i
   dilute it. The scaled need applies after youth, once an outcome has entered the spread.
 
 An aroused brain samples its policy, learns from every outcome as `step` does and writes the
-outcome that woke it to memory. Want heats one uniformly chosen motor slot to
-`learning.temperature * (1 + heat * want)`. Every actual reward updates the income averages, so
-a brain habituates to a poorer life unless a positive `need` keeps it wanting.
+outcome that woke it to memory. A drop heats one uniformly chosen motor slot to
+`learning.temperature * (1 + heat * drop)`, `drop` the want's first term: the recent reward's
+shortfall below what this life usually pays, in reward scales, clipped to `[0, 1]`. A need
+that stays unmet keeps the brain aroused and learning at its base temperature, so what it has
+learned shows while it wants. Every actual reward updates the income averages, so a brain
+habituates to a poorer life unless a positive `need` keeps it wanting.
 
 `salience=[importance]` marks the preceding action's actual outcome, as in `step`, with one
 finite nonnegative value. When that outcome is learned, a positive mark makes a zero outcome
@@ -148,7 +151,7 @@ their ranges, a negative `need` or `need_scale`, and `fast < slow`.
 | `floor` | 0.1 | nor are errors within this many reward scales |
 | `fast` | 0.05 | rate of the recent reward; at `slow` it removes the long-run want |
 | `slow` | 0.005 | rate of the long-run reward, the usual error and the scale |
-| `heat` | 2.0 | temperature gain per unit of want on the heated slot; 0 removes it |
+| `heat` | 2.0 | temperature gain per unit of the reward's drop on the heated slot; a need's want adds none; 0 removes it |
 | `youth` | 100 | first moments of a life spent aroused |
 | `value_surprise` | 1.0 | weight of surprise at the critic's forecast |
 | `need` | 0.0 | reward per moment the body requires; 0 removes the need's want |

@@ -158,7 +158,8 @@ def test_an_outcome_reads_the_scale_before_it_enters_and_the_heat_the_scale_as_i
             max(law_want(gene, after), unmet(k * after, gene.recent)) if after > 0.0
             else law_want(gene, after)
         )
-        assert gene.heat == 1.0 + 2.0 * gene.want
+        assert gene.drop == law_want(gene, after)  # the heat reads the drop: a need adds none
+        assert gene.heat == 1.0 + 2.0 * gene.drop
         exceeded += before > 0.0 and want > law
     assert exceeded > 0
 

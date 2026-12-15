@@ -4,8 +4,9 @@ A calm brain answers from its settled state and changes nothing. Two things rous
 an outcome that contradicts the forecast it made before acting (surprise), and a
 reward that stays below what its life usually pays (want, the suffering of a missed
 objective that it predicts correctly). An aroused brain samples its actions, keeps their
-eligibility, learns from every outcome and writes memory; the more it wants, the wider
-it explores. ``Brain.live`` runs this loop for a composed brain.
+eligibility, learns from every outcome and writes memory; the further its reward has
+fallen below what its life usually pays, the wider it explores. ``Brain.live`` runs this
+loop for a composed brain.
 
 The law, per outcome of the stream's preceding action::
 
@@ -36,8 +37,11 @@ Only the outcome of the brain's own best guess can surprise it and enters its us
 forecast error. Every actual outcome enters the recent and long-run reward: exploring
 does not stop the brain from noticing what its life pays. The brain is aroused while
 ``level >= threshold`` and during its first ``youth`` moments. An aroused brain samples
-its policy, with one uniformly chosen motor slot at ``1 + heat * want`` times the base
-temperature; other slots keep the base temperature. The law is unchanged when
+its policy, with one uniformly chosen motor slot at ``1 + heat * drop`` times the base
+temperature, ``drop`` the want's first term, ``clip((longrun - recent) / scale, 0, 1)``;
+other slots keep the base temperature. A need that stays unmet keeps the brain aroused and
+learning at its base temperature: it widens no exploration, so what the brain has learned
+shows while it wants. The law is unchanged when
 rewards, errors and the need are multiplied by one positive number, away from its absolute
 ``1e-12`` surprise guard. Reward shifts also preserve the law when the need and the need
 scale are zero: every outcome establishes the reward reference before its spread forms. A
@@ -108,7 +112,7 @@ class ArousalConfig:
     floor: float = 0.1  # nor is an error within this many reward scales
     fast: float = 0.05  # rate of the recent reward average
     slow: float = 0.005  # rate of the long-run reward, the usual error and the reward scale
-    heat: float = 2.0  # exploration temperature gained per unit of want
+    heat: float = 2.0  # exploration temperature gained per unit of the reward's drop
     youth: int = 100  # the first moments of a life are aroused
     value_surprise: float = 1.0  # weight of the surprise at a contradicted value forecast
     need: float = 0.0  # the reward per moment the body requires; the unmet share is a want
@@ -242,11 +246,16 @@ class Arousal:
         """The running size of the temporal-difference error."""
         return self._reading(self._usual, self.config.slow)
 
+    @staticmethod
+    def _drop(longrun: float, recent: float, scale: float) -> float:
+        """The shortfall of the recent reward below the long-run reward, in reward scales."""
+        return 0.0 if scale <= 0.0 else float(np.clip((longrun - recent) / scale, 0.0, 1.0))
+
     def _want(self, longrun: float, recent: float, scale: float) -> float:
         """The shortfall of the recent reward below the long-run reward in reward scales,
         below the body's need as a share of that need, or below the need of ``need_scale``
         reward scales as a share of that need, whichever is largest."""
-        want = 0.0 if scale <= 0.0 else float(np.clip((longrun - recent) / scale, 0.0, 1.0))
+        want = self._drop(longrun, recent, scale)
         need = float(self.config.need)
         if need > 0.0:
             # Clip before arithmetic: a negative reward with a tiny need can overflow
@@ -279,9 +288,16 @@ class Arousal:
         return MODES[int(self.aroused)]
 
     @property
+    def drop(self) -> float:
+        """The shortfall of the recent reward below the long-run reward, in reward scales (the
+        want's first term); the scale as it stands."""
+        return self._drop(self.longrun, self.recent, self.scale)
+
+    @property
     def heat(self) -> float:
-        """The temperature factor for the one motor slot selected for extra exploration."""
-        return 1.0 + self.config.heat * self.want
+        """The temperature factor for the one motor slot selected for extra exploration:
+        ``1 + heat * drop``. A need's want rouses the brain and widens no exploration."""
+        return 1.0 + self.config.heat * self.drop
 
     # -- the law
 
