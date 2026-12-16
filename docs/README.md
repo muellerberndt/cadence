@@ -17,7 +17,8 @@ explains what each connection measures.
 There is no separate training phase and no inference mode: the brain you train is the brain that
 acts, and it keeps its memories from one moment to the next. The default brain, **System 1**,
 holds a processing region and four memories ([the default brain](modules.md#the-default-brain)).
-Optional **System 2** observer regions settle in the same brain and add recursive feedback.
+Optional **System 2** observer regions, an experimental part, settle in the same brain and add
+recursive feedback.
 
 Cadence is research software. It is a good fit if you want to study or build agents that learn
 continuously from experience; [Cadence for machine-learning readers](../README.md#for-machine-learning-readers)
@@ -124,7 +125,7 @@ Then, as your brain needs them:
 | greedy, sampled | the most active action; an action drawn at random by preference, which can be credited |
 | setting, gene | a named value of `compose` or `retune`, such as `actor_eta` |
 | founder | a setting's original value; a new brain can hold another, as the guides say |
-| System 1, System 2 | the default continuing brain; optional observer regions in the same settle |
+| System 1, System 2 | the default continuing brain; optional observer regions in the same settle, experimental |
 
 <a id="by-situation"></a>
 

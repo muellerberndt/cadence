@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Apical
 
 
 def chain(backend="cpu", dt=0.5):
@@ -18,7 +19,7 @@ def chain(backend="cpu", dt=0.5):
     )
     rows = np.array([-1, 0, 1, -1, -1, -1])
     top = (cn.pre > cn.post) & (rows[cn.post] >= 0)
-    apical = cd.Apical(top, rows, 0.1)
+    apical = Apical(top, rows, 0.1)
     graph = cd.NeuralGraph(
         cn, cd.learning_neuron_model(dt=dt), bias=np.array([0, 0.3, 0.4, 0.2, 0.2, 0.2]),
         apical=apical, backend=backend, device="cpu" if backend == "torch" else None,

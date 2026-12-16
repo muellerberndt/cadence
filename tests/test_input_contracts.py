@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
 
 
 @pytest.mark.parametrize("slots", [2, (3, 2)])
@@ -56,7 +57,7 @@ def test_output_ports_cannot_alias_or_duplicate_an_neuron(outputs: list[int | fl
 
 
 def test_single_softmax_nudge_matches_analytic_pull_and_batched_form() -> None:
-    nudge = cd.Nudge(
+    nudge = Nudge(
         np.array([0.0, 1.0, 0.0]),
         np.array([0.0, 1.0, 1.0]),
         0.2,
@@ -85,7 +86,7 @@ def test_zero_steps_and_inactive_nudges_agree_across_backends(backend: str) -> N
 
     expected = brain.settle_batch(drive, steps=3).activation
     for groups in (None, np.arange(w.n)):
-        nudge = cd.Nudge(np.ones(w.n), np.zeros(w.n), 0.2, softmax_temperature=0.5, groups=groups)
+        nudge = Nudge(np.ones(w.n), np.zeros(w.n), 0.2, softmax_temperature=0.5, groups=groups)
         np.testing.assert_array_equal(nudge.drive(np.zeros(w.n)), np.zeros(w.n))
         actual = brain.settle_batch(drive, steps=3, nudge=nudge).activation
         np.testing.assert_allclose(actual, expected, atol=1e-7)
@@ -107,7 +108,7 @@ def test_invalid_temperature_cannot_poison_parameters(temperature: float) -> Non
     with pytest.raises(ValueError, match="temperature"):
         cd.LearnerConfig(temperature=temperature)
     with pytest.raises(ValueError, match="temperature"):
-        cd.Nudge(np.ones(2), np.ones(2), 0.1, softmax_temperature=temperature)
+        Nudge(np.ones(2), np.ones(2), 0.1, softmax_temperature=temperature)
 
 
 @pytest.mark.parametrize("threshold", [-100.0, 1000.0])

@@ -13,8 +13,9 @@ import pytest
 
 import cadence as cd
 from cadence import brain as brain_module
-from cadence.brain import _MLX_COMPARTMENT_NEURONS, Apical, _MlxPlan, _MlxState
+from cadence.brain import _MLX_COMPARTMENT_NEURONS, Apical, Nudge, _MlxPlan, _MlxState
 from cadence.genome import Genome, Projection, Region, develop
+from cadence.neuron import Adaptation
 
 pytestmark = pytest.mark.skipif("mlx" not in cd.available_backends(), reason="mlx not installed")
 
@@ -95,7 +96,7 @@ def test_a_launch_takes_the_nudges_of_a_lesson(kind, form):
     def nudge_of(brain):
         learner = brain.learner
         if kind.startswith("quadratic"):
-            return cd.Nudge(target, learner.output_mask, 0.1, weight=weight)
+            return Nudge(target, learner.output_mask, 0.1, weight=weight)
         return learner.nudge_for(target, 0.1, weight)
 
     free_a, free_b = cpu.brain.settle_batch(drive, steps=40), mlx.brain.settle_batch(drive, steps=40)
@@ -234,12 +235,12 @@ def test_what_the_launch_does_not_take_runs_one_operation_at_a_time():
     assert launched(d)
     np.testing.assert_allclose(d.activation, c.activation, rtol=0, atol=1e-5)
     # a temperature below the launch's floor, and a group that is not a range
-    cold = cd.Nudge(target, cpu.learner.output_mask, 0.1, softmax_temperature=0.001)
+    cold = Nudge(target, cpu.learner.output_mask, 0.1, softmax_temperature=0.001)
     assert mlx.brain._mlx.plan.nudge_tables(cold) is None
     apart = np.full(cpu.connectome.n, -1)
     apart[cpu.motor_index[[0, 2]]] = 0
     apart[cpu.motor_index[[1, 3]]] = 1
-    split = cd.Nudge(target, cpu.learner.output_mask, 0.1, softmax_temperature=0.2, groups=apart)
+    split = Nudge(target, cpu.learner.output_mask, 0.1, softmax_temperature=0.2, groups=apart)
     assert mlx.brain._mlx.plan.nudge_tables(split) is None
     e = cpu.brain.settle_batch(drive, steps=5, nudge=split)
     f = mlx.brain.settle_batch(drive, steps=5, nudge=split)
@@ -262,7 +263,7 @@ def test_the_environment_keeps_one_operation_at_a_time(monkeypatch):
 
 def test_a_rule_the_launch_does_not_hold_has_no_plan():
     connectome = cd.layered(8, 12, 4, density=1.0, seed=2)
-    adapting = cd.learning_neuron_model(dt=1.0).replace(adaptation=cd.Adaptation(tau_steps=15))
+    adapting = cd.learning_neuron_model(dt=1.0).replace(adaptation=Adaptation(tau_steps=15))
     assert cd.NeuralGraph(connectome, adapting, backend="mlx")._mlx.plan is None
     plain = cd.NeuralGraph(connectome, cd.learning_neuron_model(dt=1.0), backend="mlx")
     assert isinstance(plain._mlx.plan, _MlxPlan)
@@ -294,7 +295,7 @@ def test_a_composed_brain_lives_in_launches_as_on_the_cpu(tmp_path):
 def test_a_compiled_sweep_takes_every_feature_and_a_new_temperature_traces_nothing():
     connectome = cd.layered(8, 12, 4, density=1.0, seed=2)
     model = cd.learning_neuron_model(dt=0.5, leak=0.2).replace(
-        adaptation=cd.Adaptation(tau_steps=15, strength=0.1)
+        adaptation=Adaptation(tau_steps=15, strength=0.1)
     )
     cpu = cd.NeuralGraph(connectome, model)
     mlx = cd.NeuralGraph(connectome, model, backend="mlx")
@@ -307,14 +308,14 @@ def test_a_compiled_sweep_takes_every_feature_and_a_new_temperature_traces_nothi
     target = np.zeros((ROWS, connectome.n))
     target[np.arange(ROWS), [out[i % len(out)] for i in range(ROWS)]] = 1.0
     for temperature in (0.2, 0.3, 0.5):
-        nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=temperature)
+        nudge = Nudge(target, mask, 0.1, softmax_temperature=temperature)
         a = cpu.settle_batch(drive, steps=12, nudge=nudge)
         b = mlx.settle_batch(drive, steps=12, nudge=nudge)
         np.testing.assert_allclose(b.activation, a.activation, rtol=0, atol=1e-5)
         assert mlx._mlx.sweeps  # compiled, and one sweep for all three temperatures
     assert len(mlx._mlx.sweeps) == 1
     # a temperature below float32's least normal reads the host's ladder, one operation at a time
-    cold = cd.Nudge(target, mask, 0.1, softmax_temperature=1e-39)
+    cold = Nudge(target, mask, 0.1, softmax_temperature=1e-39)
     np.testing.assert_allclose(
         mlx.settle_batch(drive, steps=4, nudge=cold).activation,
         cpu.settle_batch(drive, steps=4, nudge=cold).activation, rtol=0, atol=1e-4,
@@ -541,7 +542,7 @@ def test_more_settling_neurons_than_threads_share_a_thread():
     mask[out] = 1.0
     target = np.zeros((3, connectome.n))
     target[np.arange(3), out[:3]] = 1.0
-    nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=0.2)
+    nudge = Nudge(target, mask, 0.1, softmax_temperature=0.2)
     a = cpu.settle_batch(drive, steps=20, nudge=nudge)
     b = mlx.settle_batch(drive, steps=20, nudge=nudge)
     assert launched(b)
@@ -554,11 +555,11 @@ def test_a_mask_changed_in_place_is_read_anew():
     mask = np.array(mlx.learner.output_mask, dtype=float)
     target = target_of(cpu)
     plan = mlx.brain._mlx.plan
-    first = plan.nudge_tables(cd.Nudge(target, mask, 0.1, softmax_temperature=0.2))
+    first = plan.nudge_tables(Nudge(target, mask, 0.1, softmax_temperature=0.2))
     mask[np.flatnonzero(mask)[0]] = 0.5
-    second = plan.nudge_tables(cd.Nudge(target, mask, 0.1, softmax_temperature=0.2))
+    second = plan.nudge_tables(Nudge(target, mask, 0.1, softmax_temperature=0.2))
     assert first is not second
-    nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=0.2)
+    nudge = Nudge(target, mask, 0.1, softmax_temperature=0.2)
     a = cpu.brain.settle_batch(drive, steps=20, nudge=nudge)
     b = mlx.brain.settle_batch(drive, steps=20, nudge=nudge)
     np.testing.assert_allclose(b.activation, a.activation, rtol=0, atol=1e-5)
@@ -971,7 +972,7 @@ def test_a_block_of_both_compartments_takes_the_compiled_sweep():
     mask = np.zeros(connectome.n)
     mask[list(connectome.populations["output"])] = 1.0
     target = np.zeros((ROWS, connectome.n))
-    nudge = cd.Nudge(target, mask, 0.1, apical_gain=held)
+    nudge = Nudge(target, mask, 0.1, apical_gain=held)
     np.testing.assert_allclose(
         mlx.settle_batch(drive, steps=8, state=b, nudge=nudge).activation,
         cpu.settle_batch(drive, steps=8, state=a, nudge=nudge).activation, rtol=0, atol=1e-5,

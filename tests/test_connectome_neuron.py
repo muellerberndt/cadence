@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.learning import embedded
+from cadence.neuron import Adaptation
 
 
 def test_from_edges_merges_parallel_synapses_and_drops_self_loops() -> None:
@@ -57,7 +59,7 @@ def test_layered_and_embedded_builders() -> None:
     assert sparse.synapses < cd.layered(10, 6, 2, density=1.0, seed=0).synapses
     skip = cd.layered(4, 3, 2, density=1.0, seed=0, skip=True)
     assert skip.synapses > dense.synapses
-    connectome, tie = cd.embedded(5, 3, 2, 4, 2, seed=0)
+    connectome, tie = embedded(5, 3, 2, 4, 2, seed=0)
     assert set(connectome.populations) >= {"input", "embedding", "hidden", "output"}
     assert tie.shape == (connectome.synapses,) and (tie >= 0).sum() > 0
     counts = np.bincount(tie[tie >= 0])
@@ -123,7 +125,7 @@ def test_graded_rule_validation_activation_and_dict() -> None:
     with pytest.raises(ValueError):
         cd.NeuronModel(leak=2.0)
     with pytest.raises(ValueError):
-        cd.Adaptation(tau_steps=0.0)
+        Adaptation(tau_steps=0.0)
     neuron_model = cd.learning_neuron_model(dt=1.0, leak=0.1)
     assert neuron_model.activation(np.array([0.0]))[0] == 0.0  # nothing at rest
     assert neuron_model.activation(np.array([2.0]))[0] > 0.5
@@ -135,7 +137,7 @@ def test_graded_rule_validation_activation_and_dict() -> None:
         d["adaptation"] is None
         and cd.NeuronModel(**{k: v for k, v in d.items() if k != "adaptation"}) == neuron_model
     )
-    with_adapt = neuron_model.replace(adaptation=cd.Adaptation(tau_steps=5.0))
+    with_adapt = neuron_model.replace(adaptation=Adaptation(tau_steps=5.0))
     assert with_adapt.to_dict()["adaptation"] == {"tau_steps": 5.0, "strength": 1.0}
 
 
@@ -150,4 +152,4 @@ def test_rule_rejects_nonfinite_parameters(name: str, value: float) -> None:
 @pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
 def test_adaptation_rejects_nonfinite_parameters(name: str, value: float) -> None:
     with pytest.raises(ValueError, match="finite"):
-        cd.Adaptation(**{name: value})
+        Adaptation(**{name: value})

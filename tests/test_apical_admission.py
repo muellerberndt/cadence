@@ -6,13 +6,14 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Apical
 
 
 def test_symmetric_apical_edges_do_not_admit_the_plain_sum_ep_argument():
     connectome = cd.Connectome.from_synapses(2, pre=[0, 1], post=[1, 0], sign=[0.4, 0.4])
     plain = cd.NeuralGraph(connectome, cd.learning_neuron_model())
     assert cd.ep_structure(plain).compatible
-    apical = cd.Apical(np.array([True, False]), np.array([0, -1]), 0.25)
+    apical = Apical(np.array([True, False]), np.array([0, -1]), 0.25)
     graph = cd.NeuralGraph(connectome, plain.neuron_model, apical=apical)
     with pytest.raises(ValueError, match="apical"):
         cd.ep_structure(graph)

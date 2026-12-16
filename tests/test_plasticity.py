@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 
 import cadence as cd
+from cadence.brain import Apical, Nudge
 from cadence.learning import SCALE_CAP
 
 
@@ -24,7 +25,7 @@ def test_actor_critic_learns_a_contextual_bandit_from_dopamine() -> None:
     region = np.where(np.isin(np.arange(connectome.n), hidden), 0, -1)
     learner = cd.Learner(
         cd.NeuralGraph(
-            connectome, cd.learning_neuron_model(dt=1.0), apical=cd.Apical(down, region, 0.1)
+            connectome, cd.learning_neuron_model(dt=1.0), apical=Apical(down, region, 0.1)
         ),
         connectome.populations["output"],
         cd.LearnerConfig(beta=0.1, eta=1.0, temperature=0.2, tolerance=3e-3, nudged_steps=12),
@@ -127,7 +128,7 @@ def test_grouped_softmax_nudge_agrees_between_kernels() -> None:
     mask[out] = 1.0
     groups = np.full(connectome.n, -1, dtype=np.int64)
     groups[out] = np.repeat(np.arange(dims), size)  # one softmax group per output dimension
-    nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=0.2, groups=groups)
+    nudge = Nudge(target, mask, 0.1, softmax_temperature=0.2, groups=groups)
     free = brain.settle_batch(drive, steps=60, tolerance=3e-3)
     fused = brain.settle_batch(drive, steps=12, state=free, nudge=nudge, tolerance=3e-3)
     was = S._FUSED

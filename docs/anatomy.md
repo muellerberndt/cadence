@@ -209,8 +209,8 @@ weights grow.
   point are the normalized ones.
 - A brain with the compartment settles at half the founder's step, which damps the loop's fast
   mode and moves no fixed point.
-- `NeuralGraph(..., apical=Apical(synapses, groups, fraction))` gives any graph the
-  compartment: `synapses` a bool per synapse, `groups` a pool per neuron.
+- `NeuralGraph(..., apical=Apical(synapses, groups, fraction))` (`cadence.brain.Apical`) gives any
+  graph the compartment: `synapses` a bool per synapse, `groups` a pool per neuron.
 
 Teach such a brain at `teaching="deep"`. Credit that reaches a region k levels below the motor
 region shrinks by about the fraction per level, below a coarse settle's error. The deep point is

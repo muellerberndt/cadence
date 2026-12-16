@@ -1,37 +1,29 @@
 """Experimental brains built from local state, memory and repair.
 
 Use ``Brain.compose`` for the default System 1 brain, adding ``observers`` for
-optional System 2 feedback in the same neural graph. ``NeuralGraph`` exposes
+experimental System 2 feedback in the same neural graph. ``NeuralGraph`` exposes
 lower-level neuronal dynamics. See ``docs/contracts.md`` for the numerical and
 learning boundaries.
 """
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from . import regions
-from .arousal import Arousal, ArousalConfig
-from .brain import Apical, BrainState, Equilibrium, Nudge, available_backends
+from .arousal import ArousalConfig
 from .brain import Brain as NeuralGraph
-from .certificate import (
-    Certificate,
-    EPStructure,
-    certificate,
-    ep_structure,
-    lipschitz_constant,
-    row_mass,
-)
-from .checkpoint import load, save
+from .brain import BrainState, available_backends
+from .certificate import certificate, ep_structure, lipschitz_constant, row_mass
 from .code import LearnedCode
 from .connectome import Connectome
 from .generic import Brain
 from .genome import Genome, Projection, develop, evolve, genes
 from .learning import (
-    GraphHolder,
     Learner,
     LearnerConfig,
     LearningPhaseError,
     calibrate_bias,
-    embedded,
     layered,
     learning_neuron_model,
     naive_efficacy,
@@ -42,28 +34,17 @@ from .lives import Lives
 from .longterm import LongTermMemory, LongTermRead
 from .memory import SynapticMemory
 from .modules import load_file as load_module
-from .neuron import Adaptation, NeuronModel
-from .plasticity import ActorCritic, ActorCriticConfig, Maturity
+from .neuron import NeuronModel
+from .plasticity import ActorCritic, ActorCriticConfig
 from .receipts import Receipt, canonical_json
-from .recording import SettlementRecord, record_settlements
+from .recording import record_settlements
 from .reference import conformance
 from .regions import Region
-from .stream import (
-    Efference,
-    FastSynapses,
-    History,
-    Message,
-    PatternSeparator,
-    Recall,
-    Trace,
-)
+from .stream import FastSynapses, Message, PatternSeparator, Trace
 from .tuning import PopulationCode
 
 __all__ = [
-    "Arousal",
     "ArousalConfig",
-    "Certificate",
-    "EPStructure",
     "certificate",
     "ep_structure",
     "lipschitz_constant",
@@ -72,8 +53,6 @@ __all__ = [
     "PopulationCode",
     "ActorCritic",
     "ActorCriticConfig",
-    "Maturity",
-    "Adaptation",
     "Region",
     "Brain",
     "Lives",
@@ -81,33 +60,24 @@ __all__ = [
     "Projection",
     "Genome",
     "Trace",
-    "Efference",
-    "History",
     "Message",
-    "Recall",
     "LearnedCode",
     "FastSynapses",
     "SynapticMemory",
     "LongTermMemory",
     "LongTermRead",
     "NeuronModel",
-    "GraphHolder",
     "Learner",
     "LearnerConfig",
     "LearningPhaseError",
-    "Nudge",
     "Receipt",
-    "SettlementRecord",
     "record_settlements",
     "NeuralGraph",
-    "Apical",
     "BrainState",
-    "Equilibrium",
     "Connectome",
     "available_backends",
     "canonical_json",
     "conformance",
-    "embedded",
     "develop",
     "evolve",
     "genes",
@@ -117,9 +87,39 @@ __all__ = [
     "naive_efficacy",
     "preflight",
     "seam_report",
-    "load",
-    "save",
     "load_module",
 ]
+
+# The parts a program seldom builds by hand live in their modules alone: asked for here, each
+# name says where it is.
+_MOVED = {
+    "Adaptation": "neuron",
+    "Apical": "brain",
+    "Arousal": "arousal",
+    "Certificate": "certificate",
+    "Efference": "stream",
+    "embedded": "learning",
+    "EPStructure": "certificate",
+    "Equilibrium": "brain",
+    "GraphHolder": "learning",
+    "History": "stream",
+    "load": "checkpoint",
+    "Maturity": "plasticity",
+    "Nudge": "brain",
+    "Recall": "stream",
+    "save": "checkpoint",
+    "SettlementRecord": "recording",
+}
+
+if not TYPE_CHECKING:  # a type checker finds these names unknown here
+
+    def __getattr__(name: str) -> object:
+        if name in _MOVED:
+            raise AttributeError(
+                f"cadence.{name} left the top level in 1.0.0rc1: "
+                f"from cadence.{_MOVED[name]} import {name}"
+            )
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __version__ = "0.110.1"

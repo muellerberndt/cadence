@@ -7,7 +7,8 @@ import pytest
 from places import PLACES, place
 
 import cadence as cd
-from cadence.brain import _FUSED
+from cadence.brain import _FUSED, Nudge
+from cadence.neuron import Adaptation
 
 
 @pytest.mark.skipif(not _FUSED, reason="fused CPU kernel disabled or unavailable")
@@ -20,7 +21,7 @@ def test_fused_masks_match_numpy_with_warm_states_and_nudges(
     connectome = cd.layered(3, 4, 3, density=1.0, seed=9)
     neuron_model = cd.learning_neuron_model(dt=0.35, leak=0.4)
     if adaptation:
-        neuron_model = neuron_model.replace(adaptation=cd.Adaptation(tau_steps=7, strength=0.2))
+        neuron_model = neuron_model.replace(adaptation=Adaptation(tau_steps=7, strength=0.2))
     brain = cd.NeuralGraph(connectome, neuron_model, efficacy=0.08 * connectome.sign)
     rng = np.random.default_rng(11)
     drive = rng.normal(scale=0.6, size=(3, connectome.n))
@@ -35,7 +36,7 @@ def test_fused_masks_match_numpy_with_warm_states_and_nudges(
     if nudging != "none":
         nmask = np.zeros(connectome.n)
         nmask[list(connectome.populations["output"])] = 1
-        nudge = cd.Nudge(
+        nudge = Nudge(
             rng.uniform(0.1, 0.9, size=drive.shape),
             nmask,
             0.1,
@@ -116,7 +117,7 @@ def test_device_mask_continuations_match_neuron_equations(
 ) -> None:
     connectome = cd.Connectome.from_synapses(3, pre=[0, 1], post=[1, 2], sign=[0.2, -0.1])
     neuron_model = cd.learning_neuron_model(dt=0.5, leak=1.0).replace(
-        adaptation=cd.Adaptation(tau_steps=7, strength=0.2)
+        adaptation=Adaptation(tau_steps=7, strength=0.2)
     )
     if backend.startswith("torch"):
         torch = pytest.importorskip("torch")
@@ -155,7 +156,7 @@ def test_device_mask_continuations_match_neuron_equations(
         "changed": np.array([[0.8, 0.4, 1.0], [1.0, 0.0, 0.2]]),
     }[transition]
     keep = np.ones(3) if mask is None else mask
-    nudge = cd.Nudge(
+    nudge = Nudge(
         np.array([[0.0, 0.8, 0.2], [0.0, 0.3, 0.7]]),
         np.array([0.0, 1.0, 1.0]),
         0.1,

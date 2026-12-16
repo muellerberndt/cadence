@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.neuron import Adaptation
 from cadence.receipts import canonical_sha256
 
 
@@ -51,7 +52,7 @@ def test_adaptation_turns_a_half_center_into_a_rhythm() -> None:
     fixed = still.settle({0: 1.0, 1: 0.95}, steps=400, trajectory=True)
     assert fixed.trajectory is not None and fixed.trajectory[-100:].std(axis=0).max() < 1e-3
     rhythmic = cd.NeuralGraph(
-        w, cd.NeuronModel(gain=0.03, adaptation=cd.Adaptation(tau_steps=40, strength=2.0))
+        w, cd.NeuronModel(gain=0.03, adaptation=Adaptation(tau_steps=40, strength=2.0))
     )
     moving = rhythmic.settle({0: 1.0, 1: 0.95}, steps=400, trajectory=True)
     assert moving.trajectory is not None and moving.trajectory[-200:].std(axis=0).max() > 0.2
@@ -67,7 +68,7 @@ def test_cpu_backend_matches_neuron_by_neuron_reference() -> None:
         count=rng.integers(5, 60, e),
         sign=np.where(rng.random(e) < 0.3, -1.0, 1.0),
     )
-    neuron_model = cd.NeuronModel(gain=0.02, adaptation=cd.Adaptation(tau_steps=25, strength=0.5))
+    neuron_model = cd.NeuronModel(gain=0.02, adaptation=Adaptation(tau_steps=25, strength=0.5))
     brain = cd.NeuralGraph(
         w, neuron_model, log_gain=0.1 * rng.standard_normal(n), bias=0.05 * rng.standard_normal(n)
     )

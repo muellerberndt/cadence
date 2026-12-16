@@ -17,6 +17,7 @@ import pytest
 from checkpoints import metadata
 
 import cadence as cd
+from cadence.stream import Efference
 
 
 def episodic(*args, frozen: bool = False, **options) -> cd.Brain:
@@ -218,13 +219,13 @@ def test_an_aroused_brain_owns_the_samples_of_its_complete_greedy_choice():
 def test_an_imagined_branch_issues_the_act_the_brain_would_issue(tmp_path, monkeypatch):
     brain, cues, go = cued(4, efference_amplitude=1.0)
     issued = []
-    release = cd.Efference.issue
+    release = Efference.issue
 
     def issue(self, command):
         issued.append(int(np.argmax(command[0])))
         release(self, command)
 
-    monkeypatch.setattr(cd.Efference, "issue", issue)
+    monkeypatch.setattr(Efference, "issue", issue)
     config = brain.learner.config
     before = brain.save(tmp_path / "before.npz")
     for shown in cues.values():

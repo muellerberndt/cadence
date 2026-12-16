@@ -15,7 +15,8 @@ import pytest
 
 import cadence as cd
 from cadence import brain as brain_module
-from cadence.brain import _copy_state
+from cadence.brain import Nudge, _copy_state
+from cadence.neuron import Adaptation
 
 pytest.importorskip("numba")
 pytestmark = pytest.mark.skipif(not brain_module._FUSED, reason="CADENCE_FUSED=0 reads the NumPy loop alone")
@@ -45,7 +46,7 @@ def graphs() -> Iterator[tuple[cd.Brain, cd.NeuralGraph]]:
     yield founder, founder.brain
     g = founder.brain
     yield founder, cd.NeuralGraph(
-        g.connectome, g.neuron_model.replace(adaptation=cd.Adaptation(tau_steps=7.0, strength=0.4)),
+        g.connectome, g.neuron_model.replace(adaptation=Adaptation(tau_steps=7.0, strength=0.4)),
         efficacy=g.efficacy, bias=g.bias,
     )
     deep = cd.Brain.compose(10, 4, modules=(12, 9, 7), seed=2, apical=0.25, recall=False)
@@ -70,7 +71,7 @@ def test_a_check_and_a_settle_read_the_kept_products_to_the_bits_of_making_them_
         out = np.zeros(n)
         out[motor] = 1.0
         free = graph.settle_batch(drive, steps=30)
-        nudge = cd.Nudge(target, out, 0.3, softmax_temperature=0.5,
+        nudge = Nudge(target, out, 0.3, softmax_temperature=0.5,
                          apical_gain=graph.apical_gain(drive, free))
         shared = np.ones(n)
         shared[motor] = 0.5  # every range a block reads loses some activation under it

@@ -1165,8 +1165,8 @@ class Hearing:
     starting at the working value and taught by the settle's contrast.
 
     A route is a held region and its one-way synapses into the association: the working trace,
-    the efference copy, every block of the heard history and, with ``recall_drive_gain``, every
-    port of the recall memory's read as one route. Its
+    the efference copy, every block of the heard history and every port of the recall memory's
+    read as one route (``Recall.drive_gain``). Its
     stimulus is the gain times what it holds, so the energy's derivative for the gain is local
     to the route: ``c = sum_j f'(v_j) a t_j sum_i W_ij m_i``, ``v_j`` the region's held
     potential, ``a`` the route's amplitude, ``t_j`` what it holds and ``m_i`` the association's
@@ -1399,7 +1399,8 @@ class Recall:
     ``drive_gain`` (the read's drive is one more route of ``Hearing``: one learned gain on every
     port, at most 1), ``cortex_norm`` (every map reads the cortex of the moment before at unit
     norm) and ``strength`` (every slot keeps a depth, and a full bank gives up its weakest slot
-    in place of its oldest, below).
+    in place of its oldest, below). Four of them are constants of a composed brain, which takes
+    no setting for them: ``drive_gain``, ``gain_next``, ``kept`` and ``importance_most``.
 
     **A slot's strength (``strength``, cadence#336).** Every slot keeps one number, its depth
     (``depth``, one per stream and slot). A slot is written one telling deep, and ``1 +
@@ -1616,8 +1617,9 @@ class Recall:
                             "cortex_norm", "gain_after", "gain_next", "strength", "key_norm",
                             "importance", "sense")
     # what ``Brain.compose(..., recall=True)`` gives a new brain's memory over the founders above,
-    # ordinary settings a caller's value overrides. The founder stays what a saved memory without
-    # the setting means, so a saved brain keeps the values it was saved with
+    # ordinary settings a caller's value overrides but ``drive_gain``, a constant. The founder
+    # stays what a saved memory without the setting means, so a saved brain keeps the values it
+    # was saved with
     # above this many observation-code coordinates ``Brain.compose`` holds a memory only by name:
     # the address map grows with the square of the width (140 MB at 4,096, 549 MB at 8,192)
     WIDE = 4096

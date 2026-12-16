@@ -435,8 +435,7 @@ def test_the_torch_backend_measures_the_step_on_the_device(monkeypatch):
                                                              rel=1e-9)
 
 
-def test_maturity_is_exported_and_gates_the_place_records_alone():
-    assert cd.Maturity is Maturity and "Maturity" in cd.__all__
+def test_maturity_gates_the_place_records_alone():
     brain = cd.Brain.compose(6, 3, seed=2, arousal=True, maturity=True, memory_choice=True,
                              memory_extinction=0.5, recall=False)
     assert brain.hippocampus.gate_noise is not None

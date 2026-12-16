@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence._configuration import apart
 from cadence.longterm import LongTermRecords
 
 INPUTS = 15  # agents 0-5, verbs 6-9, patients 10-13, the turn 14
@@ -22,9 +23,10 @@ def moment(*on: int, streams: int = 1) -> np.ndarray:
 
 
 def brain(**settings):
+    """The brain of these tests; a constant among ``settings`` as a saved brain holds it."""
     return cd.Brain.compose(
         INPUTS, 4, modules=(32,), seed=0, backend="cpu", message=70, message_boundary=TURN,
-        message_boundary_holds=True, **settings,
+        message_boundary_holds=True, **apart(settings),
     )
 
 
@@ -408,7 +410,7 @@ def test_the_records_read_a_contained_key_s_own_record_as_a_bank_and_one_by_one(
 
 def turns_brain(**settings):
     return cd.Brain.compose(INPUTS, 4, modules=(32,), seed=0, backend="cpu", message=70,
-                            longterm=16, longterm_turn=TURN, **settings)
+                            longterm=16, longterm_turn=TURN, **apart(settings))
 
 
 def say(b, *moments):

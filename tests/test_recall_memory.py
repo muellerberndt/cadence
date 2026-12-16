@@ -17,8 +17,10 @@ from checkpoints import flat, metadata, write
 
 import cadence as cd
 from cadence import brain as cadence_brain
+from cadence._configuration import apart
 from cadence.genome import Genome, Projection, develop
 from cadence.regions import Region, motor_cortex
+from cadence.stream import Recall
 
 BINDING = Path(__file__).resolve().parents[1] / "benchmarks" / "binding"
 # The acts and the array contents below were recorded on the NumPy solver; the compiled dense
@@ -312,21 +314,21 @@ def test_recall_false_builds_the_brain_without_the_option_byte_identically(tmp_p
 
 
 def test_the_founders_are_the_declared_genes():
-    assert cd.Recall.founders() == {
+    assert Recall.founders() == {
         "amplitude": 3.0, "temperature": 0.25, "recency": 0.25, "address": 0.01,
         "capacity": 64, "next": True,
     }
     # the constants that were genes until 0.93.0 keep their one value and their saved keys
-    assert (cd.Recall.heard, cd.Recall.address_temperature, cd.Recall.window_decay) == (
+    assert (Recall.heard, Recall.address_temperature, Recall.window_decay) == (
         1.0, 0.1, 1.0
     )
-    assert cd.Recall.SAVED == ("amplitude", "temperature", "heard", "recency", "address",
+    assert Recall.SAVED == ("amplitude", "temperature", "heard", "recency", "address",
                                "address_temperature", "capacity", "next")
     assert composed().describe()["layout"]["composition"]["recall_scale"] == 1.2
     assert inspect.signature(cd.Brain).parameters["recall"].default is False
     described = composed().describe()["genes"]
     assert {k: v for k, v in described.items() if k.startswith("recall_")} == {
-        f"recall_{name}": value for name, value in cd.Recall.founders().items()
+        f"recall_{name}": value for name, value in Recall.founders().items()
     }
 
 
@@ -606,7 +608,7 @@ def test_the_answers_address_is_named_among_the_moments_attended_to():
     projections = (Projection("sensory", "association", reciprocal=False),
                    Projection("association", "motor"))
     connectome = develop(Genome(layout, projections))
-    recall = cd.Recall(connectome, temperature=0.25, recency=0.0, address=1.0)
+    recall = Recall(connectome, temperature=0.25, recency=0.0, address=1.0)
     recall._observe(np.array([[1.0, 0]]), np.array([[1.0, 0]]))  # the moment found
     recall._observe(np.array([[0, 1.0]]), np.array([[0, 1.0]]))  # its value: the answer
     before = recall._moment(np.array([[1.0, 0]]))
@@ -785,13 +787,13 @@ def test_the_bound_leaves_the_token_task_as_it_was(monkeypatch):
     width = len(brain.association_index)
     assert brain.recall.address * (3 + width * reach**2 + 1) < 0.7
     gains = []
-    original = cd.Recall._step
+    original = Recall._step
 
     def recorded(self, moment, rows, d_value, d_next, **reading):
         gains.extend(_gain(self, moment, rows).tolist())
         return original(self, moment, rows, d_value, d_next, **reading)
 
-    monkeypatch.setattr(cd.Recall, "_step", recorded)
+    monkeypatch.setattr(Recall, "_step", recorded)
     held = tb.holdout(0)
     rng = np.random.default_rng(np.random.SeedSequence([tb.SCHEDULE_SEED, 0]))
     for _ in range(256):
@@ -982,7 +984,7 @@ def test_a_saved_memory_continues_identically(tmp_path, options):
         assert ("episodic" in meta) == ("memory_choice" in options)
         assert meta["composition"]["recall_scale"] == 1.2
     twin = cd.Brain.load(path)
-    assert isinstance(twin.recall, cd.Recall)
+    assert isinstance(twin.recall, Recall)
     assert twin.describe() == brain.describe()
     assert_same_memory(brain.recall, twin.recall)
     for t in range(8):
@@ -1099,7 +1101,7 @@ def bare(width=2, association=2, **settings):
               Region("recall", width), Region("next", width))
     projections = (Projection("sensory", "association", reciprocal=False),
                    Projection("association", "motor"))
-    return cd.Recall(develop(Genome(layout, projections)), **settings)
+    return Recall(develop(Genome(layout, projections)), **settings)
 
 
 def _log_softmax(z):
@@ -1118,7 +1120,7 @@ def _founder_life(brain):
 def test_the_options_at_their_founders_build_the_founder_memory(tmp_path):
     """Each option passed at its founder builds the founder memory: the same life, the same
     checkpoint bytes and the same description, which leaves the options out."""
-    assert cd.Recall.options() == {
+    assert Recall.options() == {
         "address_reward": 0.0, "position_reward": 0.0,
         "window": 1,
         "heads": 1, "position": 32, "position_rate": 0.1,
@@ -1132,13 +1134,13 @@ def test_the_options_at_their_founders_build_the_founder_memory(tmp_path):
     founder = composed(seed=5, arousal=True, learning_surprise=True)
     explicit = composed(
         seed=5, arousal=True, learning_surprise=True,
-        **{f"recall_{name}": value for name, value in cd.Recall.options().items()},
+        **apart({f"recall_{name}": value for name, value in Recall.options().items()}),
     )
     for brain in (founder, explicit):
         _founder_life(brain)
     assert_same_checkpoint(founder.save(tmp_path / "founder"), explicit.save(tmp_path / "explicit"))
     assert explicit.describe() == founder.describe()
-    assert not set(cd.Recall.options()) & set(explicit.recall.to_dict())
+    assert not set(Recall.options()) & set(explicit.recall.to_dict())
 
 
 def _option_lives(extra, seed=2, rounds=8):
@@ -1256,13 +1258,13 @@ def test_the_options_survive_a_checkpoint_and_a_saved_memory_without_one_takes_i
     # a saved memory of the present format without the options takes their founders
     arrays = saved_arrays(path)
     meta = metadata(arrays)
-    for name in cd.Recall.OPTIONS:
+    for name in Recall.OPTIONS:
         meta["recall"].pop(name, None)
     arrays["generic"] = np.array(json.dumps(meta))
     write(tmp_path / "founders.npz", arrays)
     plain = cd.Brain.load(tmp_path / "founders.npz")
-    assert {name: getattr(plain.recall, name) for name in cd.Recall.OPTIONS} == (
-        cd.Recall.options()
+    assert {name: getattr(plain.recall, name) for name in Recall.OPTIONS} == (
+        Recall.options()
     )
     for name, value in (
         ("boundary", "yes"), ("position_rate", float("nan")), ("position_rate", True),

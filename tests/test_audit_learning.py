@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 
 import cadence as cd
-from cadence.learning import SCALE_CAP
+from cadence.learning import SCALE_CAP, embedded
 
 
 def _net(seed: int = 0) -> tuple[cd.Connectome, np.ndarray]:
-    return cd.embedded(12, 3, 6, 24, 5, seed=seed)
+    return embedded(12, 3, 6, 24, 5, seed=seed)
 
 
 def _drive(c: cd.Connectome, rng: np.random.Generator, batch: int) -> tuple[np.ndarray, np.ndarray]:

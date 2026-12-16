@@ -9,6 +9,8 @@ import pytest
 
 import cadence as cd
 from cadence import sparse
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 
 def connectome():
@@ -47,7 +49,7 @@ def test_csr_preserves_duplicates_signed_weights_and_isolated_neurons():
 @pytest.mark.parametrize("kind", ["free", "quadratic", "grouped_softmax"])
 def test_changing_input_trajectories_match_neuron_sum_with_mask_nudge_and_adaptation(batch, kind):
     neuron_model = cd.NeuronModel(
-        dt=0.3, gain=0.2, leak=0.02, adaptation=cd.Adaptation(tau_steps=7, strength=0.25)
+        dt=0.3, gain=0.2, leak=0.02, adaptation=Adaptation(tau_steps=7, strength=0.25)
     )
     brain = cd.NeuralGraph(connectome(), neuron_model, dense_limit=0)
     reference = cd.NeuralGraph(brain.connectome, neuron_model, dense_limit=0)
@@ -61,7 +63,7 @@ def test_changing_input_trajectories_match_neuron_sum_with_mask_nudge_and_adapta
         mask[[0, 1, 5, 6]] = 1
         target = rng.uniform(size=(batch, 9))
         groups = np.array([0, 0, -1, -1, -1, 1, 1, -1, -1])
-        nudge = cd.Nudge(
+        nudge = Nudge(
             target,
             mask,
             0.13,

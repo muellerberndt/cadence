@@ -15,6 +15,7 @@ import pytest
 from checkpoints import flat, metadata, write
 
 import cadence as cd
+from cadence.stream import Recall
 
 RNG = np.random.default_rng(0)
 X = [RNG.random((2, 6)) for _ in range(6)]
@@ -65,8 +66,8 @@ def test_a_setting_retired_in_this_release_is_refused_naming_the_release(tmp_pat
     unchanged."""
     value, base = RETIRED[name]
     setting = name[len("recall_"):]
-    release, kept, _ = cd.Recall.RETIRED[setting]
-    sentence = cd.Recall.removed(setting)
+    release, kept, _ = Recall.RETIRED[setting]
+    sentence = Recall.removed(setting)
     assert release == "0.93.0" and sentence.startswith(f"{name} was retired in 0.93.0: ")
     brain = cd.Brain.compose(6, 3, modules=(16,), seed=2, recall=True, recall_founder=True, **base)
     with pytest.raises(ValueError, match=re.escape(sentence)):

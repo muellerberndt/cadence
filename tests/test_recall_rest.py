@@ -26,6 +26,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 NAME, VALUES, CONTEXTS = 12, 4, 3
 WIDTH = NAME + VALUES + CONTEXTS
@@ -108,7 +109,7 @@ def paid_for(brain, rng, times: int = 2):
         for _ in range(400):
             brain.act(told, greedy=True)  # told, and told again: the read finds its slot
             again = int(brain.step(question)[0])
-            pays = need(brain) >= cd.Recall.USED and action in (None, again)
+            pays = need(brain) >= Recall.USED and action in (None, again)
             if action is None and not pays:  # its first act does not need the read
                 brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
                 break
@@ -171,7 +172,7 @@ def test_an_unpaid_act_and_an_act_the_brain_gives_without_its_read_are_not_kept(
             told = fact(rng, 0)
             brain.act(told, greedy=True)
             brain.step(cue(told))
-            if reward <= 0 or need(brain) < cd.Recall.USED:
+            if reward <= 0 or need(brain) < Recall.USED:
                 break
             brain.act(fact(rng, 2), greedy=True)
         else:
@@ -248,7 +249,7 @@ def test_a_rest_teaches_the_cortex_an_act_that_paid_more_than_once():
     brain.retune(recall_consolidation=2.0)
     moment = brain.paid_drives.copy()  # the paid moment without the read
     first = needs(brain)[0]
-    assert first >= cd.Recall.USED
+    assert first >= Recall.USED
     before, bank = synapses(brain), brain.recall.keys.copy()
     report = brain.rest()
     assert report == {"rest_acts": 1.0, "rest_needed": 1.0, "rest_taught": 1.0,
@@ -261,7 +262,7 @@ def test_a_rest_teaches_the_cortex_an_act_that_paid_more_than_once():
             break
         brain.rest()
     # the brain gives it without the read as often as it did with it, to a twentieth
-    assert shares(brain, moment, heat)[0, action] > gave - cd.Recall.USED > gave - first
+    assert shares(brain, moment, heat)[0, action] > gave - Recall.USED > gave - first
 
 
 def test_a_rests_lesson_is_a_share_by_the_need():
@@ -294,10 +295,10 @@ def test_an_act_the_cortex_gives_alone_leaves_and_its_read_is_released():
     question, action = paid_for(brain, rng, times=2)
     brain.retune(recall_consolidation=2.0)
     for _ in range(200):
-        if needs(brain)[0] < cd.Recall.USED:
+        if needs(brain)[0] < Recall.USED:
             break
         brain.rest()
-    assert needs(brain)[0] < cd.Recall.USED
+    assert needs(brain)[0] < Recall.USED
     attention = brain.recall.attention_of(question)
     depth = brain.recall.depth.copy()
     before = synapses(brain)
@@ -648,7 +649,7 @@ def test_a_rest_teaches_a_brain_of_several_motor_slots(tmp_path):
             with_read = np.asarray(agent.probabilities(agent.state, brain._heat))[0]
             given = np.array([with_read[slot, choice] for slot, choice in enumerate(again)])
             alone = _shares_of_slots(brain, brain._quiet, brain._heat, np.array(again))
-            pays = (given - alone).max() >= cd.Recall.USED and act in (None, again)
+            pays = (given - alone).max() >= Recall.USED and act in (None, again)
             if act is None and not pays:
                 brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
                 break

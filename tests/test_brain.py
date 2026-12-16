@@ -7,6 +7,7 @@ import pytest
 
 import cadence as cd
 from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 
 def ring(n: int = 6) -> cd.Connectome:
@@ -58,7 +59,7 @@ def test_stimulus_vector_and_levels() -> None:
 def test_dense_and_segmented_transports_agree_with_nudges_and_adaptation() -> None:
     connectome = cd.layered(5, 4, 3, density=1.0, seed=3)
     neuron_model = cd.learning_neuron_model(dt=0.5).replace(
-        adaptation=cd.Adaptation(tau_steps=10, strength=0.2)
+        adaptation=Adaptation(tau_steps=10, strength=0.2)
     )
     dense = cd.NeuralGraph(connectome, neuron_model, dense_limit=10_000)
     segmented = cd.NeuralGraph(connectome, neuron_model, dense_limit=1)
@@ -127,7 +128,7 @@ def test_with_parameters_and_readings() -> None:
 def test_torch_kernel_matches_cpu_with_every_feature() -> None:
     connectome = cd.layered(8, 6, 4, density=1.0, seed=5)
     neuron_model = cd.learning_neuron_model(dt=0.5, leak=0.2).replace(
-        adaptation=cd.Adaptation(tau_steps=15, strength=0.1)
+        adaptation=Adaptation(tau_steps=15, strength=0.1)
     )
     cpu = cd.NeuralGraph(connectome, neuron_model)
     torch_dense = cd.NeuralGraph(connectome, neuron_model, backend="torch", dense_limit=10_000)
@@ -162,7 +163,7 @@ def test_torch_kernel_matches_cpu_with_every_feature() -> None:
 def test_mlx_kernel_matches_cpu_with_every_feature() -> None:
     connectome = cd.layered(8, 6, 4, density=1.0, seed=5)
     neuron_model = cd.learning_neuron_model(dt=0.5, leak=0.2).replace(
-        adaptation=cd.Adaptation(tau_steps=15, strength=0.1)
+        adaptation=Adaptation(tau_steps=15, strength=0.1)
     )
     cpu = cd.NeuralGraph(connectome, neuron_model)
     mlx = cd.NeuralGraph(connectome, neuron_model, backend="mlx")

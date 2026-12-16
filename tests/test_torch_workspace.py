@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
 
 torch = pytest.importorskip("torch")
 DEVICES = ["cpu"] + (["mps"] if torch.backends.mps.is_available() else [])
@@ -27,7 +28,7 @@ def test_changing_temperature_reuses_buffers_and_matches_the_host(device, tiled)
     for k in range(130):
         temperatures = np.full(n, 0.11 + k * 0.001)
         temperatures[selected[2:]] = 0.27 + k * 0.002
-        nudge = cd.Nudge(target, mask, 0.2, groups=groups, softmax_temperature=temperatures)
+        nudge = Nudge(target, mask, 0.2, groups=groups, softmax_temperature=temperatures)
         actual = dev.settle_batch(drive, steps=3, nudge=nudge)
         if k in (0, 64, 129):
             expected = host.settle_batch(drive, steps=3, nudge=nudge)
@@ -48,7 +49,7 @@ def test_tiny_temperature_branch_changes_remain_numerically_correct(device):
     mask[-3:], target[:, -3] = 1.0, 1.0
     drive = np.random.default_rng(1).uniform(size=(2, n))
     for temperature in (0.25, 1e-40, 1e-310, 5e-324, 0.3, 1e-320):
-        nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=temperature)
+        nudge = Nudge(target, mask, 0.1, softmax_temperature=temperature)
         a = host.settle_batch(drive, steps=3, nudge=nudge)
         b = dev.settle_batch(drive, steps=3, nudge=nudge)
         np.testing.assert_allclose(a.activation, b.activation,
@@ -61,7 +62,7 @@ def test_distinct_topologies_and_tolerances_have_bounded_capture_caches():
     for k in range(100):
         mask = np.zeros(anatomy.n)
         mask[:8] = [(k >> bit) & 1 for bit in range(8)]
-        nudge = cd.Nudge(np.ones((2, anatomy.n)), mask, 0.1, softmax_temperature=0.2)
+        nudge = Nudge(np.ones((2, anatomy.n)), mask, 0.1, softmax_temperature=0.2)
         graph.settle_batch(np.zeros((2, anatomy.n)), steps=1, nudge=nudge,
                            tolerance=1e-5 + 1e-8 * k)
         ws = graph._torch._workspaces.held[2]
@@ -104,7 +105,7 @@ def test_captured_temperature_inputs_stay_live_and_charge_lookahead():
     mask[-3:], target[:, -3] = 1.0, 1.0
     drive = np.random.default_rng(1).uniform(size=(2, anatomy.n))
     for temperature in (0.3, 0.2, 0.15, 0.1, 0.4):
-        nudge = cd.Nudge(target, mask, 0.2, softmax_temperature=temperature)
+        nudge = Nudge(target, mask, 0.2, softmax_temperature=temperature)
         actual = graph.settle_batch(drive, steps=20, tolerance=1e-5, nudge=nudge)
         reference = graph.settle_batch(drive, steps=20, tolerance=1e-5, nudge=nudge,
                                        trajectory=True)

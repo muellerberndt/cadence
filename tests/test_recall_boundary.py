@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 
 def composed(**options):
@@ -21,7 +22,7 @@ def event(*symbols):
 
 def test_the_founder_has_none_and_the_option_is_described_where_on():
     founder = composed()
-    assert founder.recall.boundary is False and cd.Recall.options()["boundary"] is False
+    assert founder.recall.boundary is False and Recall.options()["boundary"] is False
     assert "recall_boundary" not in founder.describe()["genes"]
     assert composed(recall_boundary=True).describe()["genes"]["recall_boundary"] is True
     with pytest.raises(ValueError, match="boundary must be boolean"):

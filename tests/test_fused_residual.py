@@ -7,12 +7,14 @@ import pytest
 
 import cadence as cd
 from cadence import brain as brain_module
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 pytest.importorskip("numba")
 pytestmark = pytest.mark.skipif(not brain_module._FUSED, reason="CADENCE_FUSED=0 reads the NumPy loop alone")
 
 
-def three_ranges(seed: int, adaptation: cd.Adaptation | None = None) -> cd.NeuralGraph:
+def three_ranges(seed: int, adaptation: Adaptation | None = None) -> cd.NeuralGraph:
     """Input, hidden and output populations: three blocks, reciprocal hidden/output synapses."""
     rng = np.random.default_rng(seed)
     inputs, hidden, outputs = 6, 8, 4
@@ -52,7 +54,7 @@ def reference(brain: cd.NeuralGraph, drive, state, **kw) -> np.ndarray:
 
 
 @pytest.mark.parametrize("batch", [1, 5])
-@pytest.mark.parametrize("adaptation", [None, cd.Adaptation(tau_steps=20.0, strength=0.4)])
+@pytest.mark.parametrize("adaptation", [None, Adaptation(tau_steps=20.0, strength=0.4)])
 def test_fused_residual_matches_numpy_with_nudges_and_masks(batch: int, adaptation) -> None:
     brain = three_ranges(3, adaptation)
     assert brain._blocks is not None and brain_module._FUSED
@@ -69,8 +71,8 @@ def test_fused_residual_matches_numpy_with_nudges_and_masks(batch: int, adaptati
     target = np.zeros((batch, n))
     target[:, out_index[0]] = 1.0
     target[:, out_index[3]] = 1.0
-    plain = cd.Nudge(target, mask, 0.3, weight=rng.uniform(-1.0, 1.0, batch))
-    softmax = cd.Nudge(
+    plain = Nudge(target, mask, 0.3, weight=rng.uniform(-1.0, 1.0, batch))
+    softmax = Nudge(
         target,
         mask,
         0.3,
@@ -78,7 +80,7 @@ def test_fused_residual_matches_numpy_with_nudges_and_masks(batch: int, adaptati
         groups=groups,
         weight=rng.uniform(0.5, 1.5, batch),
     )
-    ungrouped = cd.Nudge(target, mask, 0.3, softmax_temperature=0.5)
+    ungrouped = Nudge(target, mask, 0.3, softmax_temperature=0.5)
     shared_mask = np.ones(n)
     shared_mask[out_index[1]] = 0.0
     row_mask = np.ones((batch, n))

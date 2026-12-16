@@ -59,7 +59,9 @@ and its arousal but no synapse: the routine actions that led to it are not credi
 
 Every constant of the law is a gene of ``ArousalConfig``. The defaults are hand-set
 founders and serve as the control; ``ArousalConfig.space()`` declares the space for
-``cadence.genes``. The law is a broadcast signal computed from the brain's own dopamine
+``cadence.genes``. A composed brain names ``threshold``, ``heat``, ``youth`` and ``need``
+(``arousal_<gene>``) and holds the others at their founders unless a configuration is given
+whole. The law is a broadcast signal computed from the brain's own dopamine
 and reward, like the dopamine itself; it holds no settled patch state and no learned
 parameter.
 """

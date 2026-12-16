@@ -10,6 +10,7 @@ from checkpoints import flat, metadata, write
 import cadence as cd
 from cadence.genome import Genome, Projection, develop
 from cadence.regions import Region, motor_cortex
+from cadence.stream import History
 
 CUE = np.array([[1.0, 0.0, 0.5, 0.0]])
 GO = np.array([[0.0, 0.0, 0.0, 1.0]])
@@ -221,7 +222,7 @@ def test_a_saved_history_continues_identically(tmp_path, episodic):
         assert ("episodic" in meta) == episodic and "efference" in meta and "arousal" in meta
         assert "memories/history/trace" in data.files
     twin = cd.Brain.load(path)
-    assert isinstance(twin.history, cd.History)
+    assert isinstance(twin.history, History)
     assert twin.describe() == brain.describe()
     for t in range(8):
         x, reward = (CUE if t % 3 else GO), [float(t % 2)]

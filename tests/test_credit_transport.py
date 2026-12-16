@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Apical
 
 
 def chain(backend, factor, qualified=False):
@@ -15,7 +16,7 @@ def chain(backend, factor, qualified=False):
         populations={"sensory": [0], "deep": [1], "upper": [2], "motor": [3, 4], "spare": [5]},
     )
     top = (cn.pre > cn.post) & np.isin(cn.post, [1, 2])
-    apical = cd.Apical(top, np.array([-1, 0, 1, -1, -1, -1]), .1)
+    apical = Apical(top, np.array([-1, 0, 1, -1, -1, -1]), .1)
     neural = cd.NeuralGraph(
         cn, cd.learning_neuron_model(), apical=apical,
         bias=np.array([0., .3, .4, .2, .2, .2]), backend=backend,

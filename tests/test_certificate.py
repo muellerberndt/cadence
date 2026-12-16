@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.neuron import Adaptation
 
 
 def _certified_brain(mass: float, seed: int = 0) -> tuple[cd.NeuralGraph, np.ndarray]:
@@ -63,7 +64,7 @@ def test_certificate_rate_and_limit() -> None:
         cd.certificate(hot).steps_for(0.1, 1e-3)
     rhythmic = cd.NeuralGraph(
         brain.connectome,
-        cd.learning_neuron_model().replace(adaptation=cd.Adaptation(40.0, 1.0)),
+        cd.learning_neuron_model().replace(adaptation=Adaptation(40.0, 1.0)),
         efficacy=brain.efficacy,
     )
     assert not cd.certificate(rhythmic).certified

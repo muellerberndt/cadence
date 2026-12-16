@@ -319,16 +319,15 @@ def test_an_imagined_branch_leaves_the_message_as_it_was():
 
 def test_the_messages_drive_is_retuned_and_its_layout_is_fixed():
     brain = _brain(message=8, message_read=True)
-    brain.retune(message_amplitude=0.4, message_read_amplitude=2.0, message_read_rate=0.0)
-    assert (brain.message.amplitude, brain.message.read_amplitude) == (0.4, 2.0)
-    assert brain.message.read_rate == 0.0
+    brain.retune(message_amplitude=0.4)
+    assert (brain.message.amplitude, brain.message.read_amplitude) == (0.4, 3.0)
     for change in ({"message": 16}, {"message_phases": 2}, {"message_read": False}):
         with pytest.raises(ValueError):
             brain.retune(**change)
     with pytest.raises(ValueError):
         _brain().retune(message_amplitude=1.0)
-    with pytest.raises(ValueError):
-        _brain(message=8).retune(message_read_rate=0.1)
+    with pytest.raises(ValueError, match="message_read_rate was retired in 1.0.0rc1"):
+        brain.retune(message_read_rate=0.1)
     with pytest.raises(ValueError):
         brain.grow(modules=(24,))
     with pytest.raises(ValueError):

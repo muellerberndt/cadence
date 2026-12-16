@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 
 import cadence as cd
+from cadence.learning import embedded
 
 
 def _bandit_drive(
@@ -75,7 +76,7 @@ def test_the_trace_credits_an_action_paid_three_moments_later() -> None:
 def test_a_capped_activity_change_carries_the_moment_before_and_a_full_one_forgets_it() -> None:
     """Settling as the memory: settled for a few steps from the previous equilibrium, the
     state still holds the moment before; settled to convergence, it does not."""
-    w, _ = cd.embedded(4, 1, 4, 24, 4, seed=0)
+    w, _ = embedded(4, 1, 4, 24, 4, seed=0)
     brain = cd.NeuralGraph(w, cd.learning_neuron_model(dt=1.0))
     hidden = list(w.populations["hidden"])
     a = np.zeros((1, w.n))

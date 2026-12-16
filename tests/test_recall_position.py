@@ -17,7 +17,7 @@ import pytest
 from checkpoints import flat, write
 
 import cadence as cd
-from cadence.stream import _share
+from cadence.stream import Recall, _share
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "recall_0890"
 
@@ -34,9 +34,9 @@ def stream(n=12, seed=0):
 def test_the_founder_reads_each_slots_age_and_zero_builds_none():
     founder = composed()
     recall = founder.recall
-    assert recall.position == 32 == cd.Recall.options()["position"]
+    assert recall.position == 32 == Recall.options()["position"]
     assert recall.position_rate == 0.1
-    assert recall.position_buckets == cd.Recall.position_count(32, recall.capacity) == 33
+    assert recall.position_buckets == Recall.position_count(32, recall.capacity) == 33
     assert len(recall.position_maps) == recall.heads
     p_x, p_c, p = recall.position_maps[0]
     assert p_x.shape == (recall.key_width, 33) and p_c.shape == (len(recall.association), 33)
@@ -52,7 +52,7 @@ def test_the_founder_reads_each_slots_age_and_zero_builds_none():
     (32, 64, 33), (32, 320, 36), (32, 32, 32), (8, 4, 4), (0, 64, 0), (16, 17, 17),
 ])
 def test_the_buckets_are_exact_then_one_per_doubling(position, capacity, count):
-    assert cd.Recall.position_count(position, capacity) == count
+    assert Recall.position_count(position, capacity) == count
 
 
 def test_each_slot_has_the_bucket_of_its_age():
@@ -230,22 +230,22 @@ def test_the_maps_go_by_their_checkpoint_names():
     ``b``, ``position_x``, ``position_c``, ``position_b``, ``attended``) are gone, the maps
     being ``head_map(0)``, ``position_map(0)`` and ``attended_heads[0]``."""
     recall = composed().recall
-    assert cd.Recall.map_names("address", 0) == ("w_x", "w_c", "b")
-    assert cd.Recall.map_names("address", 2) == ("w_x_2", "w_c_2", "b_2")
-    assert cd.Recall.map_names("position", 0) == ("position_x", "position_c", "position_b")
-    assert cd.Recall.map_names("anchor", 1) == ("anchor_x_1", "anchor_c_1", "anchor_b_1")
-    assert cd.Recall.map_names("relative", 0)[2] == "relative_b"
-    assert cd.Recall.map_names("slope", 3)[0] == "slope_x_3"
+    assert Recall.map_names("address", 0) == ("w_x", "w_c", "b")
+    assert Recall.map_names("address", 2) == ("w_x_2", "w_c_2", "b_2")
+    assert Recall.map_names("position", 0) == ("position_x", "position_c", "position_b")
+    assert Recall.map_names("anchor", 1) == ("anchor_x_1", "anchor_c_1", "anchor_b_1")
+    assert Recall.map_names("relative", 0)[2] == "relative_b"
+    assert Recall.map_names("slope", 3)[0] == "slope_x_3"
     with pytest.raises(ValueError, match="unknown map kind"):
-        cd.Recall.map_names("lean", 0)
+        Recall.map_names("lean", 0)
     saved = recall.arrays()
-    assert set(cd.Recall.map_names("address", 0)) | set(cd.Recall.map_names("position", 0)) <= set(saved)
-    for name, kept in zip(cd.Recall.map_names("address", 0), recall.head_map(0), strict=True):
+    assert set(Recall.map_names("address", 0)) | set(Recall.map_names("position", 0)) <= set(saved)
+    for name, kept in zip(Recall.map_names("address", 0), recall.head_map(0), strict=True):
         assert saved[name] is kept
     for name in ("w_x", "w_c", "b", "position_x", "position_c", "position_b", "attended"):
         assert not hasattr(recall, name)
     two = composed(recall_heads=2).recall
-    assert set(cd.Recall.map_names("address", 1)) <= set(two.arrays())
+    assert set(Recall.map_names("address", 1)) <= set(two.arrays())
     assert len(two.head_maps) == 2 and two.head_map(1) is two.head_maps[1]
 
 

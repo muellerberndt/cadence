@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 X = np.eye(4)
 
@@ -113,7 +114,7 @@ def test_the_reward_step_does_not_follow_the_lessons_rate():
     # it: no lesson is given, so reward alone moves the maps, and it moves them alike
     founder_rate = life(1.0, anchor=True, recall_position_rate=0.1)
     slow_table = life(1.0, anchor=True, recall_position_rate=0.01)
-    assert cd.Recall.REWARD_RATE == cd.Recall.options()["position_rate"] == 0.1
+    assert Recall.REWARD_RATE == Recall.options()["position_rate"] == 0.1
     for a, b in zip(founder_rate.recall.position_maps, slow_table.recall.position_maps,
                     strict=True):
         for m, n in zip(a, b, strict=True):

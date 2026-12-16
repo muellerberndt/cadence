@@ -10,7 +10,7 @@ search spaces need not cover every valid configuration.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import fields, replace
 from types import MappingProxyType
 from typing import Any, TypeVar
@@ -34,12 +34,14 @@ _FIELDS = {
     prefix: {field.name: str(field.type) for field in fields(kind)}
     for prefix, kind in _KINDS.items()
 }
+_RC1 = "1.0.0rc1"  # the release that freezes the names, and made twenty settings constants
 # Public names this library no longer takes, each with the release that retired it, the one
 # value a checkpoint may still carry for it (None: never read) and what the brain does instead:
 # the retired fields of the three configurations under their public names, and the brain's
-# own. Refused with one sentence (``removed``) at ``compose`` and ``retune`` and in an arousal
-# mapping; a checkpoint that carries one at another value is refused by the component that
-# saved it (``removed_on_load``).
+# own. Refused with one sentence (``removed``) at ``compose``, ``retune`` and ``grow``
+# (``refuse``) and in an arousal mapping; a checkpoint that carries one at another value is
+# refused by the component that saved it (``removed_on_load``), and a brain saved with a
+# constant of rc1 at another value keeps it (``HELD``).
 RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
     **{f"learning_{name}": entry for name, entry in LearnerConfig.RETIRED.items()},
     **{f"arousal_{name}": entry for name, entry in ArousalConfig.RETIRED.items()},
@@ -70,6 +72,10 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
                                     "rows, a constant; "
                                     "learning=LearnerConfig(rehearsal_capacity=...) moves it as "
                                     "an expert; cadence 0.94.0 takes it"),
+    "learning_scale_cap": (_RC1, 8.0, "a composed brain holds every plastic synapse's efficacy "
+                           "within 8 either way, a constant; "
+                           "learning=LearnerConfig(scale_cap=...) moves it as an expert; cadence "
+                           "0.110.1 takes it"),
     "actor_dopamine_cap": ("0.93.0", 10.0, "a composed brain's dopamine saturates at 10, a "
                            "constant; reward=ActorCriticConfig(dopamine_cap=...) moves it as "
                            "an expert; cadence 0.92.1 takes it"),
@@ -81,6 +87,26 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
                            "a constant, the founder the reading selected; "
                            "arousal=ArousalConfig(need_scale=...) moves it as an expert; "
                            "cadence 0.92.1 takes it"),
+    "arousal_decay": (_RC1, 0.9, "a moment hands 0.9 of its arousal to the next, a constant; "
+                      "arousal=ArousalConfig(decay=...) moves it as an expert; cadence 0.110.1 "
+                      "takes it"),
+    "arousal_tolerance": (_RC1, 2.0, "an error within 2 usual errors is no surprise, a "
+                          "constant; arousal=ArousalConfig(tolerance=...) moves it as an "
+                          "expert; cadence 0.110.1 takes it"),
+    "arousal_floor": (_RC1, 0.1, "an error within 0.1 reward scales is no surprise, a constant; "
+                      "arousal=ArousalConfig(floor=...) moves it as an expert; cadence 0.110.1 "
+                      "takes it"),
+    "arousal_fast": (_RC1, 0.05, "the recent reward is averaged at the rate 0.05, a constant; "
+                     "arousal=ArousalConfig(fast=...) moves it as an expert; cadence 0.110.1 "
+                     "takes it"),
+    "arousal_slow": (_RC1, 0.005, "the long-run reward, the usual error and the reward scale "
+                     "are averaged at the rate 0.005, a constant; "
+                     "arousal=ArousalConfig(slow=...) moves it as an expert; cadence 0.110.1 "
+                     "takes it"),
+    "arousal_value_surprise": (_RC1, 1.0, "the surprise at a contradicted value forecast "
+                               "weighs 1.0, a constant; "
+                               "arousal=ArousalConfig(value_surprise=...) moves it as an "
+                               "expert; cadence 0.110.1 takes it"),
     "memory_decay": ("0.93.0", 0.9, "a stream's record fades by 0.9 per later write, a "
                      "constant; cadence 0.92.1 takes it"),
     "memory_replay": ("0.93.0", 8, "a reward replays up to 8 decisions of the stream's path, "
@@ -100,6 +126,40 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
     "recall_scale": ("0.93.0", 1.2, "the recall and next projections start at magnitude 1.2, "
                      "a constant (scales={'recall': 1.2} alone is taken); cadence 0.92.1 "
                      "takes scales={'recall': ...}"),
+    # the constants of the composed brain's memories, which have no expert route: a saved brain
+    # alone holds another value
+    "recall_drive_gain": (_RC1, True, "the read is one of the routes carried_gain learns a gain "
+                          "for, wherever a new brain holds the memory, and carried_gain=0.0 "
+                          "learns none; cadence 0.110.1 takes it"),
+    "recall_gain_next": (_RC1, 10.0, "the gains of recall_gain start at zero, and where "
+                         "recall_gain_after releases them late every next port's starts at 10, "
+                         "a constant; cadence 0.110.1 takes it"),
+    "recall_kept": (_RC1, 8.0, "recall_strength keeps a slot whole from a depth of 8 tellings "
+                    "on, a constant; cadence 0.110.1 takes it"),
+    "recall_importance_most": (_RC1, 6.0, "recall_importance writes a moment at most 6 tellings "
+                               "deeper, a constant; cadence 0.110.1 takes it"),
+    "message_read_amplitude": (_RC1, 3.0, "the message's read drives its port at 3.0, a "
+                               "constant; cadence 0.110.1 takes it"),
+    "message_read_rate": (_RC1, 0.01, "the message's read learns at the rate 0.01, a constant; "
+                          "cadence 0.110.1 takes it"),
+    "message_read_temperature": (_RC1, 0.25, "the message's read attends at the temperature "
+                                 "0.25, a constant; cadence 0.110.1 takes it"),
+    "longterm_amplitude": (_RC1, 3.0, "a long-term record drives its region at 3.0, a constant; "
+                           "cadence 0.110.1 takes it"),
+    "longterm_revise": (_RC1, 0.999, "a write at a cosine of 0.999 or above to a record is that "
+                        "record told again, a constant; cadence 0.110.1 takes it"),
+    "longterm_rare": (_RC1, 0.03, "a code unit on in at most 3% of the moments heard is content "
+                      "for a turn's key, a constant, and longterm_distinct reads a small "
+                      "lexicon; cadence 0.110.1 takes it"),
+    "longterm_expansion": (_RC1, None, "longterm_pairs sets the address of pairs at the sizes "
+                           "it was read at, 16,384 units, and without it a stream's store keeps "
+                           "its own; cadence 0.110.1 takes it"),
+    "longterm_winners": (_RC1, None, "longterm_pairs sets the address of pairs at the sizes it "
+                         "was read at, 256 winners a cue, and without it a stream's store keeps "
+                         "its own; cadence 0.110.1 takes it"),
+    "longterm_candidates": (_RC1, None, "longterm_pairs sets the address of pairs at the sizes "
+                            "it was read at, 4,096 candidates a read, and without it a stream's "
+                            "store keeps its own; cadence 0.110.1 takes it"),
 })
 # Fields of the three configurations that are constants of the composed brain, the founders
 # every reading by name used: the public names are retired (``RETIRED``), in a
@@ -109,10 +169,16 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
 # then names a moved constant by its old name, which ``compose`` and ``retune`` do not take, and
 # a checkpoint carries and loads the expert's value as it does every field.
 CONSTANTS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
-    "learning": MappingProxyType({"beta": 0.1, "momentum": 0.9, "rehearsal_capacity": 512}),
+    "learning": MappingProxyType({"beta": 0.1, "momentum": 0.9, "rehearsal_capacity": 512,
+                                  "scale_cap": 8.0}),
     "actor": MappingProxyType({"dopamine_cap": 10.0, "eligibility_steps": 12, "centred": True}),
-    "arousal": MappingProxyType({"need_scale": 0.1}),
+    "arousal": MappingProxyType({"decay": 0.9, "tolerance": 2.0, "floor": 0.1, "fast": 0.05,
+                                 "slow": 0.005, "value_surprise": 1.0, "need_scale": 0.1}),
 })
+# Where ``Brain.load`` and ``Brain.grow`` hand a constructor the constants of the memories as a
+# saved brain holds them, apart from the settings a caller names (``apart``, ``settings_given``);
+# ``describe`` names one only at another value than a new brain's.
+HELD = "_constants"
 # Learning settings the teaching point sets (``teaching=``); ``learning=LearnerConfig(...)``
 # sets them as an expert.
 _TAUGHT = {"learning_eta", "learning_eta_bias", "learning_normalize", "learning_normalize_floor"}
@@ -159,6 +225,30 @@ def removed(name: str) -> str:
         )
     release, _, instead = RETIRED[name]
     return f"{name} was retired in {release}: {instead}"
+
+
+def refuse(names: Iterable[str]) -> None:
+    """Refuse the first retired name among the settings a caller gives (``removed``)."""
+    for name in names:
+        if name in RETIRED:
+            raise ValueError(removed(name))
+
+
+def settings_given(options: Mapping[str, Any]) -> dict[str, Any]:
+    """The settings ``options`` hold: those a caller named, a retired name refused
+    (``refuse``), and the constants a saved brain hands over (``HELD``)."""
+    named = dict(options)
+    held = named.pop(HELD, None) or {}
+    refuse(named)
+    return {**named, **held}
+
+
+def apart(settings: Mapping[str, Any]) -> dict[str, Any]:
+    """A saved brain's settings as a constructor takes them: the constants among them under
+    ``HELD``."""
+    held = {name: value for name, value in settings.items() if name in RETIRED}
+    return {**{name: value for name, value in settings.items() if name not in RETIRED},
+            HELD: held}
 
 
 def removed_on_load(owner: str, field: str, value: Any, name: str) -> str:
@@ -251,8 +341,7 @@ def split_genes(genes: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
     for name, value in values.items():
         if name in ("eta", "eta_bias"):
             raise TypeError(f"{name} is ambiguous; use actor_{name} or learning_{name}")
-        if name in RETIRED:
-            raise ValueError(removed(name))
+        refuse((name,))
         if name in _TAUGHT:
             raise ValueError(
                 f"{name} is set by teaching ('founder', 'normalized' or 'deep'); "

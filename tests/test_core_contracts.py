@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
 
 
 def controller(backend="cpu"):
@@ -190,7 +191,7 @@ def test_partial_nudge_masks_agree_with_numpy_reference(monkeypatch, softmax):
         pytest.skip("Numba unavailable")
     graph = cd.layered(2, 3, 2, density=1)
     brain = cd.NeuralGraph(graph, cd.learning_neuron_model())
-    nudge = cd.Nudge(
+    nudge = Nudge(
         np.ones(graph.n),
         np.linspace(0, 1, graph.n),
         0.3,
@@ -237,7 +238,7 @@ def test_nonfinite_state_is_rejected_before_settling(field):
         elif field == "mask":
             brain.settle_batch(drive, mask=np.full(agent.n, np.nan))
         elif field == "target":
-            cd.Nudge(np.full(agent.n, np.nan), np.ones(agent.n), 0.1)
+            Nudge(np.full(agent.n, np.nan), np.ones(agent.n), 0.1)
         else:
             warm = cd.BrainState(np.full((1, agent.n), np.nan), drive, drive, 0)
             brain.settle_batch(drive, state=warm)

@@ -7,6 +7,7 @@ import pytest
 
 import cadence as cd
 from cadence.blocks import BlockTransport, block_contrast, layout
+from cadence.brain import Nudge
 
 
 def test_layout_cuts_at_contiguous_sets_and_pairs_only_wired_ranges() -> None:
@@ -63,7 +64,7 @@ def test_fused_kernel_agrees_with_the_loop_with_frozen_inputs(dt: float) -> None
     mask[out] = 1.0
     target = np.zeros((4, w.n))
     target[:, out] = 0.7
-    nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=0.2)
+    nudge = Nudge(target, mask, 0.1, softmax_temperature=0.2)
     a = brain.settle_batch(drive, steps=20, state=fused, nudge=nudge)
     b = brain.settle_batch(drive, steps=20, state=loop, nudge=nudge, trajectory=True)
     assert np.abs(a.activation - b.activation).max() < 1e-15

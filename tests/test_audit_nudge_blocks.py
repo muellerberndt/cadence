@@ -5,12 +5,13 @@ import pytest
 
 import cadence as cd
 from cadence.blocks import BlockTransport, layout
+from cadence.learning import embedded
 from cadence.reference import settle_neuron_by_neuron
 
 
 def test_grouped_nudge_with_unequal_slots_and_weights_agrees_on_every_kernel() -> None:
     rng = np.random.default_rng(1)
-    c, _ = cd.embedded(10, 2, 5, 16, 7, seed=0)
+    c, _ = embedded(10, 2, 5, 16, 7, seed=0)
     model = cd.learning_neuron_model(dt=0.5)
     d = np.zeros((6, c.n))
     for p in range(2):

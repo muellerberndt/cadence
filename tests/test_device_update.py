@@ -4,12 +4,13 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.learning import embedded
 
 torch = pytest.importorskip("torch")
 
 
 def _net(seed: int = 0) -> tuple[cd.Connectome, np.ndarray]:
-    return cd.embedded(12, 3, 6, 24, 5, seed=seed)  # tied embedding, symmetric feedback synapses
+    return embedded(12, 3, 6, 24, 5, seed=seed)  # tied embedding, symmetric feedback synapses
 
 
 def _drive(

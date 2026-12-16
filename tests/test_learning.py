@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
-from cadence.learning import SCALE_CAP
+from cadence.learning import SCALE_CAP, embedded
 
 
 def two_blobs(n_per: int = 60, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
@@ -222,7 +222,7 @@ def test_adaptive_local_step_is_bias_corrected() -> None:
 
 
 def test_tie_groups_share_one_scale_across_positions() -> None:
-    connectome, groups = cd.embedded(vocabulary=5, positions=3, dim=2, hidden=4, outputs=2, seed=1)
+    connectome, groups = embedded(vocabulary=5, positions=3, dim=2, hidden=4, outputs=2, seed=1)
     learner = cd.Learner(
         cd.NeuralGraph(connectome, cd.learning_neuron_model()),
         connectome.populations["output"],

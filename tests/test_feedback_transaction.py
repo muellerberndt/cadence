@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
 
 
 def assert_checkpoints_equal(first, second):
@@ -78,7 +79,7 @@ def test_qualified_supervision_does_not_expand_default_brain_reward_eligibility(
         # damping or movement tolerance.
         reference = original(
             brain.brain, drive, steps=12, state=agent.state,
-            nudge=cd.Nudge(
+            nudge=Nudge(
                 target, brain.learner.output_mask, beta,
                 softmax_temperature=brain.learner.config.temperature,
                 groups=agent.group_id,

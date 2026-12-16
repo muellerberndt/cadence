@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.learning import embedded
 
 
 def _drive_embedded(connectome: cd.Connectome, rng: np.random.Generator, batch: int) -> np.ndarray:
@@ -32,7 +33,7 @@ def _builders() -> list[tuple[str, cd.NeuralGraph, np.ndarray, list[int]]]:
     d = np.zeros((16, c.n))
     d[:, :20] = rng.random((16, 20))
     out.append(("layered", cd.NeuralGraph(c, cd.learning_neuron_model()), d, list(c.populations["hidden"])))
-    c, _ = cd.embedded(12, 3, 6, 24, 5, seed=0)
+    c, _ = embedded(12, 3, 6, 24, 5, seed=0)
     brain = cd.NeuralGraph(c, cd.learning_neuron_model(dt=1.0))
     out.append(("embedded", brain, _drive_embedded(c, rng, 16), list(c.populations["hidden"])))
     g = cd.Brain.compose(10, 4, modules=(64,), seed=0, recall=False)

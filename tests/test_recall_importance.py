@@ -7,7 +7,7 @@ outcome is marked; the outcome's salience (its absolute reward unless one is giv
 marked read's attention over the held slots' unit keys into the memory's worth; each written
 moment first keeps the worth at ``1 - 1 / (HOLD * capacity)``, then scores its key against it and
 is written as many tellings deeper as its score stands above the written moments' mean in
-standard deviations, at most ``importance_most``. Unpaid, a brain with the option writes every
+standard deviations, at most ``importance_most``, a constant of a new brain. Unpaid, a brain with the option writes every
 moment as ``recall_strength`` alone writes it.
 
 The brains here read by content: their position maps take no step from the reward
@@ -20,16 +20,19 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence._configuration import apart
+from cadence.stream import Recall
 
 NAME, VALUES, CONTEXTS = 12, 4, 3
 WIDTH = NAME + VALUES + CONTEXTS
 
 
 def compose(importance: bool = True, capacity: int = 16, **options):
+    """The brain of these tests; a constant among ``options`` as a saved brain holds it."""
     options.setdefault("recall_position_reward", 0.0)
     return cd.Brain.compose(WIDTH, VALUES, modules=(8,), seed=5, backend="cpu", episodic=False,
                             recall_capacity=capacity, recall_strength=True,
-                            recall_importance=importance, **options)
+                            recall_importance=importance, **apart(options))
 
 
 def fact(rng, context: int, value: int | None = None) -> np.ndarray:
@@ -61,10 +64,9 @@ def test_its_number_needs_it_and_is_checked():
     with pytest.raises(ValueError, match="importance_most"):
         compose(recall_importance_most=-1.0)
     brain = compose()
-    brain.retune(recall_importance_most=2.0)
-    assert brain.recall.importance_most == 2.0
-    with pytest.raises(ValueError, match="it needs importance"):
-        compose(importance=False).retune(recall_importance_most=2.0)
+    assert brain.recall.importance_most == 6.0
+    with pytest.raises(ValueError, match="recall_importance_most was retired in 1.0.0rc1"):
+        brain.retune(recall_importance_most=2.0)
 
 
 def test_unpaid_it_writes_as_strength_alone():
@@ -99,7 +101,7 @@ def test_a_paid_read_credits_the_keys_it_attended():
     assert np.allclose(credit, expected)
     before = brain.recall.worth.copy()
     brain.step(fact(rng, 1), reward=np.array([2.0]))
-    stay = 1.0 - 1.0 / (cd.Recall.HOLD * brain.recall.capacity)
+    stay = 1.0 - 1.0 / (Recall.HOLD * brain.recall.capacity)
     # the outcome credits the marked read; the moment written after it keeps the worth at stay
     assert np.allclose(brain.recall.worth, (before + 2.0 * credit) * stay)
 
@@ -194,7 +196,7 @@ def test_the_worth_fades_with_every_written_moment():
     worth = brain.recall.worth.copy()
     for _ in range(10):
         brain.act(fact(rng, 2), greedy=True)
-    stay = 1.0 - 1.0 / (cd.Recall.HOLD * 8)
+    stay = 1.0 - 1.0 / (Recall.HOLD * 8)
     assert np.allclose(brain.recall.worth, worth * stay**10)
 
 

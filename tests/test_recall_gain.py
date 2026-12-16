@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 TOKENS = 6
 INPUTS = TOKENS + 3  # the tokens, a HEAR, an ASK and a NOISE flag
@@ -46,7 +47,7 @@ def test_it_is_an_option_that_needs_tokens_and_a_newborn_reads_as_without_it():
     founder = composed(recall_tokens=range(TOKENS))
     assert founder.recall.gain == 0.0 and not founder.recall.gains.size
     assert "recall_gain" not in founder.describe()["genes"]
-    assert cd.Recall.options()["gain"] == 0.0
+    assert Recall.options()["gain"] == 0.0
     with pytest.raises(ValueError, match="needs tokens"):
         composed(recall_gain=RATE)
     with pytest.raises(ValueError, match="gain"):
@@ -118,7 +119,7 @@ def test_a_lesson_steps_each_ports_gain_by_the_sum_of_its_tokens_contrast():
     brain.act(event(NOISE), greedy=True)
     brain.stimulus(event(HEAR, ASK))
     reads = recall._port_reads(recall._held_attention(recall.last))  # noqa: SLF001
-    rate = min(RATE, cd.Recall.GAIN_BOUND / sum(float(np.sum(r * r)) for r in reads))
+    rate = min(RATE, Recall.GAIN_BOUND / sum(float(np.sum(r * r)) for r in reads))
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         report = brain.lesson(event(HEAR, ASK), [2])
@@ -143,7 +144,7 @@ def test_a_rows_rate_is_bounded_by_the_energy_of_its_reads():
     _, low, energy = stepped(1e-3)
     assert energy > 0 and low[0] == 1e-3  # below the bound: the rate
     _, high, energy = stepped(1e6)
-    assert high[0] == pytest.approx(cd.Recall.GAIN_BOUND / energy)
+    assert high[0] == pytest.approx(Recall.GAIN_BOUND / energy)
     twice, once = stepped(1e3)[0], stepped(1e6)[0]
     for b in (twice, once):
         b.lesson(event(HEAR, ASK), [4])
@@ -195,7 +196,7 @@ def test_one_motor_slot_keeps_its_rate_to_the_bit():
     energy = np.zeros(1)
     for r in reads:
         energy = energy + np.einsum("bi,bi->b", r, r)
-    before = np.minimum(recall.gain, cd.Recall.GAIN_BOUND / energy)
+    before = np.minimum(recall.gain, Recall.GAIN_BOUND / energy)
     assert recall.motor_slots == 1
     np.testing.assert_array_equal(recall._gain_rates(reads), before)  # noqa: SLF001
     np.testing.assert_array_equal(recall._gain_rates(reads, 1), before)  # noqa: SLF001
@@ -213,7 +214,7 @@ def test_a_lessons_rate_is_bounded_with_the_motor_slots(slots):
     brain.stimulus(one_hot(state))
     reads = recall._port_reads(recall._held_attention(recall.last))  # noqa: SLF001
     energy = sum(float(np.sum(r * r)) for r in reads)
-    rate = slots * cd.Recall.GAIN_BOUND / energy
+    rate = slots * Recall.GAIN_BOUND / energy
     assert recall._gain_rates(reads)[0] == pytest.approx(rate)  # noqa: SLF001
     assert recall._gain_rates(reads, 1)[0] == pytest.approx(rate / slots)  # noqa: SLF001
     assert brain.learner.slot_count == recall.motor_slots == slots
@@ -250,7 +251,7 @@ def test_slots_that_read_the_same_coordinates_count_them_once_for_each(slots):
     brain.stimulus(x)
     reads = recall._port_reads(recall._held_attention(recall.last))  # noqa: SLF001
     energy = sum(float(np.sum(r * r)) for r in reads)
-    one = cd.Recall.GAIN_BOUND / energy
+    one = Recall.GAIN_BOUND / energy
     assert recall._gain_rates(reads)[0] == pytest.approx(one)  # noqa: SLF001
     assert recall._gain_rates(reads, 1)[0] == one  # noqa: SLF001
     moved = watched(recall)
@@ -263,7 +264,7 @@ def test_slots_that_read_the_same_coordinates_count_them_once_for_each(slots):
         for g, r in zip(recall.gains, reads, strict=True)
     )  # the drive the step adds on each motor neuron
     assert movement.any() and added.any()
-    bound = slots * cd.Recall.GAIN_BOUND * float(np.linalg.norm(movement))
+    bound = slots * Recall.GAIN_BOUND * float(np.linalg.norm(movement))
     assert float(np.linalg.norm(added)) <= bound * (1 + 1e-9)
 
 
@@ -354,7 +355,7 @@ def test_a_loaded_grown_grafted_or_copied_brain_keeps_its_motor_slots_in_the_bou
     np.testing.assert_array_equal(loaded.recall.gains, brain.recall.gains)
     np.testing.assert_array_equal(copied.recall.gains, brain.recall.gains)
     with pytest.raises(ValueError, match="motor_slots"):
-        cd.Recall(brain.connectome, motor_slots=0)
+        Recall(brain.connectome, motor_slots=0)
 
 
 def test_reward_keeps_the_bound_of_one_slot_with_several_motor_slots():
@@ -383,7 +384,7 @@ def test_reward_keeps_the_bound_of_one_slot_with_several_motor_slots():
     movement = moved[-1]
     assert movement.any() and reads[0] is not None
     for k, r in enumerate(reads):
-        expected = 0.0 if r is None else cd.Recall.GAIN_BOUND / energy * float(r[0] @ movement[0])
+        expected = 0.0 if r is None else Recall.GAIN_BOUND / energy * float(r[0] @ movement[0])
         assert pending[0, 0, pending.shape[-1] - ports + k] == pytest.approx(expected)
     assert pending[0, 0, pending.shape[-1] - ports] != 0.0
 

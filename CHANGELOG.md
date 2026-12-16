@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Changed
+
+- **Twenty settings are constants now.** Each is fixed at the value a new brain already had, so a
+  brain composed without them behaves as before. Giving one to `Brain.compose`, `retune`, `grow` or
+  a genome is refused with a sentence that says what the brain does instead.
+
+  | Part | Fixed |
+  | --- | --- |
+  | Learner | `learning_scale_cap` 8.0 |
+  | Arousal | `arousal_decay` 0.9, `arousal_tolerance` 2.0, `arousal_floor` 0.1, `arousal_fast` 0.05, `arousal_slow` 0.005, `arousal_value_surprise` 1.0 |
+  | Recall memory | `recall_drive_gain` (on in every new brain that learns carried gains), `recall_gain_next` (10 with `recall_gain_after`, else 0), `recall_kept` 8.0, `recall_importance_most` 6.0 |
+  | Held message | `message_read_amplitude` 3.0, `message_read_rate` 0.01, `message_read_temperature` 0.25 |
+  | Long-term records | `longterm_amplitude` 3.0, `longterm_revise` 0.999, `longterm_rare` 0.03; with `longterm_pairs`, `longterm_expansion` 16,384, `longterm_winners` 256 and `longterm_candidates` 4,096 |
+
+  An expert moves the learner's and the arousal's with a whole configuration
+  (`learning=LearnerConfig(scale_cap=4.0)`, `arousal=ArousalConfig(decay=0.8)`); the memories' have
+  no such route. A brain that an older release saved with another value loads, keeps it and names it
+  in `describe()`.
+
+  Two settings now bring the values they were read with. `recall_gain_after` starts the next ports'
+  gains at 10, where 0.110.1 started them at 0 unless `recall_gain_next` was named too.
+  `longterm_pairs` builds its address at the three sizes above, where 0.110.1 took the store's own.
+  Every constant is in [docs/tune.md](docs/tune.md#defaults-and-expert-overrides).
+- **Sixteen names left the top level.** They are imported from their modules:
+  `cadence.arousal.Arousal`; `cadence.brain.Apical`, `Equilibrium` and `Nudge`;
+  `cadence.certificate.Certificate` and `EPStructure`; `cadence.checkpoint.load` and `save` (a bare
+  learner's; a brain has `Brain.load` and `save`); `cadence.learning.GraphHolder` and `embedded`;
+  `cadence.neuron.Adaptation`; `cadence.plasticity.Maturity`; `cadence.recording.SettlementRecord`;
+  `cadence.stream.Efference`, `History` and `Recall`. `cadence.Recall` says where the name went. The
+  44 that stay are listed in [docs/api.md](docs/api.md).
+- **System 2 is marked experimental.** Its settings, `observers` and `recall_sense`, stand outside the
+  interface that 1.0 freezes and may change in a later release
+  ([docs/life.md](docs/life.md#add-optional-observers)).
+
 ### Fixed
 
 - **A brain with a held message and rehearsed lessons ends a life.** With `message` (without

@@ -109,7 +109,7 @@ the brain issued (`efference_amplitude`) and the **held message**, the whole epi
 | The answer is the token the read found, tokens no lesson used included | `recall_tokens=..., recall_gain=1.0` | [the learned value path](#the-learned-value-path-opt-in) |
 | What it did itself, where the observations are alike | `efference_amplitude=1.0` for its last command; `recall_action=True` to find commands with their moments | [efference copy](#efference-copy), [its own actions](#its-own-actions-in-the-slots-opt-in) |
 | How strongly each carried region is heard, per task | nothing: a new brain with the memory learns it (`carried_gain=0.01`) | [carried gain](#how-strongly-a-carried-region-is-heard) |
-| How strongly the read drives the settle, per task | nothing: a new brain with the memory learns it (`recall_drive_gain=True`) | [the read's route](#the-reads-drive-as-a-route) |
+| How strongly the read drives the settle, per task | nothing: a new brain with the memory learns it with the carried routes' gains (`carried_gain=0.01`) | [the read's route](#the-reads-drive-as-a-route) |
 | A cue carried across a short delay | nothing: the working trace is on, with or without a recall memory | [working trace](#working-trace) |
 | One cue held over a delay and replaced by a later one | no measured memory: the trace alone does not serve it | [working trace](#working-trace) |
 | Which action pays in a situation, with quick reversal | nothing: the associative store is on | [associative store](#associative-store-the-hippocampus) |
@@ -493,10 +493,9 @@ configuration.
 | `recall_grid` | `()` | `(7, 8, 9, 11)` | Past the table of 32 a term per residue, for a period longer than the table ([long context](#reads-over-long-context)) |
 | `recall_capacity` | `64` | `128` | Slots that hold the first period of a stream that repeats ([how many slots](#reads-over-long-context)) |
 | `recall_position_reward` | `0.0` | `4.0` | Reward trains the position maps, which ordered recall under `live` needs |
-| `carried_gain` | `0.0` | `0.01` | [A learned gain per carried route](#how-strongly-a-carried-region-is-heard), from the trace's 3.0 |
+| `carried_gain` | `0.0` | `0.01` | [A learned gain per carried route](#how-strongly-a-carried-region-is-heard), from the trace's 3.0, and [one for the read](#the-reads-drive-as-a-route), which quiets where it does not pay and stays at or below its amplitude |
 | `memory_rate` | `1.0` | `0.2` | [The store's write](#associative-store-the-hippocampus) a fifth of the way toward each outcome: its records average over the outcomes they see (#169); `memory_choice` keeps its own 0.5 |
 | `history_decays` | `()` | `(0.0,)` | [A heard history](#heard-history) of one block: the observation of the moment before, heard as it was, with its own gain (`history_0`) |
-| `recall_drive_gain` | `False` | `True` | [The read's route](#the-reads-drive-as-a-route): the read quiets where it does not pay and stays at or below its amplitude |
 
 Above an association of 64 a new brain also [steps at its width](tune.md#wide-brains): `recall_address` is .01 times
 `64 / w` and the two projections that grow with the width step at `64 / w`, each until you name its rate.
@@ -534,23 +533,19 @@ only where they differ from their founder. A saved brain keeps its genes, slots 
 | `recall_when` | `False` | construction | Every head's read also delivers when its slots happened, on a region of its own ([when a read item happened](#when-a-read-item-happened-opt-in)) |
 | `recall_gain` | `0.0` | construction | One learned scalar per read port on the tokens' identity into the motor region's drive, starting at zero and taught at this rate; needs `recall_tokens` ([the gain](#the-learned-value-path-opt-in)) |
 | `recall_founder` | `False` | `compose` | `True` composes the memory at the founders of this table, whatever `recall=True` gives a new brain; no setting of the memory, so neither described nor saved |
-| `recall_drive_gain` | `False` | construction | The read's drive is one more route of `carried_gain`: one learned gain over every read port, from the amplitude and no higher ([the read's route](#the-reads-drive-as-a-route)); needs `carried_gain` |
 | `recall_slope` | `0.0` | construction | Above 0, every head's position term also leans by age at every length, taught at that rate ([the slope](#positions-at-lengths-no-lesson-reached)); needs `recall_position` |
 | `recall_grid` | `()` | construction | Past `recall_position`, every head's position term also reads each slot's age modulo each of these coprime numbers, and the slope takes no step on a stream whose own slots pass the table (a shorter stream beside it steps it) ([long context](#reads-over-long-context)); needs `recall_position` |
 | `recall_relative` | `False` | construction | Every head's position term also reads each slot's age relative to the slot the previous read attended most ([the relative read](#positions-at-lengths-no-lesson-reached)); needs `recall_position` |
-| `recall_gain_after` | `0` | construction | With `recall_gain`, the gains drive nothing and learn nothing through the memory's first this many lessons, and start then ([the value path released late](#the-value-path-released-once-the-read-has-formed-opt-in)) |
-| `recall_gain_next` | `0.0` | construction | With `recall_gain`, every next port's gain starts at this value when the gains start, every recall port's at zero ([the value path released late](#the-value-path-released-once-the-read-has-formed-opt-in)) |
+| `recall_gain_after` | `0` | construction | With `recall_gain`, the gains drive nothing and learn nothing through the memory's first this many lessons, and start then, every next port's at 10 and every recall port's at zero ([the value path released late](#the-value-path-released-once-the-read-has-formed-opt-in)) |
 | `recall_cortex_norm` | `False` | construction | Every map reads the cortex of the moment before at unit norm per stream, so what every moment shares cannot outweigh the event in the address lesson ([the cortex at the event's weight](#the-cortex-at-the-events-weight-opt-in)) |
 | `recall_key_norm` | `False` | construction | Normalize nonzero observation keys and windows to unit norm. Keep the original values and successors. |
 | `recall_anchor` | `False` | construction | Every head's position term also reads each slot's place in its episode, so "the first told" holds at every story length ([the anchor](#positions-at-lengths-no-lesson-reached)); needs `recall_position` |
 | `recall_boundary` | `False` | retune | Each stream that begins holds a silent boundary slot whose next the first event teaches ([the episode's boundary](#episodes-keys-and-windows)); a retune applies from the next stream that begins |
 | `recall_tokens` | `None` | construction | Per action the observation coordinate of the same token (`-1` for none). No synapse is added: a lesson whose answer has no token leaves the read's maps as they are, and `recall_gain` reads the tokens ([declared tokens](#declared-tokens)) |
 | `recall_action` | `False` | construction | Every slot carries the executed command in its key and value, and the maps read the command of the moment before ([its own actions](#its-own-actions-in-the-slots-opt-in)) |
-| `recall_strength` | `False` | construction | Every slot keeps a depth, and a full bank gives up its weakest slot outside the protected newest half in place of its oldest ([a slot's strength](#a-slots-strength-opt-in)) |
+| `recall_strength` | `False` | construction | Every slot keeps a depth, and a full bank gives up its weakest slot outside the protected newest half in place of its oldest; a slot told to a depth of 8 is kept whole ([a slot's strength](#a-slots-strength-opt-in)) |
 | `recall_again` | `0.95` | retune | With `recall_strength`, the cosine at or past which a moment's key is a held slot's told again |
-| `recall_kept` | `8.0` | retune | With `recall_strength`, the depth at or past which a slot is kept whole |
-| `recall_importance` | `False` | construction | With `recall_strength`, the memory learns which moments matter from what its reads were paid and writes such moments deeper ([a slot's importance](#a-slots-importance-opt-in)) |
-| `recall_importance_most` | `6.0` | retune | With `recall_importance`, the most tellings a moment's importance adds; below `recall_kept` an important slot fades as any other does |
+| `recall_importance` | `False` | construction | With `recall_strength`, the memory learns which moments matter from what its reads were paid and writes such moments deeper, by 6 tellings at most, below the depth at which a slot is kept whole ([a slot's importance](#a-slots-importance-opt-in)) |
 | `recall_consolidation` | `0.0` | retune | With `recall_importance`, the share of a lesson's step, times the read's need, that the cortex takes of an act that paid before and that the brain does not give without the read; a paid read the brain did not need is released, and `brain.rest()` teaches the paid acts of a calm life ([consolidation](#consolidation-what-the-memory-is-used-for-often-opt-in), [at rest](#consolidation-at-rest-opt-in)) |
 | `recall_match` | `0.0` | retune | With `recall_strength`, a read takes only from the slots whose key is alike the moment's at this cosine or more and below `recall_again`; a moment with none reads silence ([a cache's read](#a-caches-read-opt-in)) |
 | `recall_sense` | `0` | construction | With `recall_strength`, the neurons of a region that holds how alike the moment is to what its read found ([the read's match as a sense](#the-reads-match-as-a-sense-opt-in)) |
@@ -743,8 +738,8 @@ assert speaker.recall.anchor and speaker.learner.config.nudged_fixed
 ```
 
 Three blocks of fresh founders read it, each under a protocol declared before its first life, on one machine,
-with no refused lesson and no exhausted act. The first block read the composition without the read's route
-(`recall_drive_gain=False`). The second read it paired, with the route and without, both at the ordinary solve. The
+with no refused lesson and no exhausted act. The first block read the composition without
+[the read's route](#the-reads-drive-as-a-route). The second read it paired, with the route and without, both at the ordinary solve. The
 third read what a new brain composes, with the fast solve. Each column of the sequence battery is six founders,
 ordered recall twelve, and a reading holds at its bar on at least 5 of 6:
 
@@ -946,18 +941,18 @@ gates the composition holds:
 
 ### Two heads on this composition (opt-in)
 
-Two heads at about one head's parameters: width 33, the read's temperature at .15. The first block read this
-form without the read's route and without the heard history:
+Two heads at about one head's parameters: width 33, the read's temperature at .15, no heard history.
 
 ```python
 two = Brain.compose(
     inputs=35, actions=18, modules=(33,), seed=0, recall=True, recall_heads=2, recall_temperature=0.15,
-    recall_drive_gain=False, history_decays=(),
+    history_decays=(),
 )
-assert two.recall.heads == 2 and two.parameters() == 30394
+assert two.recall.heads == 2 and two.parameters() == 30395
 ```
 
-It holds every reading of the sequence battery above on six founders and ordered recall at 12 of 12. On the grammar
+The first block read this form without [the read's route](#the-reads-drive-as-a-route), one parameter
+fewer. It holds every reading of the sequence battery above on six founders and ordered recall at 12 of 12. On the grammar
 chamber, twelve lives, it reads clauses .98, two distractors .93, held-out .94, roles .94, brackets .79 under
 their bar of .80, paths .95, two hops .91 and three hops .54, at 147 seconds and 5.0e11 multiply-accumulates
 against one head's 182 seconds and 8.5e11. Paths read .93 (least .84) at width 84 and .90 (least .75) at width 196,
@@ -1306,7 +1301,7 @@ lessons the read itself needs: a surprise lesson teaches only rows that are wron
 says the answer the read is taught less, and a read that depends on a read (a second hop) never forms.
 `recall_gain_after=n` holds the gains at zero through the memory's first `n` lessons: they drive
 nothing and learn nothing, and the read is taught on every row it gets wrong. At the `n`-th lesson
-every next port's gain starts at `recall_gain_next` and every recall port's at zero, and they learn at
+every next port's gain starts at 10, a constant, and every recall port's at zero, and they learn at
 `recall_gain` from there. The next port is the one that carries a successor, which is what a read
 lands one slot before; a recall port's gain would say the token the read is addressed by.
 
@@ -1316,7 +1311,7 @@ import cadence as cd
 brain = cd.Brain.compose(
     20, 12, recall=True, recall_cortex_norm=True,
     recall_gain=1.0, recall_tokens=list(range(12)),
-    recall_gain_after=1000, recall_gain_next=10.0,
+    recall_gain_after=1000,
 )
 ```
 
@@ -1487,7 +1482,7 @@ the option decides which moments a full bank holds.
 | The slot is written | One telling, 1. In a brain composed with `surprise=True`, 1 plus the brain's surprise at the moment in tellings: the ratio of the most surprised neuron's residual to its tolerated size, less one ([surprise](life.md#surprise-and-the-focus-it-draws-opt-in)). A moment nine times the tolerated size is written at 9 |
 | A later moment tells it again | Plus 1. A moment tells a slot again where their keys lie at cosine `recall_again` (.95) or above; where several slots hold the moment, the deepest gains the telling. The moment is a slot of its own all the same, so the bank keeps its order |
 | A later moment's read attends it with weight `p` | `depth + p * max(1 - depth, 0)`: a read renews a slot that has faded, by its share of the read, and deepens none past one telling |
-| A later moment is written | Times `1 - 1 / (8 * capacity)` below `recall_kept` (8), the time scale of a record's depth; at or past `recall_kept` the depth stays whole |
+| A later moment is written | Times `1 - 1 / (8 * capacity)` below a depth of 8 (`brain.recall.kept`, a constant), the time scale of a record's depth; at or past it the depth stays whole |
 
 A written moment acts on the depths: first the fade, then its read, then its telling. A read that
 writes nothing (`stimulus`, `predict`, a lesson, imagination) and a refused attempt leave every
@@ -1501,7 +1496,7 @@ equals.
   that half it leaves when it is the weakest slot there: at the capacity where the other slots are
   no stronger, as without the option, and sooner where they are.
 - A moment told n times in a row is held for about `8 ln(n / 0.9)` capacities of other moments:
-  6 for two tellings, 12 for four. Past `recall_kept` tellings it is kept. A kept slot leaves only
+  6 for two tellings, 12 for four. Past 8 tellings it is kept. A kept slot leaves only
   where every slot outside the protected half is kept, and then the weakest kept one goes.
 - A slot's age is its place in the order held. Within the protected half that is its time, as
   without the option. Past it a slot that outlived a younger one sits at its rank, and every term
@@ -1552,7 +1547,7 @@ match sense still follow the first head.
 `recall_window` above 1 (so `attention=True`), `recall_action` and `recall_when` are
 refused beside it by name, and so is `Lives`. Its bank stays on the host. With
 `learning_compiled_moment` its moments run in turn on the general path, and on a torch device
-the solve runs there and the bank beside it on the host. `recall_again` and `recall_kept` retune
+the solve runs there and the bank beside it on the host. `recall_again` retunes
 in a life; `recall_strength` is a construction setting. A brain with the option saves checkpoint
 format `cadence-brain/5` with the feature `recall_strength` in its record and each slot's depth
 in `memories/recall/depth`, which 0.99.1 and earlier refuse by the format's name.
@@ -1573,10 +1568,10 @@ is unchanged.
 | A moment's read | Keeps its attention over the held slots' keys at unit length, one row per stream |
 | An act that awaits its outcome (`step`, `live` sampling) | Marks the read it was chosen on; a greedy act marks none and gives a mark up |
 | The act's outcome (`step(..., reward=)`, `live(..., reward=)`) | The memory's worth (`brain.recall.worth`, one number per key coordinate) gains the marked read times the outcome's salience: the absolute reward, or the `salience=` given. A pay and a hurt count alike; a zero outcome credits nothing |
-| A moment is written | The worth first fades by `1 - 1 / (8 * capacity)`, the time scale of a slot's depth. The moment's key at unit length is scored against it, and the score joins the running mean and spread of the written moments' scores (`brain.recall.worth_stats`). The slot is written as many tellings deeper as the score stands above that mean in standard deviations, from 0 to `recall_importance_most` (6) |
+| A moment is written | The worth first fades by `1 - 1 / (8 * capacity)`, the time scale of a slot's depth. The moment's key at unit length is scored against it, and the score joins the running mean and spread of the written moments' scores (`brain.recall.worth_stats`). The slot is written as many tellings deeper as the score stands above that mean in standard deviations, from 0 to 6 (`brain.recall.importance_most`, a constant) |
 
 A slot written deeper is given up later by the strength law's drop, and fades as every depth
-below `recall_kept` does: what was paid long ago makes way in its turn. The worth is learned per
+below 8 does: what was paid long ago makes way in its turn. The worth is learned per
 brain, not per stream, and stays through `reset`.
 
 ```python
@@ -1611,7 +1606,7 @@ credits their raw cells; keyed on a learned code (`learned_code=units`), it cred
 holds. A hurt credits a read as a pay does, so a memory whose read avoided harm is kept only where
 that read was followed by an outcome. Importance requires [strength](#a-slots-strength-opt-in).
 One or more heads read single events on the host, outside `Lives`. With several heads the
-combined attention on each slot determines its credit. `recall_importance_most` retunes in a life;
+combined attention on each slot determines its credit.
 `recall_importance` is a construction setting. A brain with the option saves the feature
 `recall_importance` in its record and the worth in `memories/recall/worth` and
 `memories/recall/worth_stats`.
@@ -1894,7 +1889,9 @@ A read takes its whole mass from the slots held whatever the moment brings, so t
 say whether the memory holds the moment or the read fell on the nearest thing. With
 `recall_sense=n` (beside `recall_strength=True`) the memory reads that itself and holds it on a
 region of `n` neurons, `recall_sense`, which a region that watches the brain's own thinking can
-read ([#419](https://github.com/muellerberndt/cadence/issues/419)).
+read ([#419](https://github.com/muellerberndt/cadence/issues/419)). It belongs to System 2, which is
+experimental: the setting may change in a later release
+([observers](life.md#add-optional-observers)).
 
 | What happens | What it does |
 | --- | --- |
@@ -2168,8 +2165,8 @@ so a newborn reads the blocks' mean. After each lesson the blocks are scored aga
 association's movement between the nudged phases, read back through the port's synapses, and the
 maps step toward the blocks the scores name: the
 [recall memory's address lesson](#how-it-writes-and-how-the-address-learns) on the message's own
-blocks. `message_read_amplitude` (3.0), `message_read_rate` (0.01) and `message_read_temperature`
-(0.25) can be retuned.
+blocks. Three constants: the read drives its port at 3.0, learns at the rate 0.01 and attends at the
+temperature 0.25.
 
 ```python
 reader = Brain.compose(inputs=6, actions=3, modules=(16,), seed=0, message=12, message_winners=2,
@@ -2270,17 +2267,18 @@ recall memory's read.
 | --- | --- | --- | --- |
 | `longterm` | `None`, off | construction | Records a stream holds |
 | `longterm_heads` | `1` | construction | Heads: records read in turn, each on a region of its own |
-| `longterm_amplitude` | `3.0` | construction | Drive of a record's value on its region |
 | `longterm_match` | `0.75` | construction | The cosine at which a record holds the message's key for a read |
-| `longterm_revise` | `0.999` | construction | The cosine at which a write is a record told again: the same key, for keys of zeros and ones |
 | `longterm_pairs` | `0`, off | construction | Files each record under the pairs of this many units: [a million records](#a-million-records-opt-in) |
-| `longterm_expansion`, `longterm_winners`, `longterm_candidates` | the store's own | construction | The address's units, a cue's winners and the slots a read scores |
 | `longterm_fade` | `True` | construction | `False` for records written once: the fading touches every slot each moment |
 | `longterm_strength` | `False` | construction | Records grow strong: kept for good past 8 tellings, the rest forgotten in time, the brain's surprise counted as tellings: [a record's strength](#a-records-strength-opt-in) |
 
+Two constants beside them: a record's value drives its region at 3.0, and a write at a cosine of
+.999 or above to a record is that record told again, which for keys of zeros and ones is the same
+key.
+
 **A stream of a million records.** A stream of more than 16,384 records reads through an
-address. `longterm_pairs=16, longterm_expansion=16384, longterm_winners=256,
-longterm_candidates=4096, longterm_fade=False` gives each stream's store the address of pairs, so
+address. `longterm_pairs=16, longterm_fade=False` gives each stream's store the address of pairs, at
+the sizes it was read at (16,384 units, 256 winners a cue, 4,096 slots scored by a read), so
 a read's cost grows far slower than the records. The read before the settle is the write's
 recognition, as in the bank.
 
@@ -2326,8 +2324,8 @@ is a turn, and an episode holds as many turns as it hears.
 
 - **The key is what the turn is about.** A turn's key is made of the moments heard since the
   last value: their codes under the message's code, kept only on the units that are rare. A
-  unit counts as rare when it has been on in at most `longterm_rare` (3%) of the moments the
-  brain has heard. The frequent words ("the", "is", "where") drive units that drop out, so a
+  unit counts as rare when it has been on in at most 3% of the moments the
+  brain has heard, a constant. The frequent words ("the", "is", "where") drive units that drop out, so a
   statement and a question about one person share the person's units.
 - **Every turn writes.** The moment after a turn is its value, written under the turn's key
   as any record is: the same key with another value revises the record. The next key starts
@@ -2341,11 +2339,13 @@ The message needs no boundary here; it is held over the episode as without recor
 ```python
 TURN = 14                                  # agents 0-5, verbs 6-9, patients 10-13, the turn 14
 talker = Brain.compose(inputs=15, actions=4, modules=(32,), seed=0, message=70, longterm=64,
-                       longterm_turn=TURN, longterm_rare=1.0)    # every unit counts as content
+                       longterm_turn=TURN)
+for on in (6, 7, 8) * 100:                                      # verbs the brain hears often
+    talker.act(seen(on), greedy=True)
 for on in (0, 6, TURN, 12, 1, 7, TURN, 13):                     # two facts in one episode
     talker.act(seen(on), greedy=True)
 assert talker.longterm.stores[0].count == 2                     # a record at each turn
-for on in (0, 6, TURN):                                         # the first fact asked again
+for on in (0, 8, TURN):                                         # agent 0 asked about in other words
     talker.act(seen(on), greedy=True)
 drive = talker.stimulus(np.zeros((1, 15)))
 assert np.allclose(drive[0, talker.connectome.populations["longterm"]], 3.0 * seen(12)[0])
@@ -2354,7 +2354,6 @@ assert np.allclose(drive[0, talker.connectome.populations["longterm"]], 3.0 * se
 | Setting | Founder | Changed by | What it sets |
 | --- | --- | --- | --- |
 | `longterm_turn` | `None`, off | construction | The input channel that marks a turn; several turns in an episode |
-| `longterm_rare` | `0.03` | construction | The share of the moments heard at or below which a code unit is content for a key |
 
 `save` keeps the turns' windows and keys and the units' counts.
 
@@ -2705,8 +2704,8 @@ The trace, the copy and the history each drive the settle at a fixed amplitude, 
 amplitude serves every task: a delayed response needs the trace loud, and a
 grammar lesson needs it quiet. `carried_gain=rate` gives every carried route one learned gain,
 which multiplies the route's stimulus, and [a new brain with the memory](#what-recalltrue-gives-a-new-brain) holds `carried_gain=0.01`. A route is a held region and its synapses into the
-association region: `trace`, `efference`, `history_0`, `history_1`, ... one per block, and with
-[`recall_drive_gain`](#the-reads-drive-as-a-route) `read`. Every gain starts at 1, so a newborn
+association region: `trace`, `efference`, `history_0`, `history_1`, ... one per block, and
+[`read`](#the-reads-drive-as-a-route) in a brain with the memory. Every gain starts at 1, so a newborn
 settles as one without the option.
 
 ```python
@@ -2758,27 +2757,23 @@ teacher steps at 1,000 pass on 18 lives of 30 against 25.
 
 ### The read's drive as a route
 
-The read drives the settle at `recall_amplitude`, 3.0 by default. `recall_drive_gain=True` makes that
-drive one more route of `carried_gain`: one learned gain over every port the read holds, `recall`,
+The read drives the settle at `recall_amplitude`, 3.0 by default. In a new brain that
+drive is one more route of `carried_gain`: one learned gain over every port the read holds, `recall`,
 `next`, every head's and every `recall_when` region, as one number. The gain starts at 1, so a newborn
-settles as one without the option. It multiplies the amplitude and reaches no higher than 1, so the read
-can quiet and stays at or below `recall_amplitude`. A new brain with the memory holds it; `recall_drive_gain=False`
-or `carried_gain=0.0` builds a memory without the route.
+settles as one without the route. It multiplies the amplitude and reaches no higher than 1, so the read
+can quiet and stays at or below `recall_amplitude`. `carried_gain=0.0` builds a memory without the
+route, as `recall_founder=True` does.
 
 ```python
-routed = Brain.compose(
-    inputs=3, actions=2, seed=0, recall=True, carried_gain=0.01, recall_drive_gain=True
-)
+routed = Brain.compose(inputs=3, actions=2, seed=0)
 assert routed.carried_gains == {"trace": 1.0, "history_0": 1.0, "read": 1.0}
-assert routed.describe()["genes"]["recall_drive_gain"] is True
 routed.step(np.array([[1.0, 0.0, 0.0]]), teacher=[1])
 assert routed.describe()["memories"]["recall"]["hearing"] == routed.carried_gains["read"]
 assert routed.carried_gains["read"] <= 1.0
 ```
 
 The route's contrast, its rate and its eligibility are the carried gain's: `t_j` is what the ports hold at
-amplitude one, and it stays kept while the gain is at zero, so a silent read can come back. It needs
-`carried_gain` above 0.
+amplitude one, and it stays kept while the gain is at zero, so a silent read can come back.
 
 The gain settles by task. At each life's end, on fresh founders where the task has six or twelve, mean with
 least and largest:
@@ -2807,13 +2802,13 @@ lives, one online pass, twelve at 0.3:
 | `recall_amplitude=2.0` | .97 | .92 | .92 | .95 | .78 | .96 | .93 | .40 |
 | `recall_amplitude=3.0` | .99 | .96 | .93 | .95 | .85 | .96 | .93 | .42 |
 | `recall_amplitude=6.0` | .95 | .88 | .88 | .88 | .80 | .85 | .75 | .25 |
-| `recall_drive_gain=True` | .98 | .93 | .91 | .92 | .85 | .94 | .90 | .42 |
+| `recall_amplitude=3.0` and the learned gain | .98 | .93 | .91 | .92 | .85 | .94 | .90 | .42 |
 
 A gain free to rise settles at 1.67 to 2.34 on this chamber and reads .97 .92 .87 .89 .86 .87 .79 .31, the
 cost the amplitude of 6.0 shows, so the route stops at 1.
 
-`recall_drive_gain` (founder `False`; `True` in a new brain with the memory) is a construction setting, refused by `retune`, and `grow` adds it only with a
-new memory. The route costs one parameter, which `parameters()` counts. A checkpoint keeps the gain, its
+`grow` adds the route only with a new memory, where the brain learns carried gains, and a brain saved
+without it goes on without it. The route costs one parameter, which `parameters()` counts. A checkpoint keeps the gain, its
 second moment and the actor's eligibility. `grow` carries the gain by route over new heads, and `graft` keeps
 this brain's. `retune(recall_amplitude=...)` moves the drive under the gain. `recall_gain` is another number: a
 gain on the identity from a port's token to its action, which needs `recall_tokens`.
@@ -3792,7 +3787,8 @@ record to the memory. The memory is one stream's; the caller decides which momen
 
 Fading traces carry the moment before into the next settle, one row per stream. Each reads
 a `source` population and writes `amplitude` times the trace into the paired `target`
-population through `stimulate(drive)`; decays lie in `[0, 1)`.
+population through `stimulate(drive)`; decays lie in `[0, 1)`. `Trace` is at the top level,
+`Efference` and `History` in `cadence.stream`.
 
 | Name | Defaults | Behaviour |
 |---|---|---|
