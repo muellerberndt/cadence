@@ -679,6 +679,25 @@ def test_a_joining_brain_has_the_lives_composition():
         lives.join(2, lone(5, AROUSED, **PLACE))
 
 
+def test_a_joining_brain_has_the_lives_rule():
+    """A brain of another reward rule, such as one saved by 0.109.0, has a critic of other neurons.
+    It is refused before anything of the life it was to replace is written, and joins lives that
+    are composed with its rule."""
+    plain = cd.ActorCriticConfig(gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3,
+                                 dopamine_cap=1.0, eligibility_steps=12, centred=False)
+    joining = lone(5, {"reward": plain}, **PLACE)
+    lives = some_lives(2, {}, **PLACE)
+    before = lives.parameters(0)
+    with pytest.raises(ValueError, match="actor's rule"):
+        lives.join(0, joining)
+    after = lives.parameters(0)
+    for name in ("efficacy", "bias", "w_critic", "b_critic"):
+        np.testing.assert_array_equal(after[name], before[name])
+    others = some_lives(2, {"reward": plain}, **PLACE)
+    others.join(0, joining)
+    np.testing.assert_array_equal(others.parameters(0)["efficacy"], joining.brain.efficacy)
+
+
 def test_a_joining_brain_with_a_part_the_lives_do_not_cover_is_refused_by_name():
     """A brain joins the lives only with the parts the lives axis covers, as at their birth: a
     surprise, a slot's strength or senses by name are refused, not dropped."""

@@ -212,7 +212,7 @@ def test_a_checkpoint_carries_each_constant_at_its_founder_and_another_value_is_
         arrays = {name: saved[name].copy() for name in saved.files}
     meta, learner = json.loads(str(arrays["brain"])), json.loads(str(arrays["meta"]))
     assert (learner["config"]["beta"], learner["config"]["momentum"]) == (0.1, 0.9)
-    assert (meta["actor"]["dopamine_cap"], meta["actor"]["eligibility_steps"]) == (1.0, 12)
+    assert (meta["actor"]["dopamine_cap"], meta["actor"]["eligibility_steps"]) == (10.0, 12)
     assert meta["arousal"]["config"]["need_scale"] == 0.1
     assert meta["memories"]["hippocampus"]["decay"] == 0.9
     assert meta["memories"]["hippocampus"]["separator"]["winners"] == 24

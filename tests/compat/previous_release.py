@@ -6,9 +6,12 @@
 ``save`` writes every brain of the released-files panel (``tests/fixtures/released/panel.py``)
 after its life, with each brain's continuation after a load in this version. ``load`` reads
 them under the previous release: each brain of the panel loads and continues with the same
-actions and weights to the bit. CI also reads the 0.108.1, 0.108.0, 0.107.1, 0.107.0, 0.106.1,
-0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with the current wheel. 0.104.1 to 0.104.4 read the two features introduced
-in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
+actions and weights to the bit. The panel is composed with the actor every release up to 0.109.0
+holds (``panel.earlier_actor``); a brain composed with this version's own actor, whose step is
+taken about the usual (``centred``, 0.110.0), is refused by each of them: its critic reads more
+regions than theirs. CI also reads the 0.109.0, 0.108.1, 0.108.0, 0.107.1, 0.107.0, 0.106.1,
+0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with the current wheel. 0.104.1 to 0.104.4 read the
+two features introduced in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
 by checkpoint format, and a brain with a sensory projection beside a learned code by its
 connectome. Every 0.104 release refuses a brain with held returns (``returns``) and a brain
 that reads its map as a sense (``map_read``), both introduced in 0.105.0, by feature name. 0.105.0 and earlier refuse a brain
@@ -50,6 +53,9 @@ RECALL_OPTIONS = {
 }
 
 
+ACTOR = panel.earlier_actor()
+
+
 def keyed_on_code() -> bool:
     """Whether this version keys bound records on a learned code (``bound_learned_code``)."""
     from cadence import generic
@@ -60,7 +66,7 @@ def keyed_on_code() -> bool:
 def bound_on_code() -> cd.Brain:
     """A brain whose bound records key on its learned code, after a few moments."""
     brain = cd.Brain.compose(senses={"eyes": 6, "ear": 4}, actions=2, learned_code=8, bound=16,
-                             voice="ear", recall=False, backend="cpu", seed=4)
+                             voice="ear", recall=False, backend="cpu", seed=4, **ACTOR)
     for k in range(3):
         brain.act({"eyes": np.eye(6)[[k]], "ear": 2.0 * np.eye(4)[[k]]}, greedy=True)
     return brain
@@ -77,7 +83,7 @@ def bound_with_question() -> cd.Brain:
     """A brain whose answers the question it is asked selects, after a few moments."""
     brain = cd.Brain.compose(senses={"eyes": 16, "asked": 8, "ear": 8}, actions=2, code=32,
                              bound=16, voice="ear", question="asked", recall=False,
-                             backend="cpu", seed=4)
+                             backend="cpu", seed=4, **ACTOR)
     for k in range(3):
         brain.act({"eyes": np.eye(16)[[k]], "asked": np.eye(8)[[0]], "ear": np.eye(8)[[k]]},
                   greedy=True)
@@ -94,7 +100,7 @@ def keys_journal() -> bool:
 def journal() -> cd.Brain:
     """A brain whose journal of paid acts holds two rows."""
     brain = cd.Brain.compose(6, 3, modules=(8,), recall_strength=True, recall_importance=True,
-                             recall_consolidation=0.25, backend="cpu", seed=2)
+                             recall_consolidation=0.25, backend="cpu", seed=2, **ACTOR)
     n = brain.connectome.n
     for k in range(2):
         brain._noted(np.eye(6)[[k]], np.array([k]), np.zeros((1, n)), np.array([0.5]),
@@ -107,7 +113,7 @@ def save(directory: Path) -> None:
     table = {"version": cd.__version__, "brains": {}}
     for name in sorted(panel.PANEL):
         path = directory / f"{name}.npz"
-        brain = panel.compose(name)
+        brain = panel.compose(name, **ACTOR)
         panel.life(brain, name)
         brain.save(path)
         loaded = cd.Brain.load(path)
@@ -120,26 +126,27 @@ def save(directory: Path) -> None:
     arc = cd.Projection("sensory", "motor", reciprocal=False, scale=0.1)
     anatomy = cd.develop(cd.Genome(layout.regions, (*layout.projections, arc)), seed=1)
     beside = cd.Brain.compose(
-        8, 3, connectome=anatomy, learned_code=8, recall=False, backend="cpu", seed=1
+        8, 3, connectome=anatomy, learned_code=8, recall=False, backend="cpu", seed=1, **ACTOR
     )
     beside.save(directory / "sensory_projection.npz")
     by_slot = cd.Brain.compose(8, 6, modules=(8,), slots=(3, 3), learning_surprise=True,
-                               learning_surprise_slots=True, backend="cpu", seed=1)
+                               learning_surprise_slots=True, backend="cpu", seed=1, **ACTOR)
     by_slot.save(directory / "learning_surprise_slots.npz")
     by_slot.learner.save(directory / "slots_learner.npz")
     if panel.version(cd.__version__) >= (0, 105, 0):
         from cadence.space.map import Map
 
         held = cd.Brain.compose(10, 5, modules=(12, 8, 6), slots=(3, 2), apical=0.25,
-                                teaching="deep", returns=1.0, recall=False, backend="cpu", seed=3)
+                                teaching="deep", returns=1.0, recall=False, backend="cpu", seed=3,
+                                **ACTOR)
         held.save(directory / "returns.npz")
         sheet = Map((0.0, 2.0, 0.0, 2.0), (12, 10), units=2, read="sheet", overlap=1.0)
         sense = cd.Brain.compose(senses={"touch": 3}, actions=2, trained=[sheet], recall=False,
-                                 backend="cpu", seed=0)
+                                 backend="cpu", seed=0, **ACTOR)
         sense.save(directory / "map_read.npz")
     if panel.version(cd.__version__) >= (0, 106, 0):
         kept = cd.Brain.compose(6, 3, modules=(8,), teaching="deep", actor_consolidation=1.0,
-                                recall=False, backend="cpu", seed=2)
+                                recall=False, backend="cpu", seed=2, **ACTOR)
         kept.save(directory / "consolidation.npz")
     if panel.version(cd.__version__) >= (0, 106, 1):
         from cadence.space.map import Map
@@ -148,13 +155,13 @@ def save(directory: Path) -> None:
         held.moment(seen=[(0, [0.25, 0.6], {"size": np.eye(4)[1], "hue": np.eye(8)[0]})],
                     lit=lambda points: points[:, 0] < 0.25)
         host = cd.Brain.compose(inputs=held.count + held.units, actions=2, recall=False,
-                                backend="cpu", seed=0)
+                                backend="cpu", seed=0, **ACTOR)
         host.space = held
         host.save(directory / "map_order.npz")  # with the map's values_order, sensed and views
     if hasattr(cd.Brain, "rest"):
         for name, (options, _, _) in RECALL_OPTIONS.items():
             brain = cd.Brain.compose(6, 3, modules=(8,), recall_strength=True,
-                                     backend="cpu", seed=2, **options)
+                                     backend="cpu", seed=2, **ACTOR, **options)
             brain.step(np.eye(6)[[0]])
             brain.save(directory / f"{name}.npz")
     if keyed_on_code():
@@ -163,6 +170,13 @@ def save(directory: Path) -> None:
         bound_with_question().save(directory / "bound_question.npz")
     if keys_journal():
         journal().save(directory / "paid_keys.npz")
+    if ACTOR:  # this version's own actor, after a life; with its continuation
+        own = panel.compose("default")
+        panel.life(own, "default")
+        own.save(directory / "centred.npz")
+        own = cd.Brain.load(directory / "centred.npz")
+        table["centred"] = {"acts": panel.continuation(own, "default"),
+                            "learned": panel.learned(own)}
     (directory / "saved.json").write_text(json.dumps(table, indent=1))
     print(f"cadence {cd.__version__} saved {len(table['brains'])} brains")
 
@@ -210,6 +224,21 @@ def load(directory: Path) -> None:
                     failures.append(f"consolidation: not refused by its actor config: {error}")
             else:
                 failures.append("consolidation: previous release silently loaded the setting")
+    if (directory / "centred.npz").exists():
+        if ACTOR:
+            own = cd.Brain.load(directory / "centred.npz")
+            assert own.basal_ganglia.config.centred
+            if panel.continuation(own, "default") != table["centred"]["acts"] or (
+                    panel.learned(own) != table["centred"]["learned"]):
+                failures.append("centred: the continuation differs")
+        else:
+            try:
+                cd.Brain.load(directory / "centred.npz")
+            except ValueError as error:
+                if "invalid saved state: actor/w_critic" not in str(error):
+                    failures.append(f"centred: not refused by its critic: {error}")
+            else:
+                failures.append("centred: previous release silently loaded the rule")
     if (directory / "map_order.npz").exists():  # earlier releases read it without the new arrays
         order = list(cd.Brain.load(directory / "map_order.npz").space.settings["values"])
         if panel.version(cd.__version__) >= (0, 106, 1) and order != ["size", "hue"]:

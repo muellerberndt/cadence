@@ -17,8 +17,15 @@ def _contextual_bandit(rng: np.random.Generator, batch: int) -> tuple[np.ndarray
 
 def test_actor_critic_learns_a_contextual_bandit_from_dopamine() -> None:
     connectome = cd.layered(4, 8, 2, density=1.0, seed=0)
+    hidden, output = (np.asarray(connectome.populations[k]) for k in ("hidden", "output"))
+    # the hidden region hears the answer through a compartment: one stable state per context
+    # (seeds 0 to 9 all learn; at full strength three of them fall back on a second one)
+    down = np.isin(connectome.pre, output) & np.isin(connectome.post, hidden)
+    region = np.where(np.isin(np.arange(connectome.n), hidden), 0, -1)
     learner = cd.Learner(
-        cd.NeuralGraph(connectome, cd.learning_neuron_model(dt=1.0)),
+        cd.NeuralGraph(
+            connectome, cd.learning_neuron_model(dt=1.0), apical=cd.Apical(down, region, 0.1)
+        ),
         connectome.populations["output"],
         cd.LearnerConfig(beta=0.1, eta=1.0, temperature=0.2, tolerance=3e-3, nudged_steps=12),
     )
@@ -75,16 +82,12 @@ def test_traces_reset_on_done_and_updates_are_local() -> None:
     assert ac.trace is not None
     assert np.all(ac.trace[[0, 3]] == 0.0)
     assert np.any(ac.trace[[1, 2]] != 0.0)
-    # every synapse's step is delta times its own trace: recompute one step by hand
+    # a synapse's step is its own trace times one number per stream, the dopamine over the
+    # trace's energy: recompute one step by hand
     learner.reciprocal = False
     learner.reverse[:] = -1
     ac.act(drive)
     kind, plus, minus, value = ac._pending
-    plus, minus = plus.activation, minus.activation  # the pending phases are states
-    w = connectome
-    contrast = (plus[:, w.pre] * plus[:, w.post] - minus[:, w.pre] * minus[:, w.post]) / (
-        2.0 * learner.config.beta
-    )
     before = learner.brain.efficacy.copy()
     trace_before = ac.trace.copy()
     w_critic, b_critic = ac.w_critic.copy(), ac.b_critic
@@ -94,8 +97,15 @@ def test_traces_reset_on_done_and_updates_are_local() -> None:
         ac._free.activation[:, ac.critic_index] @ w_critic + b_critic
     )  # the critic as it was
     delta = reward + 0.9 * next_value - value
+    w = connectome
+    # the pending phases are states; their activities count about the usual ones
+    plus, minus = plus.activation - ac.usual, minus.activation - ac.usual
+    contrast = (plus[:, w.pre] * plus[:, w.post] - minus[:, w.pre] * minus[:, w.post]) / (
+        2.0 * learner.config.beta
+    )
     expected_trace = 0.9 * 0.5 * trace_before + contrast
-    expected = 0.1 * (delta[:, None] * expected_trace).mean(axis=0)
+    energy = (expected_trace**2).sum(axis=1) + 0.1 * (ac.trace_bias**2).sum(axis=1)
+    expected = 0.1 * ((delta / (1.0 + energy))[:, None] * expected_trace).mean(axis=0)
     got = learner.brain.efficacy - before
     clipped = np.abs(before + expected) > SCALE_CAP
     assert np.allclose(got[~clipped], expected[~clipped])
@@ -304,10 +314,12 @@ def test_scale_cap_bounds_the_plastic_efficacy_and_is_validated() -> None:
 
 
 def test_the_critic_learns_the_actors_capped_dopamine() -> None:
-    """The critic steps on its trace, divided by the trace's energy, by the actor's dopamine:
-    the prediction error capped at ``dopamine_cap``, so a reward far above the cap moves it as
-    the cap does. The centred dopamine and the critic's other signals are not settings."""
+    """The critic steps (``critic_step``) by the actor's dopamine: the prediction error capped at
+    ``dopamine_cap``, so a reward far above the cap moves it as the cap does. The centred
+    dopamine and the critic's other signals are not settings."""
     import pytest
+
+    from cadence.resident import critic_step
 
     connectome = cd.layered(4, 8, 2, density=1.0, seed=0)
     learner = cd.Learner(
@@ -321,14 +333,21 @@ def test_the_critic_learns_the_actors_capped_dopamine() -> None:
         cd.ActorCriticConfig(gamma=0.0, lam=0.0, eta=0.0, eta_critic=0.5),
         seed=0,
     )
-    drive = np.pad(np.random.default_rng(3).random((1, 4)), ((0, 0), (0, connectome.n - 4)))
+    rows = np.random.default_rng(3).random((2, 1, 4))
+    ac.act(np.pad(rows[0], ((0, 0), (0, connectome.n - 4))))
+    drive = np.pad(rows[1], ((0, 0), (0, connectome.n - 4)))
+    ac.learn(np.zeros(1), np.zeros(1, dtype=bool), drive)  # an outcome of nothing: no error
+    assert not ac.w_critic.any() and ac.b_critic == 0.0
     ac.act(drive)
     assert ac.state is not None
-    trace = np.append(ac.state.activation[0, ac.critic_index], 1.0)
+    trace = np.append(ac.state.activation[:, ac.critic_index], [[1.0]], axis=1)
     ac.learn(np.array([50.0]), np.zeros(1, dtype=bool), drive)  # the error 50, capped at 1
-    step = 0.5 * trace / (1.0 + (trace**2).sum())
+    step = 0.5 * critic_step(trace, np.ones(1), ac.usual[ac.critic_index])[0]
+    assert np.abs(step).max() > 0
     np.testing.assert_allclose(ac.w_critic, step[:-1], rtol=1e-12)
-    assert ac.b_critic == pytest.approx(step[-1], rel=1e-12)
+    # what a usual moment is worth at gamma 0: the mean reward, each counted up to the cap of 1
+    counted = np.mean([0.0, 0.0, 1.0])
+    assert ac.b_critic == pytest.approx(step[-1] + counted, rel=1e-12)
     assert not hasattr(cd, "Valence")
 
 

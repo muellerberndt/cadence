@@ -133,12 +133,12 @@ def delayed_response(brain: cd.Brain, episodes: int, seed: int) -> float:
 
 
 def test_the_prefrontal_cortex_bridges_a_delay() -> None:
-    # defaults (tests/test_context_defaults.py reads seeds 8 to 13); the same brain with its
-    # working trace silenced is the control, as long a life (0.55 after 3,000 episodes)
-    remembering = cd.Brain.compose(3, 2, seed=8, recall=False)
-    assert delayed_response(remembering, episodes=2000, seed=8) >= 0.9
-    forgetting = cd.Brain.compose(3, 2, seed=8, working_memory_amplitude=0.0, recall=False)
-    assert delayed_response(forgetting, episodes=2000, seed=8) < 0.75
+    # the same brain with its working trace silenced is the control (0.50), as long a life
+    quiet = {"recall": False, "apical": 0.1, "actor_eta": 0.3, "actor_eta_bias": 0.03}
+    remembering = cd.Brain.compose(3, 2, seed=8, **quiet)
+    assert delayed_response(remembering, episodes=1000, seed=8) >= 0.9
+    forgetting = cd.Brain.compose(3, 2, seed=8, working_memory_amplitude=0.0, **quiet)
+    assert delayed_response(forgetting, episodes=1000, seed=8) < 0.75
 
 
 @pytest.mark.parametrize("slots", [2, [3, 1]])

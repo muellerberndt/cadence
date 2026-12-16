@@ -57,7 +57,9 @@ from .brain import (
     Nudge,
     _check_ladder,
     _held_drive,
+    _host_copy,
     _plan_structure,
+    _resident,
     _same_drive,
     _SweepConfig,
     _take,
@@ -69,7 +71,7 @@ from .brain import Brain as NeuralGraph
 from .learning import _MOMENTS, _RELATIVE_TINY, LearnedState, Learner, _taught_report
 from .memories import record_action
 from .memory import SynapticMemory
-from .plasticity import ActorCritic, Maturity, _batch_of
+from .plasticity import USUAL, ActorCritic, Maturity, _batch_of, usual_worth
 from .resident import (
     _MAP_KINDS,
     TorchArrays,
@@ -687,7 +689,9 @@ class _LivesLearner(Learner):
             raise ValueError("optimizer moments must remain finite")
         return edges, neurons
 
-    def _device_candidate(self, kernel: Any, delta_scale: Any, delta_bias: Any) -> dict[str, Any]:
+    def _device_candidate(
+        self, kernel: Any, delta_scale: Any, delta_bias: Any, usual: Any = None
+    ) -> dict[str, Any]:
         torch, cfg = kernel.torch, self.config
         lives = kernel.lives
         if (
@@ -714,13 +718,15 @@ class _LivesLearner(Learner):
             d = d * ix["synapses"]
         tied = torch.isfinite(d).all()
         scale = kernel.scale + d
-        db = delta_bias if ix["neurons"] is None else delta_bias * ix["neurons"]
-        bias = kernel.bias_param + db
         bounded = torch.clamp(scale, -cfg.scale_cap, cfg.scale_cap)
         scale = (
             bounded if ix["synapses"] is None
             else torch.where(ix["synapses"].bool(), bounded, kernel.scale)
         )
+        if usual is not None:
+            delta_bias = delta_bias - kernel.drive_gained(scale - kernel.scale, usual)
+        db = delta_bias if ix["neurons"] is None else delta_bias * ix["neurons"]
+        bias = kernel.bias_param + db
         checked = kernel.parameter_check(scale, bias)
         zero = torch.zeros((), dtype=d.dtype, device=d.device)
         return {
@@ -1037,9 +1043,13 @@ class _LivesHearing(Hearing):
         second = self.RHO * self.lives_second[rows] + (1.0 - self.RHO) * contrast**2
         correction = 1.0 - np.power(self.RHO, self.lives_count[rows])[:, None]
         moved = self.rate * contrast / (np.sqrt(second / correction) + self.FLOOR)
-        bound = np.array([route["bound"] for route in self.routes])
-        self.lives_gains[rows] = np.clip(self.lives_gains[rows] + moved, 0.0, bound)
         self.lives_second[rows] = second
+        self.move_lives(moved, rows)
+
+    def move_lives(self, change: np.ndarray, rows: np.ndarray) -> None:
+        """``Hearing.move`` for the lives ``rows``, each by its own row of ``change``."""
+        bound = np.array([route["bound"] for route in self.routes])
+        self.lives_gains[rows] = np.clip(self.lives_gains[rows] + change, 0.0, bound)
         self._place()
 
     def learn(self, graph: Any, learned: Any, beta: float) -> None:
@@ -1078,18 +1088,13 @@ class _LivesCritic(_CriticOnDevice):
         part = self.xp.part(state, self.source)
         return (part * self.weights).sum(axis=1) + self._bias()
 
-    def unread(self, delta: Any) -> tuple[Any, Any, Any]:
-        trace = self.trace
-        assert trace is not None
-        xp = self.xp
-        d = xp.here(delta) if isinstance(delta, np.ndarray) else xp.floats(delta)
-        trace = trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True))
-        step = self.owner.config.eta_critic * (d[:, None] * trace)  # each life its own row
+    def unread(self, delta: Any, usual: Any = None) -> tuple[Any, Any, Any]:
+        step = self.owner.config.eta_critic * self.rows(delta, usual)  # each life its own row
         weights = self.weights + step[:, :-1]
-        return weights, xp.all_finite(weights), step[:, -1]
+        return weights, self.xp.all_finite(weights), step[:, -1]
 
-    def candidate(self, delta: np.ndarray) -> tuple[Any, Any]:
-        weights, finite, step = self.unread(delta)
+    def candidate(self, delta: np.ndarray, usual: Any = None) -> tuple[Any, Any]:
+        weights, finite, step = self.unread(delta, usual)
         read = self.xp.host(self.xp.cat([finite.reshape(1).to(step.dtype), step], 0))
         bias = np.asarray(self.owner.b_critic, dtype=float) + read[1:]
         if not read[0] or not np.isfinite(bias).all():
@@ -1144,6 +1149,54 @@ class _LivesActorCritic(ActorCritic):
             factor * cfg.eta_bias, dtype=kernel.dtype, device=kernel.device
         )
         return rate[:, None], bias[:, None]
+
+    def _pace(self) -> Any:
+        """``ActorCritic._pace``; with maturity each life's own."""
+        maturity = self.__dict__.get("_lives_maturity")
+        if maturity is None or self.config.eta <= 0:
+            return super()._pace()
+        return maturity.factor()
+
+    def _usual_with(self, free: BrainState, observed: np.ndarray) -> tuple[Any, Any]:
+        """``ActorCritic._usual_with`` with a row and a count per life: a life's own acting state
+        joins its usual activity where its outcome teaches it, and the others keep theirs."""
+        if not self.config.centred:
+            return None, 0
+        handle = free.device
+        assert handle is not None
+        now, lives = handle["s"], len(observed)
+        torch = self.learner.brain._torch.torch
+        count = self.usual_count
+        if np.ndim(count) == 0 or len(count) != lives:
+            count = np.zeros(lives, dtype=np.int64)
+        held = self.usual
+        if held is None:
+            held = torch.zeros_like(now)
+        learning = self._lives_learning
+        taught = np.ones(lives, dtype=bool) if learning is None else np.asarray(learning)
+        count = np.where(taught, np.minimum(count + 1, USUAL), count)
+        rate = torch.as_tensor(
+            np.where(taught, 1.0 / np.maximum(count, 1), 0.0), dtype=now.dtype, device=now.device
+        )
+        return held + rate[:, None] * (now - held), count
+
+    def _usual_outcome_with(
+        self, reward: np.ndarray, done: np.ndarray, bootstrap: np.ndarray | None,
+        value: np.ndarray, observed: np.ndarray, count: Any,
+    ) -> tuple[np.ndarray | None, Any]:
+        """``ActorCritic._usual_outcome_with`` with a row per life: the outcome of a life it
+        teaches joins that life's means, and the others keep theirs."""
+        if np.ndim(count) == 0:  # the plain step
+            return None, 0.0
+        ends = done if bootstrap is None else done & (np.asarray(bootstrap) == 0.0)
+        now = np.stack([self._saturated(reward), self.config.gamma * (1.0 - ends)], axis=1)
+        learning = self._lives_learning
+        taught = np.ones(len(now), dtype=bool) if learning is None else np.asarray(learning)
+        held = np.zeros_like(now) if self.usual_outcome is None else self.usual_outcome
+        started = np.stack([np.asarray(value, dtype=float), np.zeros(len(now))], axis=1)
+        held = np.where((taught & (count == 1))[:, None], started, held)
+        new = held + np.where(taught, 1.0 / (count + 1.0), 0.0)[:, None] * (now - held)
+        return new, self._gained(usual_worth(new) - usual_worth(held))
 
     def _rows_kept(self, decay: float, old: Any, added: Any = None) -> Any:
         """Each life's eligibility after an outcome: ``decay old + added`` where it learns,
@@ -1242,6 +1295,7 @@ class _LivesActorCritic(ActorCritic):
                 for part in self._trace_device:
                     part[gone] = 0.0
             self._forget_critic(done)
+            self._forget_choice(done)
             if self.trace_memory is not None:
                 self.trace_memory = _forgotten(self.trace_memory, done)
             if self.trace_hearing is not None:
@@ -1254,8 +1308,14 @@ class _LivesActorCritic(ActorCritic):
                 np.arange(len(delta)) if self._lives_learning is None
                 else np.flatnonzero(self._lives_learning)
             )
-            if len(rows):
-                self.hearing.step_lives(delta[rows, None] * self.trace_hearing[rows], rows)
+            if not len(rows):
+                return
+            pace = np.broadcast_to(self._pace(), len(delta))[rows, None]
+            delta, trace = delta[rows], self.trace_hearing[rows]
+            if self.config.centred:
+                self.hearing.move_lives(pace * self.hearing.paid(delta, trace), rows)
+            else:
+                self.hearing.step_lives(delta[:, None] * trace, rows)
 
     def _row_probabilities(self, state: BrainState, temperatures: np.ndarray) -> np.ndarray:
         """``probabilities`` with each life at its own temperature per slot ``(lives, slots)``."""
@@ -1343,10 +1403,11 @@ class _LivesActorCritic(ActorCritic):
             rows = np.flatnonzero(sampled)
             rng = self.rng
             assert isinstance(rng, _LivesRandom)
-            u = rng.random_rows(rows, p.shape[1:-1])
-            drawn = (p[rows].cumsum(axis=-1) < u[..., None]).sum(axis=-1)
-            limit = learner.slot_sizes - 1 if p.ndim == 3 else p.shape[-1] - 1
-            action[rows] = np.minimum(drawn, limit)
+            if self.config.keep > 0.0:
+                fresh = rng.gumbel_rows(rows, p.shape[1:])
+                action[rows] = self._kept_choice(p[rows], fresh, rows, len(action))
+            else:
+                action[rows] = self._drawn(p[rows], rng.random_rows(rows, p.shape[1:-1]))
             target = learner.targets(action)
             beta = learner.config.beta
             plus = self._nudged_rows(drive, free, target, beta, temperatures, calm)
@@ -1380,6 +1441,14 @@ class _LivesActorCritic(ActorCritic):
             learns = torch.as_tensor(learning, device=s_plus.device)
             s_plus = torch.where(learns[:, None], s_plus, s_minus)
         neurons = s_plus - s_minus
+        free = self._free
+        assert free is not None
+        usual, usual_count = self._usual_with(free, observed)
+        if usual is not None:
+            s_plus, s_minus = s_plus - usual, s_minus - usual
+        outcome, gained = self._usual_outcome_with(
+            reward, done, bootstrap, value, observed, usual_count
+        )
         synapses = self.synapses
         if self._trace_device is None or tuple(self._trace_device[0].shape) != (batch, synapses):
             self._trace_device = (
@@ -1392,8 +1461,6 @@ class _LivesActorCritic(ActorCritic):
             trace_bias = decay * trace_bias + neurons / span
         else:
             trace_bias = self._rows_kept(decay, trace_bias, neurons / span)
-        free = self._free
-        assert free is not None
         self._critic_eligibility(free, batch)
         self._memory_eligibility(batch, decay)
         self._hearing_eligibility(batch, decay)
@@ -1421,7 +1488,7 @@ class _LivesActorCritic(ActorCritic):
             delta_here = torch.clamp(delta_here, -cfg.dopamine_cap, cfg.dopamine_cap)
         if learning is not None:  # a life that does not learn takes no dopamine
             delta_here = torch.where(learns, delta_here, torch.zeros_like(delta_here))
-        critic_weights, critic_finite, critic_step = resting.unread(delta_here)
+        critic_weights, critic_finite, critic_step = resting.unread(delta_here, usual)
         d = delta_here.to(trace.dtype)
         self.updates += 1
         counted = self.__dict__.get("lives_updates")
@@ -1437,9 +1504,20 @@ class _LivesActorCritic(ActorCritic):
         mapped = (one, 0.0 * one) if unread is None else (unread[3], unread[4])
         next_brain = self.learner.brain
         eta, eta_bias = self._rates()
-        step_bias = eta_bias * (d[:, None] * trace_bias)
-        step = decay * trace * d[:, None] + kernel.contrast_edges(s_plus, s_minus, d) / span
-        update = self.learner._device_candidate(kernel, eta * step, step_bias)
+        energy, (whole, whole_bias) = self._energy(), self._whole_on(trace)
+        if energy is None:
+            weight = d
+            step = decay * trace * d[:, None] + kernel.contrast_edges(s_plus, s_minus, d) / span
+        else:  # over the energy of the life's own new eligibility (``ActorCritic._energy``)
+            new = kernel.contrast_edges(s_plus, s_minus).div_(span).add_(trace, alpha=decay)
+            weight = d / (
+                1.0 + energy[0] * (whole * new).square_().sum(dim=1)
+                + energy[1] * (whole_bias * trace_bias).square_().sum(dim=1)
+            )
+            step = new.mul_(weight[:, None])
+        step = eta * whole * step
+        step_bias = eta_bias * whole_bias * (weight[:, None] * trace_bias)
+        update = self.learner._device_candidate(kernel, step, step_bias, usual)
         read = torch.cat([
             torch.stack([torch.isfinite(td_here).all().to(exact), critic_finite.to(exact),
                          mapped[0].to(exact), mapped[1].to(exact)]
@@ -1465,6 +1543,8 @@ class _LivesActorCritic(ActorCritic):
             report = self.learner._install_device(update, read[8:10])
         finally:
             self.learner.__dict__["_lives_rows"] = None
+        self.usual, self.usual_count, self.usual_outcome = usual, usual_count, outcome
+        self._hearing_step(delta)  # at each life's factor before this outcome's use, as alone
         maturity = self.__dict__.get("_lives_maturity")
         if maturity is not None and cfg.eta > 0:  # each life's use grows by its own step
             moved = (kernel.scale - before).abs().sum(dim=1).double().cpu().numpy()
@@ -1478,16 +1558,16 @@ class _LivesActorCritic(ActorCritic):
             factor = torch.full((batch,), decay, dtype=trace.dtype, device=trace.device)
             trace.mul_(torch.where(fades, factor, torch.ones_like(factor))[:, None])
         kernel.add_contrast(trace, s_plus, s_minus, span, None)
-        self._accept_critic((critic_weights, critic_bias))
+        self._accept_critic((critic_weights, critic_bias), gained)
         if unread is not None:
             memory.accept((*unread[:3], float(read[3]), *unread[6:]))
             report["address_reward_step"] = float(read[3])
-        self._hearing_step(delta)
         if done.any():
             ended = torch.as_tensor(np.flatnonzero(done), device=trace.device)
             trace[ended] = 0.0
             trace_bias[ended] = 0.0
             self._forget_critic(done)
+            self._forget_choice(done)
             if self.trace_memory is not None:
                 self.trace_memory = _forgotten(self.trace_memory, done)
             if self.trace_hearing is not None:
@@ -1785,6 +1865,17 @@ class _LivesRandom:
     def random_rows(self, rows: np.ndarray, shape: Any) -> np.ndarray:
         """A draw of ``shape`` for each life of ``rows``, from its own generator alone."""
         return np.stack([self.generators[i].random(tuple(shape)) for i in rows])
+
+    def gumbel(self, size: Any) -> np.ndarray:
+        """``size`` standard Gumbels, a row per life, each from its own generator alone, as its
+        lone brain draws the noise of a kept choice."""
+        if len(size) == 0 or size[0] != len(self.generators):
+            raise ValueError("a draw of these lives takes one row per life")
+        return np.stack([g.gumbel(size=tuple(size[1:])) for g in self.generators])
+
+    def gumbel_rows(self, rows: np.ndarray, shape: Any) -> np.ndarray:
+        """``gumbel`` for the lives of ``rows`` alone."""
+        return np.stack([self.generators[i].gumbel(size=tuple(shape)) for i in rows])
 
 
 def _supported(brain: Any, backend: str = "cpu") -> None:
@@ -2473,7 +2564,9 @@ class Lives:
 
     def parameters(self, i: int) -> dict[str, Any]:
         """Life ``i``'s learned parameters on the host, as a lone brain holds them: its
-        ``efficacy`` and ``bias``; the critic's ``w_critic`` and ``b_critic``; the optimizer's
+        ``efficacy`` and ``bias``; the critic's ``w_critic`` and ``b_critic``; after an outcome
+        each neuron's ``usual`` activity, the ``usual_outcome``, the mean reward and discount, and
+        the ``usual_count`` of outcomes they are over; the optimizer's
         ``velocity``, ``velocity_bias``, ``second_moment`` and ``second_moment_bias`` and its
         counts ``updates`` and ``contrast_updates``; with a recall memory ``recall``, its maps
         by kind; with carried gains ``carried_gains`` by route, their ``carried_second`` and
@@ -2491,6 +2584,10 @@ class Lives:
                 "updates": int(learner.updates),
                 "contrast_updates": int(learner.contrast_updates),
             }
+            if b.basal_ganglia.usual is not None:
+                out["usual"] = np.array(b.basal_ganglia.usual)
+                out["usual_count"] = int(b.basal_ganglia.usual_count)
+                out["usual_outcome"] = np.array(b.basal_ganglia.usual_outcome)
             if b.recall is not None:
                 out["recall"] = {
                     name: tuple(np.array(a) for a in getattr(b.recall, name)[0])
@@ -2529,6 +2626,10 @@ class Lives:
             "updates": int(learner._applied(self.lives)[i]),
             "contrast_updates": int(learner._counts(self.lives)[i]),
         }
+        if agent.usual is not None and agent.usual_count[i]:
+            out["usual"] = agent.usual[i].detach().cpu().double().numpy()
+            out["usual_count"] = int(agent.usual_count[i])
+            out["usual_outcome"] = agent.usual_outcome[i].copy()
         if brain.recall is not None:
             out["recall"] = brain.recall._device.maps_of(i)
         if brain.hearing is not None:
@@ -2590,6 +2691,9 @@ class Lives:
         )
         lone.basal_ganglia.w_critic = held["w_critic"]
         lone.basal_ganglia.b_critic = float(held["b_critic"])
+        lone.basal_ganglia.usual = held.get("usual")
+        lone.basal_ganglia.usual_count = held.get("usual_count", 0)
+        lone.basal_ganglia.usual_outcome = held.get("usual_outcome")
         lone.basal_ganglia.rng.bit_generator.state = (
             self.brain.basal_ganglia.rng.generators[i].bit_generator.state
         )
@@ -2642,6 +2746,14 @@ class Lives:
             own.reset()
             self.brains[i] = own
             return
+        theirs, mine = brain.basal_ganglia, self.brain.basal_ganglia
+        if theirs.config.centred != mine.config.centred or (
+            len(theirs.critic_index) != len(mine.critic_index)
+        ):
+            raise ValueError(
+                "a joining brain has the lives' composition: its actor's rule and its critic (a "
+                "brain of 0.109.0 or earlier joins lives composed with its own `reward=`)"
+            )
         self._join_batched(i, brain)
 
     def _join_batched(self, i: int, lone: Any) -> None:
@@ -2675,6 +2787,17 @@ class Lives:
         else:
             agent.w_critic[i] = alone.w_critic
         agent.b_critic[i] = float(alone.b_critic)
+        if agent.usual is None and alone.usual is not None:  # no life has learned an outcome yet
+            agent.usual = torch.zeros((lives, agent.n), dtype=kernel.dtype, device=kernel.device)
+            agent.usual_count = np.zeros(lives, dtype=np.int64)
+            agent.usual_outcome = np.zeros((lives, 2))
+        if agent.usual is not None:
+            theirs = 0.0 if alone.usual is None else alone.usual
+            agent.usual = put(agent.usual, _host_copy(theirs) if _resident(theirs) else theirs)
+            agent.usual_count = agent.usual_count.copy()
+            agent.usual_count[i] = alone.usual_count
+            agent.usual_outcome = agent.usual_outcome.copy()
+            agent.usual_outcome[i] = 0.0 if alone.usual_outcome is None else alone.usual_outcome
         counted = agent.__dict__.get("lives_updates")
         if counted is not None:
             counted[i] = alone.updates
@@ -2786,6 +2909,7 @@ class Lives:
             alone._pending_hearing = row(agent._pending_hearing)
         if agent._trace_device is not None:
             alone.trace, alone.trace_bias = (row(part) for part in agent._trace_device)
+        alone._noise = row(agent._noise)  # the life's kept noise of its choices
         critic = agent._critic_device
         traced = critic.trace if critic is not None else agent.trace_critic
         alone.trace_critic = row(traced)

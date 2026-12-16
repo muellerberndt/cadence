@@ -7,8 +7,8 @@
 * an association ``cortex`` that every sensory region projects to;
 * a ``motor_cortex`` with one neuron per action, connected to the association cortex by
   reciprocal synapse pairs so that a nudge on the choice reaches the cortex;
-* a basal-ganglia analogue, an external ``ActorCritic`` whose linear critic reads the
-  association cortex and whose
+* a basal-ganglia analogue, an external ``ActorCritic`` whose linear critic reads every
+  region but the motor cortex and whose
   dopamine prediction error moves every plastic synapse through its eligibility trace;
 * optionally a ``prefrontal_cortex`` driven by a ``Trace`` of the association cortex, a
   working memory of the moments before;
@@ -191,13 +191,19 @@ _REWARD_ARRAYS = (
     "trace_critic",
     "salience",
     "_drive",
+    "_noise",
+    "usual",
+    "usual_outcome",
 )
+# A stream's kept noise of its choices (``ActorCritic._kept_choice``): ``-inf`` marks a stream whose
+# next choice is drawn afresh, so the array is saved and loaded without the check for finite values.
+_UNFINISHED_ARRAYS = frozenset({"actor/_noise"})
 # A stream's state in the actor, which a replay of episodes holds (``Brain._streams``): its free
 # phase and the parameters it was settled under, the drive, a pending action and the
 # eligibility.
 _STREAM_ACTOR = (
     "_free", "_free_brain", "_drive", "_pending", "_pending_memory", "_pending_hearing",
-    "_pending_entropy", "trace",
+    "_pending_entropy", "_noise", "trace",
     "trace_bias", "trace_critic", "trace_memory", "trace_hearing", "_trace_device", "_trace_mlx",
     "salience",
 )
@@ -460,8 +466,11 @@ def _reward() -> ActorCriticConfig:
     # 1.0 it had until 0.108.1 walked a policy over a long life of outcomes to one held action
     # (#296), collapsed in a continuing life and in one-moment episodes beside the episodic
     # vote, where a tenth learns as a linear actor-critic does (benchmarks/continuing_life).
+    # The step is over the energy of its credit, so a rare outcome of ten moves the weights by no
+    # more than 0.5 and counts in full: dopamine saturates at 10, not at an ordinary reward.
     return ActorCriticConfig(
-        gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3, eligibility_steps=12
+        gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3, eligibility_steps=12,
+        dopamine_cap=10.0,
     )
 
 
@@ -1757,7 +1766,7 @@ def _validate_life_state(
         value: np.ndarray = data[name]
         if (
             value.dtype.kind not in "biuf"
-            or not np.isfinite(value).all()
+            or (name not in _UNFINISHED_ARRAYS and not np.isfinite(value).all())
             or (shape is not None and value.shape != shape)
         ):
             raise ValueError(f"invalid saved state: {name}")
@@ -1808,11 +1817,14 @@ def _validate_life_state(
         array("actor/_drive", (batch, n))
     if ("actor/trace" in data) != ("actor/trace_bias" in data):
         raise ValueError("incomplete saved eligibility traces")
-    array("actor/w_critic", (association,))
+    # the neurons the critic reads (``Brain._valued``)
+    centred = _actor_config(meta["reward"]).centred
+    valued = n - len(learner.output_index) if centred else association
+    array("actor/w_critic", (valued,))
     for name, width in (
         ("trace", learner.brain.connectome.synapses),
         ("trace_bias", n),
-        ("trace_critic", association + 1),
+        ("trace_critic", valued + 1),
         ("salience", n),
         # the drive the free state was settled for, required above with a pending action; a
         # lesson clears it so that the next act settles afresh, and a brain saved before that
@@ -1821,6 +1833,24 @@ def _validate_life_state(
     ):
         if "actor/" + name in data:
             array("actor/" + name, (batch, width))
+    # each neuron's usual activity, the mean reward and discount, and the outcomes they are over
+    usual = [name in data for name in ("actor/usual", "actor/usual_outcome")]
+    if len({*usual, "usual_count" in meta}) > 1:
+        raise ValueError("incomplete saved usual activity")
+    if "actor/usual" in data:  # each neuron's usual activity, and the outcomes it is the mean of
+        array("actor/usual", (n,))
+        if not 0.0 <= array("actor/usual_outcome", (2,))[1] <= 1.0:
+            raise ValueError("a saved usual discount lies from 0 to 1")
+        count("usual_count")
+    if "actor/_noise" in data:  # the kept noise of each stream's choices, one per motor neuron
+        slotted = learner.slot_count > 1
+        noise = array(
+            "actor/_noise",
+            (batch, learner.slot_count, int(learner.slot_sizes.max())) if slotted
+            else (batch, len(learner.output_index)),
+        )
+        if not (noise < np.inf).all():  # a number, or -inf where the next choice is drawn afresh
+            raise ValueError("invalid saved state: actor/_noise")
     if "prepared" in data:
         array("prepared", (batch, observed))
     if meta.get("pending", False):
@@ -2252,13 +2282,23 @@ def _saved_position(recalled: dict[str, Any], data: Any) -> int:
 
 
 def _actor_config(values: Any) -> ActorCriticConfig:
-    """A saved actor's config."""
+    """A saved actor's config: one saved before 0.110.0, which names no ``centred``, keeps the
+    plain step its rates were set for."""
     if not isinstance(values, dict):
         raise ValueError("invalid saved actor config")
     try:
-        return ActorCriticConfig(**values)
+        return ActorCriticConfig(**{"centred": False, **values})
     except TypeError as exc:
         raise ValueError("invalid saved actor config") from exc
+
+
+def _actor_record(config: ActorCriticConfig) -> dict[str, Any]:
+    """An actor's config as a file holds it: the plain step is saved without ``centred``, so the
+    releases before 0.110.0 read the file."""
+    values = config.to_dict()
+    if not config.centred:
+        del values["centred"]
+    return values
 
 
 def _saved_features(saved: Mapping[str, Any]) -> list[str]:
@@ -3448,7 +3488,7 @@ class Brain:
                 "signs and contact counts: develop the connectome with Projection(tied=...)"
             )
         self.basal_ganglia = ActorCritic(
-            self.learner, list(self.association_index), reward, seed=seed
+            self.learner, list(self._valued(reward)), reward, seed=seed
         )
         self._life_depth = 0  # the moments of life under way, nested (``_moment_of_life``)
         if maturity:  # the brain's maturity (#253): it scales the actor's steps
@@ -4637,6 +4677,8 @@ class Brain:
         self._trim_episodes()  # a smaller rehearsal capacity cuts the reservoir now
         agent = self.basal_ganglia
         agent.config = reward
+        if len(agent.critic_index) != len(self._valued(reward)):
+            agent.read(self._valued(reward))
         if self.arousal is not None:
             assert arousal is not None
             self.arousal.config = arousal
@@ -4802,7 +4844,9 @@ class Brain:
           custom anatomy), provenance rather than a description of learned weights; and
           ``projection_rates``, each projection's step other than 1 where the brain holds
           per-synapse rates.
-        - ``genes``: every setting by the name ``compose`` and ``retune`` take, the teaching
+        - ``genes``: every setting by the name ``compose`` and ``retune`` take (a constant of the
+          composed brain only where an older file or an expert configuration has another value,
+          which ``reward=``, ``learning=`` and ``arousal=`` take), the teaching
           point as ``teaching`` (``"custom"`` for steps that ``learning=LearnerConfig(...)``
           set outside every point, whose six effective settings are then under ``learning``).
         - ``memories``: one entry per member of ``brain.memories``, its ``to_dict()``.
@@ -6898,6 +6942,16 @@ class Brain:
                 )
         self.last_learning["demonstrations"] = float(batch)
         return teaching
+
+    def _valued(self, config: ActorCriticConfig) -> np.ndarray:
+        """The neurons the critic reads: every one but the motor's, so that a value resting on a
+        sense, a working trace or a memory is told by it directly. The critic of a brain saved
+        before 0.110.0 (``centred`` False) reads the association region alone."""
+        if not config.centred:
+            return self.association_index
+        valued = np.ones(self.connectome.n, dtype=bool)
+        valued[self.motor_index] = False
+        return np.flatnonzero(valued)
 
     def _wire_hearing(self) -> None:
         """One learned gain per carried route (``carried_gain``): the working trace, the
@@ -9086,7 +9140,7 @@ class Brain:
             else LONGTERM_FORMAT if self.longterm is not None
             else FADE_FORMAT if fading
             else BRAIN_FORMAT if agent.maturity is None else MATURITY_FORMAT,
-            "actor": agent.config.to_dict(),
+            "actor": _actor_record(agent.config),
             "rng": self.rng.bit_generator.state,
             "actor_rng": agent.rng.bit_generator.state,
             "updates": agent.updates,
@@ -9109,6 +9163,8 @@ class Brain:
         ran_on = self.placement
         if ran_on["backend"] != "cpu" or ran_on["chosen_by"] == "auto":
             metadata["placement"] = ran_on
+        if agent.usual is not None:  # the count of outcomes the usual activity is the mean of
+            metadata["usual_count"] = int(agent.usual_count)
         if self._composition is not None:
             metadata["composition"] = plain(self._composition)
         if self.tied:  # the tied projections; the learner's checkpoint holds their groups
@@ -9661,12 +9717,13 @@ class Brain:
             for name in _REWARD_ARRAYS:
                 if "actor/" + name in data:
                     value = data["actor/" + name]  # read for this load alone: no second array
-                    if not np.isfinite(value).all():
+                    if "actor/" + name not in _UNFINISHED_ARRAYS and not np.isfinite(value).all():
                         raise ValueError(f"nonfinite saved actor state: {name}")
                     if value.dtype != np.float64 and learner.brain._torch is None:
                         value = value.astype(np.float64)  # the host's steps add in float64
                     setattr(agent, name, value)
             agent.updates, agent.b_critic = int(meta["updates"]), float(meta["b_critic"])
+            agent.usual_count = int(meta.get("usual_count", 0))
             if "maturity" in meta:  # the brain's maturity, and the store's gate it engages
                 agent.maturity = _load_maturity(meta["maturity"])
                 if isinstance(memory, SynapticMemory):
@@ -10448,7 +10505,10 @@ def _grown_checkpoint(
         name: _grown_settings(life_old["memories"].get(name), settings)
         for name, settings in life_new["memories"].items()
     }
-    # the reservoir of episodes starts afresh, as the rows' does, and the paid acts of a rest
+    # the reservoir of episodes starts afresh, as the rows' does, and the paid acts of a rest;
+    # so does each neuron's usual activity, which the new neurons have none of, with the usual
+    # outcome counted beside it: the critic's constant keeps what that one is worth
+    life.pop("usual_count", None)
     life.pop("rehearsal", None)
     life.pop("rest_acts", None)
     life.pop("rest_keyed", None)
@@ -10462,7 +10522,9 @@ def _grown_checkpoint(
     for name, value in old.items():
         if name in _GROW_NEURON + _GROW_SYNAPSE + _GROW_LAYOUT:
             continue
-        if name.startswith(("rehearsal/", "rest/", "quiet/")):
+        if name in ("actor/usual", "actor/usual_outcome") or name.startswith(
+            ("rehearsal/", "rest/", "quiet/")
+        ):
             continue  # the reservoir's labels may lack a new slot: the grown brain starts afresh
         if name.startswith("space/"):  # a map of things the brain holds goes with it as it is
             data[name] = value
@@ -10479,6 +10541,13 @@ def _grown_checkpoint(
             continue
         if name not in new:
             raise RuntimeError(f"grow could not lay this brain out again: {name} is missing")
+        if name == "actor/w_critic":  # each weight on the neuron it reads; a new neuron's is zero
+            if _actor_config(life_old["actor"]).centred:
+                weights = np.zeros(n)
+                weights[index[_outside_motor(meta_old)]] = value
+                value = weights[_outside_motor(meta_new)]
+            data[name] = value
+            continue
         target = new[name]
         if name.endswith(("/pre", "/post")):  # a memory's ends: neurons, or key coordinates
             if not (
@@ -10488,6 +10557,11 @@ def _grown_checkpoint(
             continue
         data[name] = _grown_array(name, value, target, actions)
     return data
+
+
+def _outside_motor(meta: Mapping[str, Any]) -> np.ndarray:
+    """The neurons a saved brain's critic reads (``Brain._valued``): all but the motor's."""
+    return np.setdiff1d(np.arange(int(meta["n"])), meta["populations"]["motor"])
 
 
 def _grown_neurons(
@@ -10912,6 +10986,8 @@ def _grafted_checkpoint(
     which keep their weights where the donor has none."""
     import json
 
+    from .receipts import canonical_json
+
     meta_host, meta_donor = json.loads(str(host["meta"])), json.loads(str(donor["meta"]))
     if meta_host["neuron_model"] != meta_donor["neuron_model"]:
         raise ValueError("the donor's neuron model differs from this brain's")
@@ -10961,7 +11037,12 @@ def _grafted_checkpoint(
             "the grafted synapses' apical roles differ in the two brains: graft the regions in "
             "the order the donor stacks them"
         )
-    data = dict(host)
+    # what the grafted neurons usually do is not known yet: each neuron's usual activity is counted
+    # afresh, as after ``grow``, and the critic's constant keeps what a usual moment is worth
+    data = {k: v for k, v in host.items() if k not in ("actor/usual", "actor/usual_outcome")}
+    life = json.loads(str(host["brain"]))
+    if life.pop("usual_count", None) is not None:
+        data["brain"] = np.array(canonical_json(life))
     # the donor's contact counts, efficacies and plasticity masks, so a grafted synapse drives
     # its neuron as it did in the donor; this brain's signs, the construction its efficacies
     # started from; an optimizer

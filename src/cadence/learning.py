@@ -1165,17 +1165,32 @@ class Learner:
             if mask is not None and getattr(self, name) is not before[name]:
                 setattr(self, name, np.where(mask, before[name], getattr(self, name)))
 
-    def apply(self, delta_scale: np.ndarray, delta_bias: np.ndarray) -> dict[str, float]:
+    def apply(
+        self, delta_scale: np.ndarray, delta_bias: np.ndarray, usual: np.ndarray | None = None
+    ) -> dict[str, float]:
         """Apply a per-synapse and per-neuron step: masks, tying, decay, bounds; then set the brain.
 
         This is the last half of ``update``; a rule that computes its own step (a
         three-factor trace, say) hands it here so every learner shares one notion of
-        which synapses move, how a tied pair moves, and what bounds hold.
+        which synapses move, how a tied pair moves, and what bounds hold. With ``usual``, one
+        activity per neuron, the step is taken about it: each bias also steps by minus the drive
+        its neuron's synapses gained at those activities, so that at them nothing but
+        ``delta_bias`` changes.
         """
-        return self._apply(delta_scale, delta_bias)
+        return self._apply(delta_scale, delta_bias, usual=usual)
+
+    def _drive_gained(self, moved: np.ndarray, usual: np.ndarray) -> np.ndarray:
+        """The drive each neuron gains at the activities ``usual`` from its synapses' efficacies
+        moving by ``moved``; a synapse on the apical compartment adds none."""
+        w = self.brain.connectome
+        drive = moved * self.brain._gain_pre * usual[w.pre]
+        if self.brain.apical is not None:
+            drive[self.brain.apical.synapses] = 0.0
+        return np.bincount(w.post, weights=drive, minlength=w.n)
 
     def _apply(
-        self, delta_scale: np.ndarray, delta_bias: np.ndarray, free: BrainState | None = None
+        self, delta_scale: np.ndarray, delta_bias: np.ndarray, free: BrainState | None = None,
+        usual: np.ndarray | None = None,
     ) -> dict[str, float]:
         cfg = self.config
         assert self.plastic_synapses is not None
@@ -1192,7 +1207,7 @@ class Learner:
         if (all_trainable and self.synapse_rate is None and not len(self._members)
                 and free is None and len(delta_scale) and self.brain._torch is None
                 and _compiled_passes()):
-            return self._compiled_apply(delta_scale, delta_bias)  # reads the step, moves nothing
+            return self._compiled_apply(delta_scale, delta_bias, usual)  # writes into neither
         delta_scale = np.array(delta_scale, dtype=float)  # this update's own copy
         if not all_trainable:
             delta_scale[~self.plastic_synapses] = 0.0
@@ -1212,14 +1227,16 @@ class Learner:
             raise ValueError("scaled and tied steps must remain finite")
         prior = self.brain.efficacy
         scale = prior + delta_scale
-        delta_bias = np.where(self._stepping_neurons(), delta_bias, 0.0)
-        bias = self.brain.bias + delta_bias
         cap = cfg.scale_cap
         scale = np.where(self.plastic_synapses, np.clip(scale, -cap, cap), scale)
         limited = 0
         if free is not None and np.any(delta_scale):
             scale, limited = self._limit_drive(scale, free)
             delta_scale = scale - prior
+        if usual is not None:
+            delta_bias = delta_bias - self._drive_gained(scale - prior, usual)
+        delta_bias = np.where(self._stepping_neurons(), delta_bias, 0.0)
+        bias = self.brain.bias + delta_bias
         kernel = self.brain._torch
         if kernel is None:
             self.brain = self.brain.with_parameters(efficacy=scale, bias=bias)
@@ -1388,7 +1405,9 @@ class Learner:
                 "credit_calibration_sweeps": float(report["sweeps"]),
                 "credit_calibration_residual_checks": float(report["residual_checks"])}
 
-    def _compiled_apply(self, delta_scale: np.ndarray, delta_bias: np.ndarray) -> dict[str, float]:
+    def _compiled_apply(
+        self, delta_scale: np.ndarray, delta_bias: np.ndarray, usual: np.ndarray | None = None
+    ) -> dict[str, float]:
         """``apply`` for an all-plastic learner without per-synapse rates or tied groups: the
         pair tying, the bound and the effective weights in one compiled pass (``fused.tied_step``,
         the same bits), which the brain takes as they are."""
@@ -1400,13 +1419,15 @@ class Learner:
             full[self._paired] = self._paired_reverse
             partner = (self._paired, full)
             self.__dict__["_partner"] = partner
+        prior = self.brain.efficacy
         delta_scale, scale, weights, finite = tied_step(
-            delta_scale, partner[1], self.brain.efficacy, self.brain._gain_pre,
-            self.config.scale_cap,
+            delta_scale, partner[1], prior, self.brain._gain_pre, self.config.scale_cap,
         )
         if not finite[0]:
             raise ValueError("scaled and tied steps must remain finite")
         assert self.plastic_neurons is not None
+        if usual is not None:
+            delta_bias = delta_bias - self._drive_gained(scale - prior, usual)
         delta_bias = np.where(self.plastic_neurons, delta_bias, 0.0)
         self.brain = self.brain._with_update(
             scale, weights, self.brain.bias + delta_bias, finite[1:]
@@ -1609,9 +1630,11 @@ class Learner:
             )
         return cast(dict[str, Any], cache)
 
-    def _apply_device(self, kernel: Any, delta_scale: Any, delta_bias: Any) -> dict[str, float]:
+    def _apply_device(
+        self, kernel: Any, delta_scale: Any, delta_bias: Any, usual: Any = None
+    ) -> dict[str, float]:
         """``apply`` on the device: the same masks, tying, decay and bounds, no host array."""
-        candidate = self._device_candidate(kernel, delta_scale, delta_bias)
+        candidate = self._device_candidate(kernel, delta_scale, delta_bias, usual)
         flags = kernel.torch.stack(
             [flag.to(kernel.dtype) for flag in candidate["flags"]]
             + [step.to(kernel.dtype) for step in candidate["steps"]]
@@ -1619,7 +1642,9 @@ class Learner:
         self._device_refusal(flags[:4])
         return self._install_device(candidate, flags[4:])
 
-    def _device_candidate(self, kernel: Any, delta_scale: Any, delta_bias: Any) -> dict[str, Any]:
+    def _device_candidate(
+        self, kernel: Any, delta_scale: Any, delta_bias: Any, usual: Any = None
+    ) -> dict[str, Any]:
         """The parameters ``_apply_device`` would install, with its checks and its report, all on
         the device and none read: ``flags`` (the steps finite, the scaled and tied steps finite, the
         parameters and weights finite, their summed values finite, in the order ``apply`` refuses
@@ -1652,14 +1677,16 @@ class Learner:
             d = d * ix["synapses"]
         tied = torch.isfinite(d).all()
         scale = kernel.scale + d
-        db = delta_bias if ix["neurons"] is None else delta_bias * ix["neurons"]
-        bias = kernel.bias_param + db
         bounded = torch.clamp(scale, -cfg.scale_cap, cfg.scale_cap)
         scale = (
             bounded
             if ix["synapses"] is None
             else torch.where(ix["synapses"].bool(), bounded, kernel.scale)
         )
+        if usual is not None:
+            delta_bias = delta_bias - kernel.drive_gained(scale - kernel.scale, usual)
+        db = delta_bias if ix["neurons"] is None else delta_bias * ix["neurons"]
+        bias = kernel.bias_param + db
         checked = kernel.parameter_check(scale, bias)
         zero = torch.zeros((), dtype=d.dtype, device=d.device)
         return {

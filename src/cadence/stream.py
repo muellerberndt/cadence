@@ -1170,10 +1170,11 @@ class Hearing:
     to the route: ``c = sum_j f'(v_j) a t_j sum_i W_ij m_i``, ``v_j`` the region's held
     potential, ``a`` the route's amplitude, ``t_j`` what it holds and ``m_i`` the association's
     movement between the nudged phases over their span. A lesson steps each gain on the mean of
-    ``c`` over its taught rows; a sampled act keeps ``c`` per row in an eligibility of its own,
-    stepped by the dopamine as every synapse is (``ActorCritic``). The step is normalized by the
-    gain's own running second moment, as a synapse's is at the normalized teaching point, at
-    ``rate``. A gain stays within ``[0, BOUND]``, or the lower ceiling its route was added with.
+    ``c`` over its taught rows, over the root of the gain's own running second moment, as a
+    synapse's step is normalized at the normalized teaching point, at ``rate`` (``step``). A
+    sampled act keeps ``c`` per row in an eligibility of its own, and its outcome steps the gain
+    by the dopamine over that eligibility's energy, at the same ``rate`` (``paid``). A gain
+    stays within ``[0, BOUND]``, or the lower ceiling its route was added with.
     """
 
     RHO = 0.99
@@ -1303,9 +1304,19 @@ class Hearing:
         self.count += 1
         self.second = self.RHO * self.second + (1.0 - self.RHO) * contrast**2
         correction = 1.0 - self.RHO**self.count
-        moved = self.rate * contrast / (np.sqrt(self.second / correction) + self.FLOOR)
-        for route, change in zip(self.routes, moved, strict=True):
-            self.set(route, float(np.clip(self.gain(route) + change, 0.0, route["bound"])))
+        self.move(self.rate * contrast / (np.sqrt(self.second / correction) + self.FLOOR))
+
+    def move(self, change: np.ndarray) -> None:
+        """Every route's gain by ``change``, kept within its bounds."""
+        for route, moved in zip(self.routes, change, strict=True):
+            self.set(route, float(np.clip(self.gain(route) + moved, 0.0, route["bound"])))
+
+    def paid(self, delta: np.ndarray, trace: np.ndarray) -> np.ndarray:
+        """Each row's step of every gain after an outcome, ``rate * delta * z / (1 + z^2)``: the
+        dopamine on the gain's own eligibility ``z``, over its energy as the critic's weights
+        step, so an outcome the brain expected moves no gain."""
+        step: np.ndarray = self.rate * delta[:, None] * trace / (1.0 + trace * trace)
+        return step
 
     def learn(self, graph: Any, learned: Any, beta: float) -> None:
         """A lesson's step, at its taught rows."""

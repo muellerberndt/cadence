@@ -294,11 +294,9 @@ error turns the traces into weight changes ([learning from reward](reward.md)).
 
 Two settings matter most:
 
-- **`actor_eta`, the actor's step.** The composed 0.1, with a bias rate of 0.01, suits long
-  reward lives and continuing streams. Raise it only for short lives: a long life of rewards at
-  1.0, the composed step until 0.108.1, can drive the motor neurons to the limits of their
-  activation, where the greedy answer is the same whatever the observation
-  ([actor rates](reward.md#actor-rates)).
+- **`actor_eta`, the actor's step.** Keep the composed 0.1, with a bias rate of 0.01. Beside
+  `apical=0.1` it can go to 0.3 where the pay follows within a few moments
+  ([learning during a continuing life](life.md#learning-during-a-continuing-life)).
 - **`actor_lam` and `actor_gamma`, how far back credit reaches.** A reward a few moments after the
   action that earned it needs eligibility that lasts that long
   ([what delayed credit requires](reward.md#what-delayed-credit-requires)).
@@ -498,35 +496,19 @@ successor is written. With surprise lessons (a new brain's default) a row the br
 is judged and skipped, so the lesson corrects only where the brain would go wrong. The pupil
 above has no recall memory, so its order does not matter.
 
-**The first round on the brain's own path.** On the [cart-pole chamber](../benchmarks/coaching/README.md)
-(three founders, 32 held-out starts, 16 episodes a round) the first round on the brain's own path
-drops every founder to 0 starts of 32, 10 to 76 steps on average, from 1 to 22 starts after
-watching; two of the three recover to 32 of 32 by the fourth round. Following each of its own
-episodes with a watched one reads 7 to 14 starts and 385 to 459 steps after the first round, and no
-founder below 259 steps in any round. A candidate term, which no arm isolates: a brain that fails
-early takes its lessons from the moments before a failure, and the ordinary moments it learned by
-watching go untaught. On a brain of modules `(64, 32)` the episodic memory, the efference copy and
-the compiled moment change the pace (arousal, maturity and fading records change no lesson there):
-with all six opt-ins it balanced 32 of 32 on every founder by the third round, where the same brain
-without them balanced 14, 15 and 24 of 32
-([the opt-in ablation](../benchmarks/coaching/README.md#which-opt-ins-a-coached-brain-needs)).
-Without the efference copy that brain balanced 32, 13 and 21 starts after the first round against
-23, 4 and 0 with it; without the episodic memory the rounds swung (one founder fell from 27 to 2).
-Taught after each act instead of before it, the whole set also balanced 32 of 32 by the third
-round on this chamber.
+**The first round on the brain's own path** usually costs some of what watching taught: a brain that
+fails early takes its lessons from the moments before a failure, and the ordinary moments go
+untaught. On the [cart-pole chamber](../benchmarks/coaching/README.md) every founder fell to 0 held-out
+starts of 32 after that round, and two of three stood at 32 by the fourth.
 
 **Corrections beside watched episodes, or many streams.** Two recipes hold the gain from the first
 round. In the first, the brain plays each of its own episodes without lessons, and the episode is
 then taught as one correction heard beside earlier watched episodes at a lower lesson weight:
 `cadence.speech.correct.Rehearsal`, the correction of the
-[speech guide](speech.md#adapting-to-a-speaker). On the cart-pole chamber (twelve founders,
-Cadence 0.98.0) three watched episodes at weight 0.25 put ten founders of twelve at 32 of 32 after
-the first round and eleven after the fourth, where the correction alone reads one and four,
-teaching every moment of its own path none and six, and its own episodes alternating with watched
-ones none and three. In the second, the brain practises on many poles at once, each pole one of its
-streams and every lesson a row per stream: 32 poles, half moved by the brain, put seven founders of
-twelve at 32 of 32 after the first round and nine after the fourth
-([the readings](../benchmarks/coaching/README.md#corrections-beside-watched-episodes-and-many-streams)).
+[speech guide](speech.md#adapting-to-a-speaker). Three watched episodes at weight 0.25 put ten
+founders of twelve at 32 of 32 after the first round, where the correction alone reads one. In the
+second, the brain practises on many poles at once, one a stream, and every lesson holds a row of
+each ([the readings](../benchmarks/coaching/README.md#corrections-beside-watched-episodes-and-many-streams)).
 
 ```python
 import numpy as np
@@ -553,6 +535,54 @@ demonstrator the brain watched: corrections from a different policy after a boot
 lower the agreement with the watched demonstrator
 ([issue 215](https://github.com/muellerberndt/cadence/issues/215)). Teach many rows at once at the
 normalized point ([many lessons](#many-lessons-the-normalized-point-for-imitation)).
+
+### A nursery before life
+
+A brain that will [live on reward](life.md#learning-during-a-continuing-life) needs no school where a
+few lucky acts already pay. A body has to walk before it can arrive anywhere, and that is quicker
+shown than found. The brain moves the body alone for a while, then the teacher shows the way on from
+where it got to, each answer a lesson on the present view:
+
+<!-- not-run: the body, its senses and the teacher are your own -->
+```python
+for moment in range(10_000):
+    if moment % 50 == 0:
+        goal = new_direction()
+    if moment == 8_000:                           # the last fifth in small steps
+        config = walker.learner.config
+        walker.retune(learning=replace(config, eta=config.eta / 10, eta_bias=config.eta_bias / 10))
+    view = senses(body, goal)
+    act = walker.act(view, greedy=True)
+    if moment % 1000 >= 200:                      # 200 moments alone, then 800 shown
+        act = teacher(body, goal)
+        walker.lesson(view, act)
+    body.step(act)
+walker.reset()                                    # the school is over
+paid = None
+while True:                                       # the life: a step and its reward, no lesson
+    paid = [body.step(walker.step(senses(body, goal), reward=paid))]
+```
+
+Twelve spiders of twelve left this school walking. Alone, each turned to goals half a radian to three
+radians away in a median of 32 moments, 155 turns of 156 in under 100. Their teacher takes 11 to 55.
+What makes a school short and even:
+
+- **The teacher starts from where the brain got to.** One that always moves the body shows only its
+  own good states.
+- **The senses speak the task.** A compass that reads the heading against the goal makes every goal
+  one skill. Taught toward one heading by an absolute compass, a walker holds no other.
+- **The rare act is asked for as often as it lasts.** A turn is over in 50 moments. With a goal every
+  500 moments one lesson in ten shows a turn, and the gait is learned long before the turn.
+- **The last lessons are small.** A lesson at the `"deep"` point moves a synapse about as far when the
+  answer is nearly right as when it is wrong, so the last few goals outweigh all before them. Taught
+  at the full step to the end, 4 brains of 12 left with a turn to one side unlearned.
+- **An act is always shown the same way.** This teacher turns in whole steps. One that spread half a
+  turn over several steps answered the same view differently each time, and no brain learned it.
+- **Nothing beside the senses that the task does not need.** With a heard history
+  (`history_decays`) the spider gave half of the teacher's answers after 6,000 moments, without it 93%.
+- **What the life needs is composed at birth.** `apical` is fixed then, and lessons learn under it.
+- **The brain is examined alone**, moving greedily, on every kind of task, before its life begins. A
+  turn that is slow on leaving the school is slower in a life, where acts are drawn.
 
 ## Self-play and expert iteration
 
@@ -778,12 +808,12 @@ projection steps less. It needs `normalize` above zero. The teaching point `"dee
 keep `normalize_floor`, and `LearnerConfig.normalize_relative` sets it for an expert
 configuration.
 
-The founder point's rates (`eta=0.5` teaching) and the actor's (1.0) are unnormalized; normalized
-at those rates, steps can dwarf the raw signals and saturate the outputs. Retune `eta` and
+The founder point's rates (`eta=0.5`) are unnormalized; normalized at those rates, steps can dwarf
+the raw signals and saturate the outputs. Retune `eta` and
 `eta_bias` together through an expert `learning=LearnerConfig(...)`; a development sweep might
 start at `eta` 0.001 to 0.003, checked against acquisition, retention and actual step sizes.
 `LearnerConfig` warns when `normalize > 0` and `eta` or `eta_bias` exceeds 0.05; smaller rates can
-also fail. The actor steps on its raw contrast ([actor rates](reward.md#actor-rates)).
+also fail. The actor has a step of its own ([actor rates](reward.md#actor-rates)).
 
 ## Save, load and resume
 
@@ -849,7 +879,7 @@ print(f"held out {accuracy:.2f} ± {2 * error:.2f}, per class {per_class}, contr
 | Every answer is the commoner class | class imbalance | [weights; compare every-row and surprise lessons](#every-answer-is-the-majority-class) |
 | The error falls in the first lessons, then stays flat far above repeating what was sensed | what the answer repeats has no path to the motor region, or is asked one moment early | [the value path on a state sensed first](#the-error-falls-fast-and-then-stays-flat) |
 | A brain that answered well gets worse as training continues | steps too large for a trained brain | [smaller steps, surprise lessons](#a-trained-brain-gets-worse-with-more-training) |
-| After long reward training the greedy answer is the same for every observation | the motor neurons saturated at a high `actor_eta` | [a tenth of the actor rate](#reward-training-pins-the-answer) |
+| After long reward training the greedy answer is the same for every observation | the motor neurons saturated at a raised `actor_eta` | [the composed rate](#reward-training-pins-the-answer) |
 | `predict` answers right, `act` answers wrong, and lessons do not change the act | a deep brain with two stable states for one observation | [teach inside the stream](#a-deep-brain-whose-lessons-do-not-reach-its-act) |
 | Accuracy stays at chance and the report shows `free_budget_exhausted` | the free phase did not settle | [finite free phases](settling.md#finite-free-phases-that-run-out-of-budget) |
 | The actor learns a zero reward from lessons given through `step` | `step(teacher=...)` issues a reward-eligible action | [a supervised-only stream](#a-supervised-only-stream) |
@@ -987,17 +1017,17 @@ are right.
 - Keep surprise lessons on, so right answers are not taught again.
 - Move to smaller steps: `retune(teaching="normalized")`, or `"deep"` for a deep brain.
 - At the normalized point in a wide brain, add `learning_surprise_share=True`.
-- Fine-tune from rewards at a smaller `actor_eta` than the brain was raised with.
+- Let rewards work on at the composed `actor_eta`, beside `apical=0.1` ([the settings of a
+  life](life.md#the-settings-of-a-life)).
 - Keep the last good checkpoint and compare against it.
 
 ### Reward training pins the answer
 
-At a raised `actor_eta`, such as the 1.0 composed until 0.108.1, a long life of rewards can drive
-the motor neurons to the limits of their activation. There a nudge has no slope: the greedy
-answer is the same whatever the observation, and the contrast that would move it back is near
-zero. The reward report shows `saturation` near 1 and `trace` near 0. Train long lives at the
-composed step of 0.1 or less, with the bias rate a tenth of the step
-([actor rates](reward.md#actor-rates)).
+At an `actor_eta` far above the composed 0.1 a long life of rewards can settle the policy on one
+action, with the motor neurons at the limits of their activation. There a nudge has no slope: the
+greedy answer is the same whatever the observation, and the contrast that would move it back is
+near zero. The reward report shows `saturation` near 1 and `trace` near 0. Live at the composed
+rates, or at 0.3 beside `apical=0.1` ([actor rates](reward.md#actor-rates)).
 
 ```python
 calm = Brain.compose(inputs=4, actions=2, seed=0)

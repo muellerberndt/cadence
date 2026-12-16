@@ -19,8 +19,9 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   what it holds (``LongTermMemory.rekey``), and a record a moment moved is keyed by what it now
   holds: a record is found by the present code of what it holds. Two events of one meaning lie
   together under such a code, so a moment told again is the same event only where the record
-  also holds each of its fields alike (cosine ``AGREE``) and none the moment leaves silent
-  (``by_content``). Where the observation is no wider than the code, the key also joins the
+  also holds each of its fields as the moment does (a sound or the question alike, cosine
+  ``AGREE``; any other field the same again, cosine ``REVISE``) and none the moment leaves
+  silent (``by_content``). Where the observation is no wider than the code, the key also joins the
   observation's own identity (``LearnedCode.IDENTITY``), as every memory's key does there. The
   code reads the senses at the scale they are given in. With a fixed code (``code=units``) the
   key is that code of the senses, each at unit length and its fields alike within it, and it
@@ -41,7 +42,8 @@ each moment where its senses meet. With ``bound`` it keeps records of its moment
   whose moments share fields nearest the moment's (the paid records with one sound stand for the
   fields all of them hold alike, a field where they differ left out; a match of ``ANSWER`` or
   more, above every other sound's; a refused record of that sound that holds each of those
-  fields as this moment does refuses it), else the heard sound the records bring back where the
+  fields as this moment does refuses it where the moment lies at least as near that record as
+  the nearest of the sound's paid ones), else the heard sound the records bring back where the
   moment holds none, else a sound drawn from the distinct sounds the records hold, each one
   chance (a babble). Both pass over sounds refused at moments like this one: a heard sound
   refused gives way to the one the rest of the records it was read from hold alike. A moment like
@@ -417,10 +419,13 @@ class BoundRecords:
         is the mean cosine, over those fields the moment holds, of the moment's field to the
         group's mean, a field where its records differ (a place) left out; a refused record
         whose sound the group holds and which holds each of those fields as the moment does
-        (cosine ``AGREE``) refuses the group for it: one said of a thing that differs in a
-        field the group shares (another colour) leaves the group to answer. The best group
-        answers where its match is ``ANSWER`` or more and above every other's; None where none
-        does.
+        (cosine ``AGREE``) refuses the group for it where the moment lies at least as near it
+        as the nearest of the group's own paid records (the sum of the cosines of those
+        fields, each at its weight): one said of a thing that differs in a field the group
+        shares (another colour) leaves the group to answer, and so does one said of a thing
+        that only looks like the things the sound was paid at (an orange thing called red),
+        which refuses the sound there and not at them. The best group answers where its match
+        is ``ANSWER`` or more and above every other's; None where none does.
 
         Where the records have a ``question`` field and the moment holds it, only the records
         asked that question (cosine ``AGREE``) answer and refuse, and the question is no field
@@ -484,12 +489,14 @@ class BoundRecords:
                 match = round(float(np.dot(weight, alike)) / max(sum(weight), top), 12)
             else:
                 match = float(np.mean(alike))
+            # how near the group's own paid records come to the moment, on what they share
+            nearest = max(round(float(np.dot(weight, self._likeness(values[k], row, shared))), 12)
+                          for k in group)
             for k in refused:
                 if float(_unit(sounds[k]) @ _unit(sounds[group[0]])) < self.AGREE:
                     continue
-                same = [float(_unit(values[k, self.fields[f][0]:self.fields[f][1]])
-                              @ _unit(row[self.fields[f][0]:self.fields[f][1]])) for f in shared]
-                if min(same) >= self.AGREE:
+                same = self._likeness(values[k], row, shared)
+                if min(same) >= self.AGREE and round(float(np.dot(weight, same)), 12) >= nearest:
                     match = -1.0  # said here and not paid
                     break
             if match > best_match:
@@ -499,6 +506,11 @@ class BoundRecords:
         if best is None or best_match < self.ANSWER or best_match <= second:
             return None
         return np.asarray(sounds[best].mean(axis=0))
+
+    def _likeness(self, value: np.ndarray, row: np.ndarray, fields: list[str]) -> list[float]:
+        """The cosine of a record's ``value`` to the moment ``row`` on each of ``fields``."""
+        return [float(_unit(value[a:b]) @ _unit(row[a:b]))
+                for a, b in (self.fields[f] for f in fields)]
 
     def _attention(self, ask: np.ndarray, fields: list[str]) -> dict[str, float]:
         """What the question ``ask`` (at unit length) asks about, for each of ``fields``, from 0
@@ -702,11 +714,17 @@ class BoundRecords:
                     awaited: np.ndarray) -> Any:
         """The judge of which candidate records a moment of ``value`` may revise: with a
         ``voice`` field those whose said sound is the moment's (both silent, or alike at cosine
-        ``AGREE``); with ``by_content`` those that hold each field the moment holds alike (cosine
-        ``AGREE``) and no field it leaves silent; and of the ``awaited`` records those
-        that hold the moment exactly."""
+        ``AGREE``); with ``by_content`` those that hold each field the moment holds as the
+        moment does and no field it leaves silent: a sound or the question alike (cosine
+        ``AGREE``), any other field the same again (cosine ``REVISE``), so a thing that only
+        looks like the record's (an orange ball beside a red one) is another event with a
+        record of its own, and what is said of it and refused leaves the other's pay; and of
+        the ``awaited`` records those that hold the moment exactly."""
         store = self.store
         own = value.astype(store.dtype)
+        alike_in_kind = {self.question}
+        if self.voice is not None:
+            alike_in_kind |= {self._voice_field(), self.heard}
 
         def revisable(slots: np.ndarray) -> np.ndarray:
             held = np.asarray(store.values[slots])
@@ -723,14 +741,15 @@ class BoundRecords:
                     alike = sounds @ sound >= self.AGREE * norms
                     out &= ~silent & alike
             if self.by_content:
-                for first, last in self.fields.values():
+                for name, (first, last) in self.fields.items():
                     part = np.asarray(held[:, first:last], dtype=np.float64)
                     own_part = np.asarray(value[first:last], dtype=np.float64)
                     if not np.any(own_part):
                         out &= ~np.any(part, axis=1)
                         continue
+                    least = self.AGREE if name in alike_in_kind else self.REVISE
                     norms = np.linalg.norm(part, axis=1) * float(np.linalg.norm(own_part))
-                    out &= (norms > 0) & (part @ own_part >= self.AGREE * norms)
+                    out &= (norms > 0) & (part @ own_part >= least * norms)
             if len(awaited):
                 waiting = np.isin(slots, awaited)
                 if waiting.any():

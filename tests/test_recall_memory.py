@@ -207,6 +207,9 @@ def _taught(brain):
 # 0.108.1) and the two phases that score a sampled act run their whole eligibility budget:
 # every checkpoint saves the new steps, and the lives that learn from outcomes read new acts
 # and efficacies.
+# Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
+# credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
+# value reads as recorded before.
 FOUNDERS = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -214,8 +217,8 @@ FOUNDERS = {
         "digest": "8d42b245bdc9b36499675f913258d4ca9e532a91ad39a0bda82b666e4a441837",
         "acts": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1],
         "format": "cadence-brain/1",
-        "names": "cf4f510fd7745ee140166219a1a6e0af36750c92b9eb41a38f9262d2272f7dda",
-        "checkpoint": "3d3f627ad893daf6a490014d9ea1c570812c345ffe1ddd069365f253bde948c1",
+        "names": "a6ed98291d45f649c6219e13872602f99280ae1a942a27fc4f7cf4e1c548c253",
+        "checkpoint": "12ef6b67f74162b87904face52ea9b7a2ab8d17faa831097599bb4d747173b66",
     },
     "lived": {
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True,
@@ -225,8 +228,8 @@ FOUNDERS = {
         "digest": "30f4eae2e5b61512953080495ae1fef24fd5555d837fb4570d46e43af38d4582",
         "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1],
         "format": "cadence-brain/1",
-        "names": "73388bfd03b1d7badf6c3be759e8376562d96c9f4052822b96f76e880a7dafef",
-        "checkpoint": "b228fc38e902a7d55e98f2bcae58ae0715938fee921b9eae69ee553bf7087aa4",
+        "names": "348425b31ae2693bfdf60b8cd97d46087fba20fd8302a6bbb24784d4d20e12fe",
+        "checkpoint": "14351e969c4992e96add619b01928530048e9c0bcf8194e966377357caa1c458",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True,
@@ -235,8 +238,8 @@ FOUNDERS = {
         "digest": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
         "format": "cadence-brain/1",
-        "names": "1c418d7da8207299c6e8058e90cd3f627a6c3119a3287e65090a2cbd06ed603a",
-        "checkpoint": "c51a50bb31e86f4059434cdc528778d3bf6b390b34893a3c9bb36f53210c2e38",
+        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
+        "checkpoint": "d8918ec5c81dfb9a2ecd7e5d68bab1512a3b2e1767397ff4d543fb0313125277",
     },
     "taught": {
         "build": (16, 8, {"modules": (64,), "lateral": 0.0, "seed": 1,
@@ -248,7 +251,7 @@ FOUNDERS = {
                  4, 0, 6, 4, 4, 0, 0, 4],
         "format": "cadence-brain/1",
         "names": "22097597c1a2febccbca3fd13f4eb304480cee327bc4ff19339470e9ea42b49d",
-        "checkpoint": "6a2a187f652a5686b178826bb8997194a9f4fa7ba671b520e6605c130370779b",
+        "checkpoint": "2db7209fb9ebd55ba2e16c04b7201a45724d13fc9960b1ce551f2dc85795c32c",
     },
 }
 

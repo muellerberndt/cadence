@@ -1,5 +1,87 @@
 # Changelog
 
+## 0.110.0 - 2026-12-16
+
+### Changed
+
+- **The reward step of a composed brain is taken about the usual, over the energy of its
+  credit.** Until 0.109.0 the actor added `eta * dopamine * eligibility` to every synapse. Most
+  of an eligibility is the activity every moment shares, so over a long life the outcomes of all
+  situations summed into one drift that favoured one act, and a brain that had learned a task by
+  reward or by lessons lost it while it went on living. The composed actor now takes the credit
+  each synapse has beyond its share of the usual, lets a bias take back the drive its neuron's
+  synapses gained at the usual activity, and steps `eta * dopamine * g / (1 + |g|^2)`, with `g`
+  the whole credit of the outcome. The critic reads every region but the motor cortex (the
+  association region alone before), about the same usual activity, and the value of a usual
+  moment is counted from the mean outcome, so the first outcomes of a life are not read as
+  surprises. Dopamine saturates at 10 (1 before): with the step bounded by its own energy, a
+  rare outcome of ten counts in full, in the mean outcome too. The rates keep their names and
+  composed values (`actor_eta` 0.1, `actor_eta_bias` 0.01, `actor_eta_critic` 0.3). The same
+  rule runs on the host, torch, MLX, `cd.Lives` and in a browser (`cadence_kernel.wasm`, now kernel
+  ABI 3: a page takes this release's module), and in an `ActorCritic` built by hand, whose
+  `dopamine_cap` stays 1.0 and whose `ActorCriticConfig(centred=False)` is the step before.
+  [docs/reward.md](docs/reward.md) gives the rule and the settings,
+  [docs/life.md](docs/life.md#three-lives-from-end-to-end) three lives raised on it from end to end,
+  and the [continuing-life
+  chamber](benchmarks/continuing_life/README.md#every-reward-chamber-on-01100) every reward
+  chamber beside 0.109.0. One reading falls: a reward fifty moments late is learned by 1 founder
+  of 12 as composed (11 before) and by 12 with the horizon named
+  ([docs/reward.md](docs/reward.md#a-reward-many-moments-after-the-decision)).
+- **A saved brain continues under the rule it was saved with.** A file of 0.109.0 or earlier loads
+  with the plain step, the critic's reading region and the dopamine bound its file holds, and goes
+  on to the bit; `reward=ActorCriticConfig(centred=False, dopamine_cap=1.0, ...)` composes that actor
+  anew. A file of a composed brain saved by this release is refused by 0.109.0.
+- **The want heat reads the reward's drop alone.** An aroused brain samples one motor slot at
+  `1 + heat * drop` times its base temperature, `drop` the recent reward's shortfall below the
+  long-run reward in reward scales (`Arousal.drop`, the want's first term), where 0.109.0 read
+  the whole want with the need's and the scaled need's unmet shares. A need that stays unmet
+  still rouses the brain and keeps it learning, at its base temperature. On the
+  [continuing-life chamber](benchmarks/continuing_life/README.md#readings)'s `live` arm (a need of
+  0.8 of the optimum, ten founders) a five-step chain reads .115 against .029 with the heat on the
+  whole want, a lookup of 11 situations .974 against .791 and the forage alternation .464 against
+  .211, and the key-door nursery holds on 22 of 24 lives against 10. The founder `heat` stays
+  2.0, and 0 still removes the widening. The guide is
+  [docs/life.md](docs/life.md#routine-and-repair-live).
+
+### Added
+
+- **`actor_keep`: a choice that lasts.** With `Brain.compose(actor_keep=k)`, and through `retune`,
+  each motor neuron keeps the share `k` of the noise its choice was drawn with, so a choice lasts
+  about `1 / (1 - k)` moments while each act is still drawn from the policy's own probabilities. It
+  suits worlds where one act pays only when it is held (walking to a tree); the composed 0 draws
+  every act afresh. The guide is [docs/reward.md](docs/reward.md#a-choice-that-lasts-opt-in).
+
+### Fixed
+
+- **A word refused at a look-alike keeps its answer where it was paid**
+  (`Brain.compose(bound=records, voice=...)`). Two rules of the records let one refusal take a
+  taught word from the things it was paid at. A refused record of a sound refused the sound's
+  group at every moment that held the group's shared fields alike (cosine .8), so "red" said of
+  an orange ball and refused also silenced "red" at the red things, and a newer word answered
+  in its place. It now refuses the group only where the moment lies at least as near the refused
+  record as the nearest of the group's own paid records, on the fields the group shares, each at
+  the weight the question gives it. And under a learned code a moment was the same event as a
+  record that held each field alike at cosine .8, so the refused moment at the orange ball
+  revised the red ball's paid record and the refusal fell on it. A field other than a sound or
+  the question now has to be the same again (cosine .95, the bar the key has). In a school of 16
+  words on 15 things followed by 21 new words, each taught on one thing, the 89 pairs taught
+  were read right at 0.79 to 0.88 at the end on five founders, and at 0.97 to 1.00 with both
+  rules, at the same three asks a new word. Records and files are unchanged; a brain answers
+  differently only where a refused record of a sound lies farther from the moment than a paid
+  one.
+- **`retune(actor_entropy=k)` in a running life.** The outcome of the act already under way raised
+  "actor entropy needs the sampled act's policy" with its credit half taken in. That act was drawn
+  without the term and now steps without it; the acts after it carry it.
+
+### Documentation
+
+- **Teaching before life and learning during a life are separate guides.**
+  [docs/teach.md](docs/teach.md#a-nursery-before-life) holds the nursery: lessons, trying alone,
+  when to stop. [docs/life.md](docs/life.md#learning-during-a-continuing-life) holds the life on
+  reward: the settings to name for it, how a life ends, the pitfalls and their remedies. The
+  passages of [docs/reward.md](docs/reward.md) on rates, exploration and long delays are shorter
+  and give this release's readings.
+
 ## 0.109.0 - 2026-12-14
 
 ### Added

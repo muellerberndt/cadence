@@ -26,7 +26,7 @@ compares it with networks trained by backpropagation.
 ## Install
 
 ```sh
-python -m pip install cadence-net==0.109.0
+python -m pip install cadence-net==0.110.0
 ```
 
 Cadence needs Python 3.11 or later and NumPy. Optional extras add speed and hardware:
@@ -37,10 +37,10 @@ Cadence needs Python 3.11 or later and NumPy. Optional extras add speed and hard
 | `[accel]` | PyTorch | NVIDIA GPUs (CUDA) |
 | `[apple]` | MLX | Apple silicon GPUs |
 
-For example `python -m pip install "cadence-net[fast]==0.109.0"`. From a checkout of the
+For example `python -m pip install "cadence-net[fast]==0.110.0"`. From a checkout of the
 repository, run `python -m pip install -e .` at its root. A new brain picks the fastest backend
 the machine has for its size by itself ([backends](backends.md)). The
-[v0.109.0 documentation](https://github.com/muellerberndt/cadence/blob/v0.109.0/docs/README.md)
+[v0.110.0 documentation](https://github.com/muellerberndt/cadence/blob/v0.110.0/docs/README.md)
 is pinned to the release tag.
 
 ## Your first brain
@@ -98,7 +98,8 @@ Each idea builds on the one before. [Start here](start.md) shows each with a run
 Then, as your brain needs them:
 
 - [A continuing life](life.md): `live` and when it learns, refusals, outcomes that arrive
-  later, surprise and the focus, imagination, resets and saved continuation.
+  later, learning from reward during a life, surprise and the focus, imagination, resets and saved
+  continuation.
 - [Parts of a brain](modules.md): the catalogue of every part a brain can be built from, whole
   brains composed for a purpose, and the modules that arrive as files.
 - [Train a brain](teach.md): lessons, rewards, distillation, rare classes, curricula, rates,
@@ -135,6 +136,8 @@ Then, as your brain needs them:
 | To choose the parts of a brain for a purpose: a transcriber, an agent that remembers facts, a body that reaches | the catalogue of parts, each with how it joins a brain | [Parts of a brain](modules.md) |
 | To train on a dataset, a teacher, rewards or another brain | `lesson`, `step`, `targets=`, `weights=` | [Train a brain](teach.md) |
 | The world to pay for good actions | `step(reward=...)`, `live`, `actor_eta` | [Learning from reward](reward.md) |
+| A creature that goes on learning from reward and keeps what it can do | `apical=0.1`, `actor_gamma`, `actor_entropy`, `actor_keep` | [Learning during a continuing life](life.md#learning-during-a-continuing-life) |
+| To teach a creature a skill by lessons before its life begins | `lesson`, `act(greedy=True)` | [A nursery before life](teach.md#a-nursery-before-life) |
 | A memory for a task | the comparison table | [Memory](memory.md) |
 | To read several facts together and learn repeated answers from reward | `recall_heads`, `recall_strength`, `recall_importance`, `recall_consolidation` | [Multiple heads and consolidation](memory.md#multi-head-consolidation) |
 | Senses: images, continuous readings, codes | image `inputs`, `cd.PopulationCode`, `code=units`, `learned_code=units` | [Senses](senses.md) |

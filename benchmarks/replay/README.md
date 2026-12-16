@@ -68,6 +68,9 @@ number of decisions, and that settings change only the named parameters.
 
 ## Measured: a 40-decision day, three rounds, five seeds
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 The rows of `defaults`, `trace-1-0.8`, `trace-off`, `no-memory`, `no-cost` and `reward/5` ran on the
 release source of 0.109.0 (commit c203ca5c) (the composed actor at a step of 0.1, bias 0.01), on an
 AWS c8g (Graviton, Python 3.11, NumPy path), one core a life. The rows marked 0.73.1 ran on Cadence

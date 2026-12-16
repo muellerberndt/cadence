@@ -273,6 +273,9 @@ the consolidated brains keep the skill and leave them no more than the frozen tw
 
 ## Readings on 0.109.0
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 The composed actor step is 0.1 with a bias step of 0.01 from 0.109.0 (it was 1.0 and 0.05). The
 arms of the [life](#life) whose actor takes reward steps were read again at that step, on the
 source of 0.109.0 before its release (version string 0.108.1): the same founders, worlds,

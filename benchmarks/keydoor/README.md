@@ -17,6 +17,9 @@ same information and uniform-random actions. It establishes no default. Read
 
 ## Evidence status after review
 
+The composed reward step changed in 0.110.0: [its readings beside
+these](../continuing_life/README.md#every-reward-chamber-on-01100).
+
 All historical protocols and compressed receipts remain byte-for-byte unchanged. The two
 `key-door/1` freezes and the `key-door/3` freeze failed their declared gates. Their tables
 below describe their pinned sources. The `/1` world coupled action-dependent food draws,

@@ -53,7 +53,8 @@ def test_device_learn_matches_host_learn_with_observed_done_and_bootstrap() -> N
 def test_bootstrap_value_enters_the_dopamine_of_a_truncated_row() -> None:
     c, _, _ = _setup()
     rng = np.random.default_rng(1)
-    # eta_critic zero: the value read after learn is the value the dopamine was computed with
+    # eta_critic zero: the critic after learn is the one the dopamine was computed with, its
+    # constant moved by what the outcome made a usual moment worth
     agent = _agent(
         "cpu", cd.ActorCriticConfig(gamma=0.9, lam=0.8, eta=0.5, eta_critic=0.0, dopamine_cap=0.0)
     )
@@ -61,10 +62,10 @@ def test_bootstrap_value_enters_the_dopamine_of_a_truncated_row() -> None:
     agent.act(d0)
     assert agent._pending is not None
     value = agent._pending[3].copy()
-    reward = np.array([1.0, 2.0, 3.0])
+    reward, before = np.array([1.0, 2.0, 3.0]), agent.b_critic
     report = agent.learn(reward, np.array([False, True, True]), d1, bootstrap=np.array([0.0, 5.0, 0.0]))
     assert agent.state is not None
-    next_value = agent.value(agent.state)
+    next_value = agent.value(agent.state) - (agent.b_critic - before)
     expected = reward + 0.9 * np.array([next_value[0], 5.0, 0.0]) - value
     assert report["dopamine"] == pytest.approx(expected.mean())
     assert report["delta"] == pytest.approx(np.abs(expected).mean())

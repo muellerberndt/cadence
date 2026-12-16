@@ -172,11 +172,17 @@ synapse, for a `Learner(tie_groups=...)` of your own.
 ### The apical compartment
 
 Set `Brain.compose(..., apical=fraction)` for a chain of several reciprocal processing
-regions. Without it, each region hears the region above through the reverse half of the pair
+regions, and for a brain that lives on reward. Without it, each region hears the region above through the reverse half of the pair
 that carries its own output up. Summed with the bottom-up input, that top-down input closes a
 loop whose gain grows with the weights. Near the critical gain the settle slows and the region
 carries an echo of the answer instead of a representation of its input, so a second module adds
 little to the first.
+
+In a life on reward the same loop runs between the association and the motor region, and a trained
+brain can hold two settled answers to one situation: a solved task lapses on the moments that fall
+into the other one. `apical=0.1` leaves one answer ([the settings of a
+life](life.md#the-settings-of-a-life)). The reward step reads each region's credit at its whole size,
+so quiet feedback slows no region.
 
 The compartment lands the top-down half of every reciprocal pair between two regions apically,
 as the areas above a cortical pyramidal cell reach its apical tuft. The regions are the

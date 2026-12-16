@@ -158,7 +158,8 @@ def test_an_outcome_reads_the_scale_before_it_enters_and_the_heat_the_scale_as_i
             max(law_want(gene, after), unmet(k * after, gene.recent)) if after > 0.0
             else law_want(gene, after)
         )
-        assert gene.heat == 1.0 + 2.0 * gene.want
+        assert gene.drop == law_want(gene, after)  # the heat reads the drop: a need adds none
+        assert gene.heat == 1.0 + 2.0 * gene.drop
         exceeded += before > 0.0 and want > law
     assert exceeded > 0
 
@@ -256,11 +257,12 @@ def law_readings() -> dict[str, tuple[list[list[Any]], dict[str, Any]]]:
 
 # Recorded on main at c7dc2f0: the law's readings on the stream above; its saved state is
 # the one of main in the layout of ``cadence-arousal/4``. Re-recorded at the founder need
-# scale 0.1 (issue 198).
+# scale 0.1 (issue 198), and for the heat read from the reward's drop: only the heat column
+# of the readings moved, the saved state did not.
 LAW: dict[str, tuple[str, str]] = {
-    "founder": ("636f4e4c64d77ca7fca23131a128f277179c28f92d6a72f7d35b44a9b303a942",
+    "founder": ("05e7abd0b3a6c6c83cd24be8d98cab54b6010e3d9dc284618bc03fc52f920f80",
                 "d5aedc61ceadc9800fe5f917c86b836c1998375c6921829475a970766de82d6b"),
-    "needy": ("f41e6fd01cacac4128368ce8d3cbb6b0e5d785f15edd2ca501d023913ba82066",
+    "needy": ("c72e91501b84d504a3f724f4b21f6257f56c0b6ed23a29c4eba5e3abfd0c82cc",
               "c3406214ca4f0789c3d166533ef3d98b29517be874a0da55c2ad6868412fc5e4"),
 }
 

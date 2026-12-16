@@ -397,3 +397,42 @@ def test_a_refused_sound_is_refused_only_where_the_moment_holds_what_its_group_s
     asked = row(red, shape)
     sound = records.say(asked, key(asked))
     assert records.said_from != ["said"] or float(sound[0] @ said["red"]) < 0.5
+
+
+def test_a_refusal_at_a_look_alike_leaves_the_sound_where_it_was_paid():
+    # "red" paid on two red things; "red" said of an orange thing, whose colour lies past AGREE
+    # to red, and not paid: the orange thing is refused it, the red things still say it, for
+    # their own paid records lie nearer them than the refusal does
+    named = {"eyes": {"colour": (0, 4), "size": (4, 6)}, "asked": (6, 10), "ear": (10, 14),
+             "voice": (14, 18)}
+    red, also_red = np.array([1.0, 0, 0, 0]), np.array([0.98, 0.2, 0, 0])
+    orange = np.array([0.9, 0.436, 0, 0])
+    size, colour, sound_of_red = np.array([1.0, 0.2]), np.eye(4)[0], np.eye(4)[0]
+    assert float(orange @ red) >= BoundRecords.AGREE
+
+    def row(hue, said=False):
+        out = np.zeros(18)
+        out[0:4], out[4:6], out[6:10] = hue, size, colour
+        if said:
+            out[14:18] = sound_of_red
+        return out[None]
+
+    records = BoundRecords(named, 24, 18, 64, voice="voice", heard="ear")
+
+    def key(moment, event=None):  # each telling an event of its own: a record each
+        out = np.zeros((1, 24))
+        out[0, :18] = moment[0]
+        if event is not None:
+            out[0, 18 + event] = 1.5
+        return out
+
+    for event, (hue, reward) in enumerate(((red, 1.0), (also_red, 1.0), (orange, 0.0))):
+        records.hear(row(hue, said=True), key(row(hue, said=True), event))
+        records.pay([reward])
+    assert records.refused[:3].tolist() == [False, False, True]
+    for hue in (red, also_red):
+        sound = records.say(row(hue), key(row(hue)))
+        assert records.said_from == ["said"] and float(sound[0] @ sound_of_red) > 0.99
+    sound = records.say(row(orange), key(row(orange)))
+    assert records.said_from != ["said"] or float(sound[0] @ sound_of_red) < 0.5
+

@@ -21,26 +21,65 @@ move breaks a sequence).
 ## Readings
 
 Mean payment of the last 1,000 moments, founders 1 to 5 (lookup 6,000 moments, forage 8,000,
-chain 12,000), on the source of 0.109.0 before its release, NumPy path, one core each:
+chain 12,000), one core each. *Quiet* is `apical=0.1, actor_eta=0.3, actor_eta_bias=0.03`:
 
-| World | Composed actor (`actor_eta` 0.1, bias 0.01) | `actor_eta=1.0, actor_eta_bias=0.05` | Linear actor-critic | Q-table |
-| --- | --- | --- | --- | --- |
-| `lookup` | 0.879, 0.743, 0.862, 0.814, 0.849 | 0.499, 0.340, 0.316, 0.123, 0.439 | 0.951, 0.868, 0.852, 0.920, 0.862 | 0.243, 0.252, 0.428, 0.266, 0.170 |
-| `forage` | 0.463, 0.468, 0.469, 0.468, 0.468 | 0.473, 0.475, 0.002, 0.003, 0.004 | 0.498, 0.494, 0.497, 0.496, 0.499 | 0.456, 0.449, 0.454, 0.451, 0.454 |
-| `chain` | 0.055, 0.021, 0.173, 0.040, 0.162 | 0.007, 0.053, 0.023, 0.004, 0.001 | 0.192, 0.193, 0.194, 0.190, 0.190 | 0.182, 0.181, 0.184, 0.181, 0.180 |
+| World | Composed actor | Quiet | `actor_eta=1.0, actor_eta_bias=0.05` | Linear actor-critic | Q-table |
+| --- | --- | --- | --- | --- | --- |
+| `lookup` | 0.735, 0.694, 0.750, 0.741, 0.722 | 0.800, 0.818, 0.828, 0.789, 0.777 | 0.920, 0.817, 0.636, 0.884, 0.668 | 0.951, 0.868, 0.852, 0.920, 0.862 | 0.243, 0.252, 0.428, 0.266, 0.170 |
+| `forage` | 0.431, 0.463, 0.461, 0.458, 0.436 | 0.463, 0.467, 0.473, 0.440, 0.465 | 0.318, 0.001, 0.007, 0.306, 0.003 | 0.498, 0.494, 0.497, 0.496, 0.499 | 0.456, 0.449, 0.454, 0.451, 0.454 |
+| `chain` | 0.089, 0.025, 0.025, 0.095, 0.095 | 0.173, 0.165, 0.169, 0.150, 0.174 | 0.189, 0.186, 0.158, 0.159, 0.175 | 0.192, 0.193, 0.194, 0.190, 0.190 | 0.182, 0.181, 0.184, 0.181, 0.180 |
 
-- The step of 1.0, the composed founder until 0.108.1, finds the alternation on `forage` and
-  then loses it on founders 3, 4 and 5 (their curves by 500 moments reach 0.47 and fall to 0.00).
-  On `lookup` it holds one action for hundreds of moments at a time: its curve swings between
-  0.1 and 0.7.
-- The composed step learns `lookup` and `forage` as the linear actor-critic does: within 0.13 of
-  it on `lookup` (founder 3 above it) and 0.03 below it on `forage`. On `lookup` founders 2 and 4
-  dip in their last 500 moments (to 0.63 and 0.76, from 0.86 and 0.87).
-- Credit four moments before its payment is where the composed actor lags: founders 3 and 5
-  reach the chain within 12,000 moments; the other three end at 0.02 to 0.06, where random moves
-  pay about 0.02.
+- Quiet feedback at three times the composed rate learns all three worlds on every founder, the
+  chain included, whose first step lies four moments before its payment.
+- The composed actor learns `lookup` and `forage` on every founder and is still climbing on
+  `lookup` and on the chain when these lives end.
+- The step of 1.0 finds the alternation on `forage` and loses it again on every founder; on
+  `lookup` its curve falls back for hundreds of moments at a time.
+- On 0.109.0 the composed actor read 0.74 to 0.88, 0.46 to 0.47 and 0.02 to 0.17.
 - The Q-table is a weak reference on `lookup`, where every wrong action also earns the
   discounted value of the next situation; it is quoted for `forage` and `chain`.
+
+Through [`live`](../../docs/life.md#routine-and-repair-live) (the arm `live`: the composed brain with
+arousal and a need of 0.8 of the world's optimum, twice the moments), founders 1 to 10, mean and range:
+`lookup` 0.974 (0.927 to 1.000), `forage` 0.464 (0.386 to 0.500), `chain` 0.115 (0.023 to 0.161). With the
+want's heat on the unmet need as well, as it was until 0.109.0, the same lives make 0.791, 0.211 and 0.029.
+
+## Every reward chamber on 0.110.0
+
+The composed reward step of 0.110.0 is taken about each neuron's usual activity and over the energy
+of its credit ([the rule](../../docs/reward.md#eligibility-traces-and-dopamine)). Each row is that
+chamber's own protocol, on the same founders and seeds for every brain, one core a life:
+
+| Chamber | Reading | 0.109.0 | Composed | Quiet |
+| --- | --- | --- | --- | --- |
+| [Odour nursery](../reversal/README.md), `live` | lives passing every check, of 24 | 22 | 24 | 23 |
+| The same, every outcome learned | the same | 4 | 1 | 0 |
+| [Bandit with reversal](../credit/README.md#preservation) | lives winning every block, of 24 | 24 | 23 | 23 |
+| [Contextual bandit](../credit/README.md#preservation) | seeds, of 24 | 24 | 24 | 24 |
+| [Delayed response](../credit/README.md#preservation) | seeds, of 24 | 21 | 17 | 24 |
+| [Key-door nursery](../keydoor/README.md), `live`, the critic at 0.3 | lives, of 24 | | 22 | 22 |
+| The same, the critic at the protocol's 5 | the same | 15 | 19 | 18 |
+| [Extinction](../extinction/README.md), failures pay 0 | reversals learned, of 24 | 3 | 11 | |
+| The same with `memory_extinction=0.5` | the same; median lag | 18; 72 to 87 | 24; 31 | |
+| [Chains](../context_key/README.md) whose stages look alike | passes of 96, the hold against none | 38 against 13 | 47 against 19 | |
+| Chains whose stages show | the same | 95 against 95 | 96 against 96 | |
+| Chains whose right action changes nothing visible | the same | 0 against 3 | 2 against 10 | |
+| The same, misses cost 0.05 | passes of 48, `"punished"` against none | 18 against 10 | 20 against 13 | |
+| [Two cues](../credit/README.md), one answer, 0, 1 and 2 events between | founders at .90, of 12 | 6, 6, 6 of 6 | 12, 12, 9 | |
+| The same without the recall memory | the same | 1 of 18, 0 of 6, 0 of 6 | 2, 0, 0 | 10, 2, 0 |
+| [Delayed credit](../delayed_credit/README.md), the key-door 10 and 50 moments late | founders at .90 after 4,096 episodes, of 12 | 12, 11 | 11, 1 | 12, 4 |
+| The same, the T-maze 10 moments late | the same | 7 | 10 | 11 |
+| The key-door 50 moments late at `actor_gamma=0.98` | the same | 12 | 7 | 11 |
+| The same with `apical=0.1, actor_entropy=0.02` | the same | | 12 | 12 |
+| The T-maze 50 moments late with `actor_hold=1.0` | the same, of 6 | 6 | 6 | |
+| [Forager](../forager/README.md#life), a taught brain living on | plants a body in 100 moments, 8 founders | 3.50 | 3.94 | |
+| The same with the settings that keep the skill | the same | 6.00 | 6.24 | |
+| [Night replay](../replay/README.md) after 40 and 144 decisions | cue agreement after the night | 1.00, 1.00 | 1.00, 1.00 | |
+| [Aim](../actor_latch/README.md), fresh founders | return of the last quarter; founders above the newborn | +0.646; 5 of 6 | +0.905; 6 of 6 | |
+
+An empty cell was not read. The forager's two columns come from two sets of taught brains: their
+frozen twins eat 5.77 and 6.29. `preservation.py` of the two-cue chamber reads the first seven rows
+(`--settings '{"apical": 0.1, "actor_eta": 0.3, "actor_eta_bias": 0.03}'` for the last column).
 
 ## Run
 
@@ -48,5 +87,6 @@ chain 12,000), on the source of 0.109.0 before its release, NumPy path, one core
 PYTHONPATH=src python benchmarks/continuing_life/run.py forage composed 1
 ```
 
-Arms: `composed`, `composed_step1`, `linear`, `qtable`. A line prints the mean payment of the
+Arms: `composed`, `quiet` (`apical=0.1` at the composed rates), `quiet_fast` (*Quiet* above),
+`composed_step1`, `live`, `linear`, `qtable`. A line prints the mean payment of the
 last 1,000 moments and the curve by 500 moments.

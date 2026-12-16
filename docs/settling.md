@@ -578,7 +578,7 @@ Fit scaling and encodings on training data. The `Learner` operations:
 | `free(drive, warm=None)`, `nudged(drive, free, target, sign=1.0, weight=None)` | one phase; `sign=-1.0` is the opposite phase; `targets(labels)` builds the per-neuron target, `soft_targets(p)` that of a `(batch, outputs)` distribution |
 | `contrast(free, nudged, opposite=None)`, `contrast_rows(...)` | the per-synapse and per-neuron terms divided by `beta` or `2 beta`, batch mean or per row |
 | `update(free, nudged, opposite=None)` | momentum, normalization and the step from supplied states |
-| `apply(delta_scale, delta_bias)` | a precomputed step through masks, synapse rates, tying and the cap |
+| `apply(delta_scale, delta_bias, usual=None)` | a precomputed step through masks, synapse rates, tying and the cap |
 | `predict(drive)`, `accuracy(drive, labels, batch=256)` | most active output per slot after a free phase; fraction correct over rows and slots |
 
 `LearnedState` holds the `free`, `nudged` and `opposite` states and `taught`. An update costs

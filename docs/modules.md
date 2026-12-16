@@ -154,7 +154,7 @@ the others, and the motor reads the last one.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [The association region](tune.md#brain) | The brain's interpretation of the moment, which the motor and the memories read | `modules=(64,)`: the last width is the association | its settled activity, which the next settle starts from | yes, by lessons and rewards | blank | at birth: its width is fixed; by region (`association`) | Spoken words: an association of 64 holds the word at .431 where its fields hold .626, and one of 256 holds .575 ([spoken phrases](../benchmarks/spoken/README.md), [#303](https://github.com/muellerberndt/cadence/issues/303)) |
 | [A chain of regions](tune.md#deep-brains) | Features of features | `modules=(128, 64, 64, 64)` with `apical=0.25` and `teaching="deep"` | each region's settled activity | yes | blank | at birth: `grow` refuses a new region; by region (`module_0`, `module_1`, ...) | Held-out rows after 4,000 lessons: one region .58, two .66, three .81, four .86, against .89 for a network of two hidden layers trained by backpropagation ([depth](../benchmarks/depth/README.md)) |
-| [The apical compartment](anatomy.md#the-apical-compartment) | Keeps the input from above below a share of each region's own input, so stacked regions learn | `apical=fraction` | nothing | no: it is a rule of the settle | fixed | at birth; a graft needs the same compartment in both brains | The chain's reading above is taken with it |
+| [The apical compartment](anatomy.md#the-apical-compartment) | Keeps the input from above below a share of each region's own input: stacked regions learn, and a brain that lives on reward keeps one answer to a situation | `apical=fraction`: `0.1` for [a life on reward](life.md#the-settings-of-a-life), `0.25` for a chain of regions | nothing | no: it is a rule of the settle | fixed | at birth; a graft needs the same compartment in both brains | A delayed response learned from reward lapses in 8 of 24 lives without it and in none with it; the chain's reading above is taken with it |
 | [A wide association](tune.md#wide-brains) | More items, distractors or classes held at once | `modules=(256,)`; a new brain steps at its width by itself | its settled activity | yes | blank | at birth; by region | Grammar chamber at 256 neurons: paths .96 with the steps at its width against .94 at whole steps, the least life .81 against .67 ([wide brains](tune.md#wide-brains), [grammar chamber](../benchmarks/grammar/README.md)) |
 | [Observers](life.md#add-optional-observers) | Regions that read the processing regions, motor and earlier observers and return influence within the same settle (System 2) | `observers=(8,)` | their settled activity | yes | blank | at birth: `grow` refuses a new observer; by region (`observer_0`, ...) | A learned observer that reads the recall match and controls a second motor slot earns .686 per question against .684 for a fixed threshold with the same match, twelve founders ([System 2](../benchmarks/system2/README.md)) |
 | [Tied projections](tune.md#tied-projections-opt-in) | The same kind of thing in several places, read through one set of synapses | `tied={("sensory", "association"): (3, 1)}` | nothing | yes: the copies hold one efficacy and step by the mean of their steps | blank | at birth; a tied brain grows where no tied region gains neurons; `graft` refuses a tied brain | A band of places no lesson showed .977 against .947 untied, at 23,236 parameters against 47,812, twelve fresh founders ([pixel chamber](../benchmarks/pixels/README.md#the-third-run-the-pool-rows-tied)) |
@@ -313,8 +313,9 @@ are opt-ins that decide when it learns and what it keeps.
 | [Surprise lessons](teach.md#lessons-only-where-the-answer-differs) | Teach only the rows the brain answers wrong | a new brain holds `learning_surprise=True`; `learning_surprise_share=True` for wide brains | nothing | as lessons | | `retune` changes it | Width 1,024: with the share every life ends at .95 to .99, and without it every fresh life collapses at least once ([width sweep](../benchmarks/sequence/README.md)) |
 | [Rehearsal](teach.md#teach-several-types-in-sequence-rehearsal) | Types taught one after another are kept | `learning_rehearsal=1.0` | a reservoir of 512 lesson rows with their episodes | it replays lessons | empty | `retune` turns it on; a grown brain starts the reservoir afresh | Three cues taught in sequence: the first cue reads .994 to 1.000 with rehearsal and .32 to .74 without ([sequence battery](../benchmarks/sequence/README.md)) |
 | [The actor and the critic](reward.md#eligibility-traces-and-dopamine) | Learn from what the world pays: each synapse keeps a trace of what it did, and one prediction error turns the traces into changes | every brain: `step(observations, reward=r)`, `live`, or `act` then `learn` | an eligibility trace per stream, and the action that awaits its outcome | yes | blank | every brain; host's own | A reward a few choices later: fed at .92 at delays 2 and 5, and at .53 at delay 5 with `actor_lam=0` ([key-door chamber](../benchmarks/keydoor/README.md), [eligibility](memory.md#learned-weights-and-eligibility)) |
-| [Held credit](reward.md#a-reward-many-moments-after-the-decision) | A reward many moments after its decision, where the moments between look alike | `actor_hold=1.0`, at the composed actor step of 0.1 | each act's contrast until the episode ends | as the actor | | `retune` changes it | A T-maze of 50 moments: 6 of 6 fresh founders with the hold and the episodic choice, 2 of 6 without the hold ([delayed credit](../benchmarks/delayed_credit/README.md)) |
-| [Entropy in the actor's step](reward.md#exploration-over-long-reward-lives-opt-in) | Long lives of small rewards that lock onto one button | `actor_entropy=0.1` | a pending act's surprise | as the actor | | `retune` changes it; `cpu` and `mlx` only | An aiming world: +0.919 against the composed step's +0.646, six fresh founders ([long reward lives](../benchmarks/actor_latch/README.md), [#296](https://github.com/muellerberndt/cadence/issues/296)) |
+| [Held credit](reward.md#a-reward-many-moments-after-the-decision) | A reward many moments after its decision, where the moments between look alike | `actor_hold=1.0`, at the composed actor step of 0.1 | each act's contrast until the episode ends | as the actor | | `retune` changes it | A T-maze of 50 moments: 6 of 6 founders with the hold ([delayed credit](../benchmarks/continuing_life/README.md#every-reward-chamber-on-01100)) |
+| [Entropy in the actor's step](reward.md#exploration-over-long-reward-lives-opt-in) | A young life that has to find a chain of cheap acts: each act keeps the chance its cost leaves it | `actor_entropy=0.02` | a pending act's surprise | as the actor | | `retune` changes it; `cpu` and `mlx` only | A survival game whose fire takes six gathered pieces: sixteen brains of sixteen find it, and fifteen without the term ([three lives](life.md#three-lives-from-end-to-end)) |
+| [A choice that lasts](reward.md#a-choice-that-lasts-opt-in) | Skills made of many like acts in a row | `actor_keep=0.8` | each motor neuron's sampling noise | nothing: the policy that acts is the one that learns | | `retune` changes it | The Stone Age game: without it none of eight founders lives to the cap in 100 lives, with it all eight do |
 | [The value read](reward.md#decision-and-reset-contract) | The critic's value of a situation: what an episode cut by a time limit bootstraps from | `brain.value(observations)` | nothing: it reads and changes nothing | no | | every brain | |
 | [Arousal](life.md#routine-and-repair-live) | One creature that answers calmly and learns while young, surprised or wanting | `arousal=True`, then `live` and `wait` | its level, its reward references and its age, which `reset()` keeps | the law is fixed; it decides when the brain learns | fixed | at birth; host's own | 40 lives through a rule that turns over twice: 40 acquire it, 39 reverse, 39 return, 40 keep an unrelated skill ([odour nursery](../benchmarks/reversal/README.md)) |
 | [Maturity](reward.md#maturity-opt-in) | A brain that goes on learning keeps the skill it has | `maturity=True` | one slow variable, the use of its plasticity, and a noise scale per record | no: it scales the actor's steps and gates the store's writes | fixed | at birth; `grow` and `graft` keep the brain's own | A second skill met after the first: 51.9 points of the first lost at `memory_rate=1.0`, 41.6 at a new brain's 0.2, and 37.8 with maturity beside it, twelve fresh founders ([#169](https://github.com/muellerberndt/cadence/issues/169)) |
@@ -334,7 +335,7 @@ pupil.lesson(cues, answers)                                   # a lesson: the ri
 pupil.lesson(cues, targets=np.full((4, 2), 0.5))              # a distribution per row
 pupil.lesson(cues, answers, weights=np.array([1.0, 1.0, 1.0, 3.0]))   # the last row counts thrice
 
-player = Brain.compose(inputs=4, actions=2, seed=0, actor_eta=0.1, actor_eta_bias=0.01)
+player = Brain.compose(inputs=4, actions=2, seed=0)
 action = player.step(cues[[0]])                               # a sampled act awaits its outcome
 action = player.step(cues[[1]], reward=[1.0])                 # the world paid the act before
 assert player.value(cues[[2]]).shape == (1,)                  # the critic's value, read only
@@ -615,7 +616,7 @@ ears = Brain.compose(hearing.shape, alphabet.size, seed=0,
                      learned_fields=64, modules=(256,), fields_motor=1.0,
                      learning_surprise=False,
                      actor_eta=0.0, actor_eta_bias=0.0, actor_eta_critic=0.0)
-assert ears.parameters() == 1_285_724
+assert ears.parameters() == 1_288_284
 
 rows = hearing.steps(frames)                          # one row per 40 ms step
 labels = Alignments().even("first", len(rows), alphabet.encode("go on"))  # an even split to begin
@@ -802,7 +803,7 @@ moves without notice.
 | Part | Why |
 | --- | --- |
 | `arousal=True` and `live` | The creature answers calmly from one settle and learns while young, surprised or short of its usual income |
-| The actor and the critic, at `actor_eta=0.1, actor_eta_bias=0.01` | The composed step: one stream's policy does not lock onto one action, as it does at a step of 1.0 |
+| The actor and the critic, as composed | They learn from every aroused outcome |
 | The associative store, at `consolidation=0.25` | One paid outcome is a record at once, which carries the repair after the sugar moves |
 | `working_memory_amplitude=0.3, working_memory_decay=0.2, scales={"trace": 12.0}` | The nursery's working trace: quiet, slow and read strongly |
 | `recall=False` | Every odour shows what to do, so no notebook is needed |
@@ -811,8 +812,7 @@ moves without notice.
 odours = np.eye(4)
 creature = Brain.compose(4, 2, modules=(32,), seed=0, recall=False, arousal=True,
                          working_memory_amplitude=0.3, working_memory_decay=0.2,
-                         scales={"trace": 12.0}, consolidation=0.25,
-                         actor_eta=0.1, actor_eta_bias=0.01)
+                         scales={"trace": 12.0}, consolidation=0.25)
 rng = np.random.default_rng(0)
 odour = int(rng.integers(4))
 action = creature.live(odours[[odour]])
