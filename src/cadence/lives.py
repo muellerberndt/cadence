@@ -559,7 +559,8 @@ class _LivesLearner(Learner):
             if not judged.any():
                 return self._untaught(judged)
         self.__dict__["_taught_lives"] = judged
-        self.config = replace(cfg, surprise=False)  # every row runs; the update reads the mark
+        # every row runs; the update reads the mark, and a life's one row has no share
+        self.config = replace(cfg, surprise=False, surprise_share=False)
         try:
             learned, report = super().step(drive, labels, warm, weight, targets=targets)
         finally:

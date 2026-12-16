@@ -8662,8 +8662,9 @@ class Brain:
         config = learner.config
         try:
             with self._code_attempt():
-                learner.config = replace(
-                    config, eta=config.eta * rate, surprise=False,
+                learner.config = replace(  # every row is taught: no option of a surprise lesson
+                    config, eta=config.eta * rate, surprise=False, surprise_share=False,
+                    surprise_slots=False,
                     eta_bias=None if config.eta_bias is None else config.eta_bias * rate,
                 )
                 try:

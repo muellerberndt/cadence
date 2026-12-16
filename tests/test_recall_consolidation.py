@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import copy
 import json
+import warnings
 
 import numpy as np
 import pytest
@@ -201,6 +202,23 @@ def test_a_paid_act_the_brain_does_not_give_without_its_read_is_taught_from_its_
     stay = 1.0 - 1.0 / (Recall.HOLD * brain.recall.capacity)
     assert np.allclose(brain.recall.worth, (worth + share * credit) * stay)
     assert np.allclose(plain.recall.worth, (worth + credit) * stay)
+
+
+@pytest.mark.parametrize("option", ["learning_surprise_share", "learning_surprise_slots"])
+def test_the_lesson_of_a_paid_act_takes_no_option_of_a_surprise_lesson(option):
+    """The lesson teaches its row whatever the brain's best guess, so the two options of a
+    surprise lesson leave it as it is, without a warning and without a refusal."""
+    taught = []
+    for named in ({}, {option: True}):
+        rng = np.random.default_rng(1)
+        brain = compose(**named)
+        used_before(brain, rng, needed=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            brain.step(fact(rng, 1), reward=np.array([1.0]))
+        assert brain.last_learning["consolidation_taught"] == 1.0
+        taught.append(synapses(brain))
+    assert np.array_equal(*taught)
 
 
 def test_two_heads_teach_one_lesson_when_the_same_act_needs_the_bank_again():

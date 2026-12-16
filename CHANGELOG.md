@@ -60,6 +60,10 @@
   brain saved with `recall_drive_gain=False` raised `KeyError` when the life already held its
   synapses. It joins lives composed with `recall_founder=True` and its other settings. A joining
   brain's count of learned outcomes now goes with it where the lives have learned none.
+- **A paid act is consolidated with `learning_surprise_slots=True` too.** With `recall_consolidation`
+  the lesson after a paid act switched surprise off and left this option on, which raised
+  `ValueError` in the middle of a life. With `learning_surprise_share=True` it warned at every such
+  lesson, and so did every lesson of `Lives` on a device.
 - **Loading a brain counts no settle of its learned code.** With `learned_code` and paid acts in its
   journal (`recall_consolidation`), a loaded brain's count of the code's work stood one settle above
   the saved one. What it does was right.
