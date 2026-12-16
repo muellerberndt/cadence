@@ -1631,10 +1631,10 @@ class LongTermRecords:
             if not self._private:
                 for head in range(self.heads):  # a read deepens what it holds, as the store's
                     held = picks[:, head] >= 0
-                    at, slot = rows[held], picks[held, head]
-                    self._deep[at, slot] += 1.0
-                    self._recent[at, slot] += 1.0
-                    self._faded[at, slot] *= 0.0
+                    at, kept = rows[held], picks[held, head]
+                    self._deep[at, kept] += 1.0
+                    self._recent[at, kept] += 1.0
+                    self._faded[at, kept] *= 0.0
                 self.counts["reads"] += len(rows)
                 for i, row in enumerate(rows):  # the read a write after the settle reuses
                     store = self.stores[int(row)]

@@ -92,7 +92,7 @@ class NeuronModel:
 
     def activation(self, v: np.ndarray) -> np.ndarray:
         rest = self.rest_emission
-        r = np.exp((-self.slope) * (v - self.threshold))
+        r: np.ndarray = np.exp((-self.slope) * (v - self.threshold))
         r += 1.0
         np.reciprocal(r, out=r)
         r -= rest  # zero at rest, in the array's own precision
@@ -100,14 +100,16 @@ class NeuronModel:
             np.maximum(r, 0.0, out=r)
             r *= 1.0 / (1.0 - rest)
             return r
-        return np.where(r > 0.0, r * (1.0 / (1.0 - rest)), r * (self.leak / rest))
+        leaky: np.ndarray = np.where(r > 0.0, r * (1.0 / (1.0 - rest)), r * (self.leak / rest))
+        return leaky
 
     def slope_at(self, v: np.ndarray) -> np.ndarray:
         """Derivative of the activation, for reports on how responsive neurons are."""
         rest = self.rest_emission
         sig = 1.0 / (1.0 + np.exp(-self.slope * (v - self.threshold)))
         d = self.slope * sig * (1.0 - sig)
-        return np.where(sig > rest, d / (1.0 - rest), self.leak * d / rest)
+        slopes: np.ndarray = np.where(sig > rest, d / (1.0 - rest), self.leak * d / rest)
+        return slopes
 
     def replace(self, **changes: Any) -> NeuronModel:
         return replace(self, **changes)
