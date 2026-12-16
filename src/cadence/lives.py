@@ -1579,6 +1579,7 @@ class _LivesActorCritic(ActorCritic):
         self._pending = None
         self._pending_memory = None
         self._pending_hearing = None
+        self.dopamine = delta
         report["delta"] = float(np.abs(delta).mean())
         report["dopamine"] = float(delta.mean())
         report["td_error"] = float(np.abs(td_error).mean())

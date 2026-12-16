@@ -188,6 +188,55 @@ def test_the_trust_of_several_slots_and_streams_is_one_mean_step():
     np.testing.assert_allclose(records.trace, [[0.5, 0.0], [0.0, 0.0]])
 
 
+def test_the_trust_steps_at_the_pace_the_actors_synapses_took(monkeypatch):
+    """With ``maturity`` every step shrinks with use: an outcome moves the trust at the pace it
+    moved the synapses at, not at the pace it leaves for the next one."""
+    brain = episodic(3, 2, seed=12, maturity=True, maturity_scale=1e-4)
+    agent, records, x = brain.basal_ganglia, brain.memories["episodic"], one_hot(0, 3)
+    actor_rates, learn_trust, taken, pairs = agent._rates, records.learn_trust, [], []
+
+    def rates():
+        taken.append(actor_rates())
+        return taken[-1]
+
+    def seen(*args, rate, decay):
+        pairs.append((rate, taken[-1][0]))
+        learn_trust(*args, rate=rate, decay=decay)
+
+    monkeypatch.setattr(agent, "_rates", rates)
+    monkeypatch.setattr(records, "learn_trust", seen)
+    brain.step(x)
+    for t in range(4):
+        brain.step(x, reward=[float(t % 2 == 0)])
+    assert len(pairs) == 4 and pairs[-1][0] < 0.5 * pairs[0][0]  # the brain matured
+    for of_the_trust, of_the_synapses in pairs:
+        assert of_the_trust == of_the_synapses
+
+
+def test_a_trust_set_by_hand_is_checked(tmp_path):
+    """The trust of a living brain can be set. Numbers a saved file could not hold are refused
+    and the old ones stay; None is the plain mean, with no eligibility left to save."""
+    brain, x = episodic(3, 2, seed=12), one_hot(0, 3)
+    brain.step(x)
+    brain.step(x, reward=[1.0])
+    records = brain.memories["episodic"]
+    kept = records.trust
+    for wrong in ([1.0], [0.5, 0.5, 0.0], [[0.5, 0.5]], 0.5, [0.75, 0.75], [1.5, -0.5],
+                  [np.nan, 0.5]):
+        with pytest.raises(ValueError, match="2 here"):
+            records.trust = wrong
+        assert records.trust is kept
+    with pytest.raises(ValueError, match="1 here"):
+        episodic(3, 2, seed=12, memory_context=0.0).memories["episodic"].trust = [0.5, 0.5]
+    records.trust = [0.25, 0.5]
+    np.testing.assert_array_equal(records.trust, [0.25, 0.5])
+    assert records.trace is not None and records.pending is not None
+    records.trust = None
+    assert records.trace is None and records.pending is None
+    resumed = cd.Brain.load(brain.save(tmp_path / "mean.npz"))
+    assert resumed.memories["episodic"].trust is None
+
+
 def test_a_brain_whose_moments_stand_alone_comes_to_read_the_place():
     """cadence#432: in a world of independent moments the context records and the replay into
     them speak for no action in particular. The plain mean of the two reads kept the brain below
@@ -532,7 +581,7 @@ def test_a_choosing_memory_is_not_read_into_the_drive(monkeypatch):
     "tamper",
     ["no_context_store", "wide_place_key", "long_path", "no_guess", "odd_guess", "wide_trust",
      "heavy_trust", "one_trust", "lost_trust", "unnamed_trust", "eligibility_without_trust",
-     "narrow_eligibility"],
+     "narrow_eligibility", "eligibility_of_two", "scores_of_two"],
 )
 def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     brain = episodic(3, 2, seed=15)
@@ -565,6 +614,9 @@ def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
             del data["episode/trust"]
     elif tamper == "narrow_eligibility":
         data["episode/trace"] = data["episode/trace"][:, :1]
+    elif tamper in ("eligibility_of_two", "scores_of_two"):  # the brain lived one stream
+        name = "episode/trace" if tamper == "eligibility_of_two" else "episode/pending"
+        data[name] = np.repeat(data[name], 2, axis=0)
     else:
         data["episode/path/lengths"] = data["episode/path/lengths"] + 20
     data["generic"] = np.array(json.dumps(meta))

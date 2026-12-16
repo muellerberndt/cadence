@@ -2005,7 +2005,7 @@ def _validate_life_state(
                 array(f"message/{kind}_b", (outputs,))
     _validate_longterm_state(meta, data, learner, batch, sensory)
     _validate_recall_state(meta, data, learner, batch, sensory, code_width)
-    _validate_episodic_state(meta, data, learner, code_width)
+    _validate_episodic_state(meta, data, learner, batch, code_width)
 
 
 def _validate_longterm_state(
@@ -2409,10 +2409,10 @@ def _flat_layout(
 
 
 def _validate_episodic_state(
-    meta: dict[str, Any], data: Mapping[str, Any], learner: Learner, sensory: int
+    meta: dict[str, Any], data: Mapping[str, Any], learner: Learner, batch: int, sensory: int
 ) -> None:
-    """The settings and stream state of an episodic memory's choice; ``sensory`` is the width of
-    the observation code the records are keyed on."""
+    """The settings and stream state of an episodic memory's choice; ``batch`` is the number of
+    streams and ``sensory`` the width of the observation code the records are keyed on."""
     names = ("episode/context", "episode/decision") + tuple(
         "episode/path/" + name
         for name in (
@@ -2496,12 +2496,15 @@ def _validate_episodic_state(
             raise ValueError("invalid saved trust in the reads of an episodic memory")
     for name, columns in (
         ("episode/context", width), ("episode/decision", width), ("episode/before", width),
-        ("episode/seen", sensory), ("episode/trace", reads), ("episode/pending", reads),
+        ("episode/seen", sensory),
     ):
         if name in data:
             value = array(name)
             if value.ndim != 2 or not len(value) or value.shape[1] != columns:
                 raise ValueError(f"invalid saved state: {name}")
+    for name in ("episode/trace", "episode/pending"):  # one row for every stream
+        if name in data and array(name).shape != (batch, reads):
+            raise ValueError(f"invalid saved state: {name}")
     path = [name for name in names[3:] if name in data]
     if path and len(path) != 6:
         raise ValueError("incomplete saved replay paths")
@@ -8923,14 +8926,12 @@ class Brain:
             if self.surprise is not None and not self._surprise_private:
                 # under the synapses that settle starts from, before the outcome moves them
                 read = self._residual_read(following, next_drive, carried, ~done)
-            report = self.basal_ganglia.learn(reward, done, next_drive, bootstrap, warm=warm)
+            agent = self.basal_ganglia
+            rate = agent.config.eta * float(agent._pace())  # before this outcome adds to its use
+            report = agent.learn(reward, done, next_drive, bootstrap, warm=warm)
             if episodic is not None:  # the dopamine that stepped the actor steps the trust too
-                agent = self.basal_ganglia
                 assert agent.dopamine is not None
-                episodic.learn_trust(
-                    agent.dopamine, done, rate=agent.config.eta * float(agent._pace()),
-                    decay=agent.config.decay,
-                )
+                episodic.learn_trust(agent.dopamine, done, rate=rate, decay=agent.config.decay)
         except Exception:
             if memory is not None:
                 memory.take_values(memory_values)

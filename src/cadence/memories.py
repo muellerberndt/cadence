@@ -254,11 +254,29 @@ class EpisodicRecords:
         self.context: np.ndarray | None = None
         self.decision: np.ndarray | None = None
         self.paths: list[list[Entry]] = []
-        if trust is not None and len(trust) != (1 if temporal is None else 2):
-            raise ValueError("a trust is one number for each kind of record the memory holds")
-        self.trust = None if trust is None else np.array(trust, dtype=float)
         self.trace: np.ndarray | None = None
         self.pending: np.ndarray | None = None
+        self._trust: np.ndarray | None = None
+        self.trust = None if trust is None else np.asarray(trust, dtype=float)
+
+    @property
+    def trust(self) -> np.ndarray | None:
+        """How far the vote counts each read, the place read's first; None is their plain mean,
+        without eligibility."""
+        return self._trust
+
+    @trust.setter
+    def trust(self, value: np.ndarray | None) -> None:
+        if value is None:
+            self._trust = self.trace = self.pending = None
+            return
+        trust, reads = np.array(value, dtype=float), 1 if self.temporal is None else 2
+        if trust.shape != (reads,) or not (trust >= 0).all() or not trust.sum() <= 1.0 + 1e-9:
+            raise ValueError(
+                f"a trust is one number for each kind of record the memory holds, {reads} here, "
+                "none below 0 and at most 1 in all"
+            )
+        self._trust = trust
 
     # -- the memory contract
 
@@ -478,7 +496,7 @@ class EpisodicRecords:
         step = delta[:, None] * trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True))
         trust = self.trust + rate * step.mean(axis=0)
         over = max(float(trust.sum()) - 1.0, 0.0)
-        self.trust = np.clip(trust - over / len(trust), 0.0, 1.0)
+        self._trust = np.clip(trust - over / len(trust), 0.0, 1.0)
         self.trace = np.where(np.asarray(done, bool)[:, None], 0.0, trace)
 
     def fade(self, decay: float, done: np.ndarray) -> None:
