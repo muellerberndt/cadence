@@ -323,6 +323,12 @@ over 4,000 episodes, read greedily every 250: the first reading at .90 or better
 | `apical=0.1` | 1,500 and 2,000 | none | none |
 | `apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | 500 and 750 | none | none |
 
+`apical=0.1` is a setting and no default, and so is a [threshold](#routine-and-repair-live) of 0, which
+the third life below takes: each costs other lives
+([the readings](../benchmarks/continuing_life/README.md#two-settings-that-are-no-defaults)). Quiet feedback
+alone learns a short task more slowly. A brain that is never calm goes on trying where it already knows:
+a taught forager eats 2.6 plants in 100 moments that way, against 4.0.
+
 ### Three lives from end to end
 
 **A survival game, with no teacher.** The brain reads its body, its stores and its way to wood, stone,

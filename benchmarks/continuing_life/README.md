@@ -118,6 +118,37 @@ and 20 against 13. The forager's two columns come from two sets of taught brains
 frozen twins eat 5.77 and 6.29. `preservation.py` of the two-cue chamber reads the first seven rows
 (`--settings '{"apical": 0.1, "actor_eta": 0.3, "actor_eta_bias": 0.03}'` for the last column).
 
+Those seven rows are read on seeds 0 to 23, on which the chambers were developed. On seeds 200 to 223,
+which no run had read before, the composed brain of 0.110.1 passes 23, 6, 23, 24, 19, 17 and 14 of 24, in
+the order of the rows: the key-door is harder there. A life that ends at its bar can fall on either side
+of it on another machine: the same code passes the delayed response on 17 seeds on one and 16 on another.
+
+## Two settings that are no defaults
+
+`apical=0.1` and an arousal `threshold` of 0 help the lives that [the guide](../../docs/life.md#the-settings-of-a-life)
+names them for. Each was read as a default in the reward chambers above that it can change, beside the
+brain as composed on the same fresh founders, and what fell or rose was read once more on as many others.
+A default had to fall nowhere. Both fall, on both sets, so both stay settings. The two sets together:
+
+| `apical=0.1` at the composed rates | Founders | As composed | With it |
+| --- | --- | --- | --- |
+| `lookup` through `step` | 201 to 224 | 0.727 | 0.603, lower on 24 of 24 |
+| `lookup` through `live` | 201 to 224 | 0.947 | 1.000, higher on 24 of 24 |
+| [Chains](../context_key/README.md) whose right action changes nothing visible, with the hold: passes of 192 | 200 to 295 | 29 | 4 |
+
+| `threshold` 0, through `live` | Founders | As composed | With it |
+| --- | --- | --- | --- |
+| `lookup` | 201 to 224 | 0.947 | 0.764, lower on 23 of 24 |
+| `forage` | 201 to 224 | 0.482 | 0.414, lower on 22 of 24 |
+| [Odour nursery](../reversal/README.md): lives that learn every change, of 48 | 200 to 247 | 46 | 7 |
+| [Extinction](../extinction/README.md), misses pay 0: reversals learned of two | 12001 to 12048 | 1.33 | 0.42 |
+| [Forager](../forager/README.md#life), a taught brain living on: plants a body in 100 moments | 1039200 to 1039215 | 4.04 | 2.57, lower on 16 of 16 |
+| The same with the settings that keep the skill | 1039200 to 1039215 | 6.19 | 5.26, lower on 16 of 16 |
+
+Quiet feedback alone learns a short task more slowly; three times the composed rate beside it makes that
+up (*Quiet* above). A brain with a threshold of 0 is never calm, so it goes on drawing its acts where it
+already knows the answer, and it pays a learning settle at every moment.
+
 ## Run
 
 ```bash
@@ -125,5 +156,6 @@ PYTHONPATH=src python benchmarks/continuing_life/run.py forage composed 1
 ```
 
 Arms: `composed`, `quiet` (`apical=0.1` at the composed rates), `quiet_fast` (*Quiet* above),
-`composed_step1`, `vote`, `live`, `live_vote`, `linear`, `qtable`. A line prints the mean payment of the
+`composed_step1`, `vote`, `live`, `live_vote`, `live_quiet` (`live` with `apical=0.1`), `live_awake`
+(`live` with `arousal_threshold=0`), `linear`, `qtable`. A line prints the mean payment of the
 last 1,000 moments and the curve by 500 moments.
