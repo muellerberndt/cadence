@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
 
 
 def test_group_temperatures_and_fractional_masks_match_an_independent_score_gradient():
@@ -12,7 +13,7 @@ def test_group_temperatures_and_fractional_masks_match_an_independent_score_grad
     temperature = np.array([0.2, 0.2, 0.2, 0.8, 0.8, 0.8])
     mask = np.array([0.0, 1.0, 1.0, 0.25, 0.25, 0.25])
     target = np.array([0.0, 1.0, 0.0, 0.0, 0.0, 1.0])
-    nudge = cd.Nudge(target, mask, 0.1, temperature, groups=groups)
+    nudge = Nudge(target, mask, 0.1, temperature, groups=groups)
 
     def log_policy(s):
         total = 0.0
@@ -38,7 +39,7 @@ def test_group_temperatures_and_fractional_masks_match_an_independent_score_grad
 ])
 def test_group_temperature_rejects_wrong_shape_nonpositive_or_mixed_group(temperature):
     with pytest.raises(ValueError, match="softmax_temperature"):
-        cd.Nudge(np.ones(3), np.ones(3), 0.1, np.array(temperature))
+        Nudge(np.ones(3), np.ones(3), 0.1, np.array(temperature))
 
 
 @pytest.mark.parametrize("backend", ["cpu", "torch", "mlx"])
@@ -60,7 +61,7 @@ def test_grouped_nudges_match_reference_settlement_and_residual(backend, cold):
     mask[outputs[:2]], mask[outputs[2:]] = 1.0, 0.25
     target = np.zeros((2, connectome.n))
     target[:, outputs[[0, 4]]] = 1.0
-    nudge = cd.Nudge(target, mask, 0.001, temperatures, groups=groups)
+    nudge = Nudge(target, mask, 0.001, temperatures, groups=groups)
     drive = np.random.default_rng(11).normal(size=(2, connectome.n))
     # A trajectory explicitly selects the independent NumPy stepping loop.
     expected = reference.settle_batch(drive, steps=24, nudge=nudge, trajectory=True)

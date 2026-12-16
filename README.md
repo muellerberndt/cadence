@@ -136,8 +136,9 @@ recursive = Brain.compose(
 
 Observer regions read and return influence to the base, motor regions and earlier
 observers. They join the same settlement and use the same interaction interface.
-Whether recursive feedback helps on a task is a question for experience and
-evaluation.
+System 2 is experimental: its settings may change in a later release, and whether recursive
+feedback helps on a task is open
+([what is measured so far](https://github.com/muellerberndt/cadence/blob/main/docs/life.md#add-optional-observers)).
 
 ## How a Cadence brain differs from a feed-forward network
 

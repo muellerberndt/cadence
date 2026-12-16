@@ -7,6 +7,8 @@ import pytest
 
 import cadence as cd
 from cadence import brain as brain_module
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 pytest.importorskip("numba")
 pytestmark = pytest.mark.skipif(not brain_module._FUSED, reason="CADENCE_FUSED=0 reads the NumPy loop alone")
@@ -14,7 +16,7 @@ pytestmark = pytest.mark.skipif(not brain_module._FUSED, reason="CADENCE_FUSED=0
 from cadence import fused  # noqa: E402
 
 
-def dense_brain(seed: int, adaptation: cd.Adaptation | None = None) -> cd.NeuralGraph:
+def dense_brain(seed: int, adaptation: Adaptation | None = None) -> cd.NeuralGraph:
     """Input, hidden and output ranges with reciprocal hidden/output synapses: a blocked layout."""
     rng = np.random.default_rng(seed)
     inputs, hidden, outputs = 5, 7, 3
@@ -57,10 +59,10 @@ def test_available_reports_numba() -> None:
     assert set(fused.__all__) == {"available", "fused_residual", "fused_settle"}
 
 
-@pytest.mark.parametrize("adaptation", [None, cd.Adaptation(tau_steps=15.0, strength=0.3)])
+@pytest.mark.parametrize("adaptation", [None, Adaptation(tau_steps=15.0, strength=0.3)])
 @pytest.mark.parametrize("tolerance", [None, 1e-6])
 def test_fused_settle_matches_the_numpy_loop(
-    adaptation: cd.Adaptation | None, tolerance: float | None
+    adaptation: Adaptation | None, tolerance: float | None
 ) -> None:
     brain = dense_brain(2, adaptation)
     assert brain._blocks is not None and brain_module._FUSED
@@ -75,9 +77,9 @@ def test_fused_settle_matches_the_numpy_loop(
     keep[out[1]] = 0.0
     for kw in (
         dict(),
-        dict(nudge=cd.Nudge(target, mask, 0.4)),
+        dict(nudge=Nudge(target, mask, 0.4)),
         dict(mask=keep),
-        dict(mask=keep, nudge=cd.Nudge(target, mask, 0.2, softmax_temperature=0.3)),
+        dict(mask=keep, nudge=Nudge(target, mask, 0.2, softmax_temperature=0.3)),
     ):
         compiled = brain.settle_batch(drive, steps=25, tolerance=tolerance, **kw)
         expected = numpy_settle(brain, drive, steps=25, tolerance=tolerance, **kw)
@@ -140,7 +142,7 @@ def test_fused_residual_is_zero_only_at_equilibrium() -> None:
 
 
 def test_a_settle_of_no_sweeps_publishes_the_activations_without_a_launch(monkeypatch) -> None:
-    brain = dense_brain(7, cd.Adaptation(tau_steps=15.0, strength=0.3))
+    brain = dense_brain(7, Adaptation(tau_steps=15.0, strength=0.3))
     n = brain.connectome.n
     drive = np.random.default_rng(3).normal(0.0, 1.5, (3, n))
     warm = brain.settle_batch(drive, steps=9)
@@ -171,7 +173,7 @@ def test_a_held_gain_of_another_shape_is_refused_at_no_sweeps_too() -> None:
     drive = brain.stimulus(np.ones((3, 10)))
     free = graph.settle_batch(drive, steps=20)
     held = graph.apical_gain(drive, free)
-    wrong = cd.Nudge(np.zeros(graph.connectome.n), np.zeros(graph.connectome.n), 0.1,
+    wrong = Nudge(np.zeros(graph.connectome.n), np.zeros(graph.connectome.n), 0.1,
                      apical_gain=held[:2])
     with pytest.raises(ValueError, match="apical_gain"):
         graph.settle_batch(drive, steps=0, state=free, nudge=wrong)
@@ -179,7 +181,7 @@ def test_a_held_gain_of_another_shape_is_refused_at_no_sweeps_too() -> None:
 
 def test_a_settle_without_a_mask_is_the_settle_under_a_mask_of_ones() -> None:
     """The kernels read no mask where none is given; a mask of ones gives the same bits."""
-    brain = dense_brain(8, cd.Adaptation(tau_steps=12.0, strength=0.2))
+    brain = dense_brain(8, Adaptation(tau_steps=12.0, strength=0.2))
     n = brain.connectome.n
     drive = np.random.default_rng(4).normal(0.0, 1.5, (2, n))
     out = np.array(brain.connectome.populations["output"])
@@ -187,7 +189,7 @@ def test_a_settle_without_a_mask_is_the_settle_under_a_mask_of_ones() -> None:
     mask[out] = 1.0
     target = np.zeros((2, n))
     target[:, out[1]] = 1.0
-    nudge = cd.Nudge(target, mask, 0.3, softmax_temperature=0.2)
+    nudge = Nudge(target, mask, 0.3, softmax_temperature=0.2)
     ones = np.ones(n)
     for kw in (dict(), dict(nudge=nudge), dict(tolerance=1e-5)):
         plain = brain.settle_batch(drive, steps=17, **kw)
@@ -209,7 +211,7 @@ def test_the_arrays_a_nudge_a_layout_and_no_nudge_give_the_kernels_are_made_once
     mask[out] = 1.0
     target = np.zeros((4, n))
     target[:, out[0]] = 1.0
-    nudge = cd.Nudge(target, mask, 0.3, softmax_temperature=0.2, weight=np.ones(4))
+    nudge = Nudge(target, mask, 0.3, softmax_temperature=0.2, weight=np.ones(4))
     first = fused._nudge_arrays(nudge, 4, n)
     assert all(a is b for a, b in zip(first, fused._nudge_arrays(nudge, 4, n), strict=True)
                if isinstance(a, np.ndarray))

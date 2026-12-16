@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 # a brain with the when regions saved by 0.93.0 (two heads, the anchor), mid-episode, with the
 # answers and synapses 0.93.0 recorded after the save
@@ -107,7 +108,7 @@ def test_lessons_give_the_when_synapses_weight_and_a_checkpoint_continues(tmp_pa
 
 def test_when_reads_into_the_recall_regions():
     with pytest.raises(ValueError, match="reads into the recall regions"):
-        cd.Recall(when(recall_when=True).connectome, target="next", next=False, when=True)
+        Recall(when(recall_when=True).connectome, target="next", next=False, when=True)
 
 
 def test_a_checkpoint_of_093_loads_and_continues(tmp_path):

@@ -13,6 +13,8 @@ import pytest
 import cadence as cd
 from cadence import brain as brain_module
 from cadence.blocks import block_contrast
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 numba = pytest.importorskip("numba")
 pytestmark = pytest.mark.skipif(not brain_module._FUSED, reason="CADENCE_FUSED=0 reads the NumPy loop alone")
@@ -65,7 +67,7 @@ def graphs() -> Iterator[tuple[str, cd.Brain, cd.NeuralGraph]]:
     yield "founder", founder, founder.brain
     g = founder.brain
     adapted = cd.NeuralGraph(
-        g.connectome, g.neuron_model.replace(adaptation=cd.Adaptation(tau_steps=7.0, strength=0.4)),
+        g.connectome, g.neuron_model.replace(adaptation=Adaptation(tau_steps=7.0, strength=0.4)),
         efficacy=g.efficacy, bias=g.bias,
     )
     yield "adapted", founder, adapted
@@ -73,7 +75,7 @@ def graphs() -> Iterator[tuple[str, cd.Brain, cd.NeuralGraph]]:
     yield "apical", deep, deep.brain
     g = deep.brain
     yield "apical_adapted", deep, cd.NeuralGraph(
-        g.connectome, g.neuron_model.replace(adaptation=cd.Adaptation(tau_steps=9.0, strength=0.3)),
+        g.connectome, g.neuron_model.replace(adaptation=Adaptation(tau_steps=9.0, strength=0.3)),
         efficacy=g.efficacy, bias=g.bias, apical=g.apical,
     )
 
@@ -96,13 +98,13 @@ def settings(
     with numpy_loop():
         free = graph.settle_batch(drive, steps=200, tolerance=1e-9)
     held = graph.apical_gain(drive, free)
-    nudges: list[cd.Nudge | None] = [
+    nudges: list[Nudge | None] = [
         None,
-        cd.Nudge(target, mask, 0.4, apical_gain=held),
-        cd.Nudge(target, mask, 0.3, softmax_temperature=0.5, groups=groups,
+        Nudge(target, mask, 0.4, apical_gain=held),
+        Nudge(target, mask, 0.3, softmax_temperature=0.5, groups=groups,
                  weight=rng.normal(size=batch), apical_gain=held),
-        cd.Nudge(target, mask, 0.3, softmax_temperature=0.5),
-        cd.Nudge(target, mask, 0.2, anchor=rng.uniform(size=(batch, n)), anchor_gain=anchor_gain),
+        Nudge(target, mask, 0.3, softmax_temperature=0.5),
+        Nudge(target, mask, 0.2, anchor=rng.uniform(size=(batch, n)), anchor_gain=anchor_gain),
     ]
     shared = np.ones(n)
     shared[motor[0]] = 0.0
@@ -182,7 +184,7 @@ def test_a_held_gain_of_another_shape_is_refused_by_the_fused_kernel() -> None:
     free = graph.settle_batch(drive, steps=20)
     held = graph.apical_gain(drive, free)
     n = graph.connectome.n
-    wrong = cd.Nudge(np.zeros(n), np.zeros(n), 0.1, apical_gain=held[:2])
+    wrong = Nudge(np.zeros(n), np.zeros(n), 0.1, apical_gain=held[:2])
     with pytest.raises(ValueError, match="apical_gain"):
         graph.settle_batch(drive, steps=2, state=free, nudge=wrong)
     with pytest.raises(ValueError, match="apical_gain"):

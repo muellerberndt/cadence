@@ -54,14 +54,19 @@ import numpy as np
 from . import _moment
 from ._configuration import (
     CONSTANTS,
+    HELD,
     POINT,
+    RETIRED,
+    apart,
     arousal_config,
     configured,
     plain,
     real,
+    refuse,
     removed_on_load,
     rescaled,
     scales_of,
+    settings_given,
     split_genes,
     taught,
     teaching_fields,
@@ -95,7 +100,7 @@ from .learning import (
     _reservoir_slot,
     learning_neuron_model,
 )
-from .longterm import LongTermRecords
+from .longterm import LongTermMemory, LongTermRecords
 from .memories import EpisodicRecords, Memories, Moment, command, record_action
 from .memory import SynapticMemory
 from .plasticity import ActorCritic, ActorCriticConfig, Maturity, _batch_of
@@ -664,7 +669,11 @@ def _recall_genes(recall: Any, genes: dict[str, Any]) -> dict[str, Any]:
         if settings:
             raise ValueError("recall settings need recall=True")
         return {}
-    return {**founders, **Recall.options(), **settings}
+    held = {**founders, **Recall.options(), **settings}
+    if held["gain_after"] and held["next"] and "gain_next" not in settings:
+        # released late, the next ports' gains start at the constant
+        held["gain_next"] = RETIRED["recall_gain_next"][1]
+    return held
 
 
 def _learned_code_units(value: Any) -> int:
@@ -1109,6 +1118,9 @@ _LONGTERM_FOUNDERS: dict[str, Any] = {
     # time, the brain's surprise at a write counted as tellings
     "strength": False,
 }
+# The sizes of the address of pairs where ``longterm_pairs`` builds one, constants: the one point
+# a brain was read at (benchmarks/memory_scale, the fifth declaration, #310).
+_LONGTERM_PAIRS: dict[str, int] = {"expansion": 16384, "winners": 256, "candidates": 4096}
 # The settings a brain is composed with and keeps for its life: ``retune`` refuses each of them
 # as a construction setting, and ``grow`` names those it does not add as construction choices.
 _CONSTRUCTION = frozenset({
@@ -1125,7 +1137,7 @@ _CONSTRUCTION = frozenset({
     "learned_code", *(f"learned_code_{name}" for name in LearnedCode.GENES),
     "attention", "apical", "returns", "maturity", "tied", "trained", "surprise", "bound",
     "voice", "question",
-})
+}) - set(RETIRED)
 # surprise reads each neuron's residual in float64 on the host (``NeuralGraph.residual``)
 _SURPRISE_HOST = (
     "surprise reads each neuron's residual on the host in float64: compose the brain with "
@@ -1175,6 +1187,8 @@ def _longterm_genes(longterm: Any, genes: Mapping[str, Any]) -> dict[str, Any]:
     out["pairs"] = _count("longterm_pairs", out["pairs"], low=0)
     if out["pairs"] == 1:
         raise ValueError("longterm_pairs is 0 or the units whose pairs file a record: at least 2")
+    if out["pairs"]:
+        out.update({name: size for name, size in _LONGTERM_PAIRS.items() if name not in named})
     for name in ("expansion", "winners", "candidates"):
         if out[name] is not None:
             out[name] = _count(f"longterm_{name}", out[name], low=1)
@@ -2008,6 +2022,32 @@ def _validate_life_state(
     _validate_episodic_state(meta, data, learner, batch, code_width)
 
 
+def _saved_memories(
+    told: Mapping[str, Any] | None, kept: Mapping[str, Any] | None,
+    recalled: Mapping[str, Any] | None, data: Mapping[str, Any],
+) -> dict[str, Any]:
+    """The settings of a saved brain's held message (``told``), long-term records (``kept``) and
+    recall memory (``recalled``) by their public names, every one its file leaves out at the
+    founder that stands for."""
+    out: dict[str, Any] = {}
+    if told is not None:
+        out["message"] = told["units"]
+    if kept is not None:
+        out["longterm"] = kept["capacity"]
+    if recalled is not None:
+        out["recall"] = True
+    for prefix, saved, founders in (
+        ("message", told, _MESSAGE_FOUNDERS), ("longterm", kept, _LONGTERM_FOUNDERS),
+        ("recall", recalled, {**Recall.founders(), **Recall.options()}),
+    ):
+        if saved is not None:
+            out.update({f"{prefix}_{name}": saved.get(name, founder)
+                        for name, founder in founders.items()})
+    if recalled is not None:
+        out["recall_position"] = _saved_position(recalled, data)
+    return out
+
+
 def _validate_longterm_state(
     meta: dict[str, Any], data: Mapping[str, Any], learner: Learner, batch: int, sensory: int
 ) -> None:
@@ -2271,7 +2311,7 @@ def _validate_recall_state(
         raise ValueError("unexpected saved recall arrays")
 
 
-def _saved_position(recalled: dict[str, Any], data: Any) -> int:
+def _saved_position(recalled: Mapping[str, Any], data: Any) -> int:
     """A saved memory's position term: the option as saved, else its founder where the file
     holds the maps (the option left out at its founder); a file saved before the position term
     holds neither and loads without one."""
@@ -2625,25 +2665,32 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         ))
     ):
         raise ValueError("invalid saved paid acts")
-    if keys is not None:
-        try:
-            width = brain._journal_keys(moments[:1].astype(float)).shape[1]
-        except RuntimeError:  # a key's settle refused: the saved keys stand
-            width = keys.shape[1]
-        if keys.shape[1] != width:
-            raise ValueError("invalid saved paid acts")
-    else:
-        try:
-            keys = brain._journal_keys(moments.astype(float))
-        except RuntimeError:
-            warnings.warn(
-                "the journal of paid acts of an earlier release is keyed on load, and the "
-                "learned code's settle of its moments was refused: the brain loads without "
-                "it, and its rest consolidates no act paid before the save",
-                RuntimeWarning,
-                stacklevel=3,
-            )
-            return
+    region = brain.learned_code
+    counted = None if region is None else dict(region.work)
+    try:
+        if keys is not None:
+            try:
+                width = brain._journal_keys(moments[:1].astype(float)).shape[1]
+            except RuntimeError:  # a key's settle refused: the saved keys stand
+                width = keys.shape[1]
+            if keys.shape[1] != width:
+                raise ValueError("invalid saved paid acts")
+        else:
+            try:
+                keys = brain._journal_keys(moments.astype(float))
+            except RuntimeError:
+                warnings.warn(
+                    "the journal of paid acts of an earlier release is keyed on load, and the "
+                    "learned code's settle of its moments was refused: the brain loads without "
+                    "it, and its rest consolidates no act paid before the save",
+                    RuntimeWarning,
+                    stacklevel=3,
+                )
+                return
+    finally:  # the load's settles are no work of the life: the count stays the saved one
+        if region is not None and counted is not None:
+            region.work.clear()
+            region.work.update(counted)
     brain.paid_drives = drives.astype(float)
     brain.paid_heats = heats.astype(float)
     brain.paid_shares = _slot_shares(shares.astype(float), slots)
@@ -2750,6 +2797,7 @@ def _layout(
     the rest do not change the layout. ``tied`` marks projections of the layout as tied
     (``Projection.tied``), each named by its two regions. ``cortex_reads`` (with ``code``) is
     what the sensory regions hold: the code, the observation itself, or both."""
+    options = settings_given(options)
     for name in options:
         refusal = rescaled(name)
         if refusal is not None:
@@ -3192,6 +3240,7 @@ class Brain:
         surprise: bool | Mapping[str, Any] = False,
         **genes: Any,
     ) -> None:
+        genes = settings_given(genes)
         populations = connectome.populations
         for name in ("association", "motor"):
             if name not in populations:
@@ -3618,8 +3667,8 @@ class Brain:
         self._carried_rate = real("carried_gain", carried_gain, low=0)
         if self.recall is not None and self.recall.drive_gain and not self._carried_rate:
             raise ValueError(
-                "recall_drive_gain makes the read's drive one more route of carried_gain: it "
-                "needs carried_gain above 0"
+                "this recall memory's read is one of the routes carried_gain learns a gain for: "
+                "it needs carried_gain above 0"
             )
         if self._carried_rate:
             self._wire_hearing()
@@ -4211,10 +4260,10 @@ class Brain:
         receptive fields. ``actions`` counts the motor neurons, grouped by ``slots`` into readouts
         that settle together, one softmax each: a count of equal groups, or one size per group.
         ``modules`` is a chain of reciprocal regions, the last the association cortex.
-        ``observers`` adds regions with reciprocal access to all of them, which settle with the
-        rest and never override an answer. ``lateral`` is the weight between the motor neurons
-        of a slot (unset: 0.0, no such synapses). ``scales`` names the initial magnitudes of the
-        ``"sensory"`` and ``"trace"`` projections.
+        ``observers`` (System 2, experimental) adds regions with reciprocal access to all of
+        them, which settle with the rest and never override an answer. ``lateral`` is the weight
+        between the motor neurons of a slot (unset: 0.0, no such synapses). ``scales`` names the
+        initial magnitudes of the ``"sensory"`` and ``"trace"`` projections.
 
         ``code=units`` keys the memories on a fixed sparse code of the observation and, on a
         vector brain, makes the sensory region that code. ``cortex_reads`` (with ``code``, on a
@@ -4257,8 +4306,9 @@ class Brain:
         ``recall_<setting>``, ``episodic``, ``memory_choice`` and its settings,
         ``efference_amplitude``, ``history_decays``, ``working_memory_*``, ``message`` and its
         ``message_<setting>``) and every configuration
-        field as ``learning_<field>``, ``actor_<field>`` or ``arousal_<field>``; ``temperature``
-        is the learner's softmax temperature. ``arousal=True`` enables the founder arousal, a
+        field that is no constant of a composed brain (docs/tune.md) as ``learning_<field>``,
+        ``actor_<field>`` or ``arousal_<field>``; ``temperature`` is the learner's softmax
+        temperature. ``arousal=True`` enables the founder arousal, a
         mapping patches it, a configuration replaces it. A name the library retired is refused
         with one sentence saying what the brain does instead, and an unknown name with
         ``TypeError``.
@@ -4346,8 +4396,10 @@ class Brain:
             and not options.get("recall_founder", False)
         )
         if composes_memory:
+            constants = options[HELD] = dict(options.get(HELD) or {})
             for name, value in Recall.composed(options).items():
-                options.setdefault(f"recall_{name}", value)
+                name = f"recall_{name}"  # a constant goes apart from the settings a caller names
+                (constants if name in RETIRED else options).setdefault(name, value)
             for name, value in _COMPOSED_SETTINGS.items():
                 if name == "history_decays" and connectome is not None:
                     continue  # an anatomy of its own holds a history by name alone
@@ -4552,6 +4604,7 @@ class Brain:
         and reward references and keeps its age and work counters. Returns this same brain.
         """
         options = dict(genes)
+        refuse(options)
         for name in options:
             refusal = rescaled(name)
             if refusal is not None:
@@ -4581,9 +4634,6 @@ class Brain:
             "efference_amplitude": (self.efference, "amplitude"),
             "history_amplitude": (self.history, "amplitude"),
             "message_amplitude": (self.message, "amplitude"),
-            "message_read_amplitude": (self.message, "read_amplitude"),
-            "message_read_rate": (self.message, "read_rate"),
-            "message_read_temperature": (self.message, "read_temperature"),
             "memory_rate": (self.hippocampus, "rate"),
             "memory_amplitude": (self.hippocampus, "amplitude"),
             "consolidation": (self.hippocampus, "consolidation"),
@@ -4596,14 +4646,11 @@ class Brain:
                 component, SynapticMemory
             )):
                 raise ValueError(f"{name} requires its existing memory component")
-            if isinstance(component, HeldMessage):
-                if name == "message_amplitude" and not component.direct:
-                    raise ValueError(
-                        "message_amplitude needs the message's own synapses: this brain was "
-                        "composed with message_amplitude=0.0 beside its read"
-                    )
-                if name.startswith("message_read") and not component.reads:
-                    raise ValueError(f"{name} needs a brain composed with message_read=True")
+            if isinstance(component, HeldMessage) and not component.direct:
+                raise ValueError(
+                    "message_amplitude needs the message's own synapses: this brain was "
+                    "composed with message_amplitude=0.0 beside its read"
+                )
             value = options.pop(name)
             if field == "decay":
                 value = real(name, value, low=0, high=1)
@@ -4614,11 +4661,8 @@ class Brain:
                 value = real(name, value, low=0, high=1 if component.rule == "delta" else np.inf)
             elif field == "consolidation":
                 value = real(name, value, low=0, high=1)
-            elif name in ("efference_amplitude", "history_amplitude", "message_amplitude",
-                          "message_read_amplitude", "message_read_rate"):
+            elif name in ("efference_amplitude", "history_amplitude", "message_amplitude"):
                 value = real(name, value, low=0)
-            elif name == "message_read_temperature":
-                value = real(name, value, low=1e-9)
             else:
                 value = real(name, value)
             memory_changes.append((component, field, value))
@@ -4657,8 +4701,7 @@ class Brain:
             )
             Recall._law(
                 self.recall.strength, retuned.get("again", self.recall.again),
-                retuned.get("kept", self.recall.kept), self.recall.importance,
-                retuned.get("importance_most", self.recall.importance_most),
+                self.recall.kept, self.recall.importance, self.recall.importance_most,
                 retuned.get("consolidation", self.recall.consolidation), self.recall.sense,
                 retuned.get("match", self.recall.match),
             )
@@ -4861,9 +4904,10 @@ class Brain:
           custom anatomy), provenance rather than a description of learned weights; and
           ``projection_rates``, each projection's step other than 1 where the brain holds
           per-synapse rates.
-        - ``genes``: every setting by the name ``compose`` and ``retune`` take (a constant of the
-          composed brain only where an older file or an expert configuration has another value,
-          which ``reward=``, ``learning=`` and ``arousal=`` take), the teaching
+        - ``genes``: every setting by the name ``compose`` and ``retune`` take, and a constant of
+          the composed brain, by its old name, only where an expert configuration or an older
+          file has another value (``learning=``, ``reward=`` and ``arousal=`` take the
+          configurations', no argument a memory's), the teaching
           point as ``teaching`` (``"custom"`` for steps that ``learning=LearnerConfig(...)``
           set outside every point, whose six effective settings are then under ``learning``).
         - ``memories``: one entry per member of ``brain.memories``, its ``to_dict()``.
@@ -4939,18 +4983,13 @@ class Brain:
             if held.roles:
                 genes["message_roles"] = [list(group) for group in held.roles]
             if held.reads:
-                genes.update(
-                    message_read=True, message_read_amplitude=held.read_amplitude,
-                    message_read_rate=held.read_rate,
-                    message_read_temperature=held.read_temperature,
-                )
+                genes["message_read"] = True
         if self.longterm is not None:
             kept = self.longterm
             genes.update(longterm=kept.capacity, longterm_heads=kept.heads,
-                         longterm_amplitude=kept.amplitude, longterm_match=kept.match,
-                         longterm_revise=kept.revise)
+                         longterm_match=kept.match)
             if kept.turn is not None:
-                genes.update(longterm_turn=kept.turn, longterm_rare=kept.rare)
+                genes["longterm_turn"] = kept.turn
             if kept.distinct is not None:
                 genes["longterm_distinct"] = kept.distinct
             if kept.best:
@@ -4961,7 +5000,8 @@ class Brain:
                 genes["longterm_attention"] = kept.attention
             if kept.motor:
                 genes["longterm_motor"] = kept.motor
-            genes.update({f"longterm_{name}": value for name, value in kept.address().items()})
+            genes.update({f"longterm_{name}": value for name, value in kept.address().items()
+                          if name not in _LONGTERM_PAIRS})
         maturity = self.basal_ganglia.maturity
         if maturity is not None:
             genes.update(maturity=True, maturity_scale=maturity.scale,
@@ -4976,8 +5016,10 @@ class Brain:
             # an option is described where it differs from its founder
             recalled = self.recall.to_dict()
             genes.update(
-                {f"recall_{name}": recalled[name] for name in Recall.OPTIONS if name in recalled}
+                {f"recall_{name}": recalled[name] for name in Recall.OPTIONS
+                 if name in recalled and f"recall_{name}" not in RETIRED}
             )
+        genes.update(self._moved_constants())
         learned = self.learned_code
         if learned is not None:
             genes.update({f"learned_code_{name}": value for name, value in learned.genes().items()})
@@ -5048,6 +5090,33 @@ class Brain:
         if ran_on["backend"] != "cpu" or ran_on["chosen_by"] == "auto":
             result["placement"] = ran_on
         return dict(plain(result))
+
+    def _moved_constants(self) -> dict[str, Any]:
+        """The constants of this brain's memories that hold another value than a brain composed
+        now with its settings: a saved brain's own, by their old names."""
+        now = {name: value for name, (_, value, _) in RETIRED.items()}
+        rows: list[tuple[str, Any, tuple[str, ...]]] = []
+        if self.message is not None and self.message.reads:
+            rows.append(("message", self.message,
+                         ("read_amplitude", "read_rate", "read_temperature")))
+        if self.longterm is not None:
+            rows.append(("longterm", self.longterm, ("amplitude", "revise", "rare",
+                                                     *_LONGTERM_PAIRS)))
+            if self.longterm.pairs:
+                now.update({f"longterm_{name}": size for name, size in _LONGTERM_PAIRS.items()})
+        if self.recall is not None:
+            rows.append(("recall", self.recall, ("drive_gain", "gain_next", "kept",
+                                                 "importance_most")))
+            # the read is a route where the brain carries gains, and the gains of its next ports,
+            # where it has them, start at the constant when they are released late
+            now["recall_drive_gain"] = self.hearing is not None
+            if not (self.recall.gain_after and self.recall.next):
+                now["recall_gain_next"] = 0.0
+        held = {f"{prefix}_{name}": getattr(part, name) for prefix, part, names in rows
+                for name in names if getattr(part, name) != now[f"{prefix}_{name}"]}
+        # a saved brain that names no size of its address holds the store's own
+        return {name: getattr(LongTermMemory, name.removeprefix("longterm_"))
+                if value is None else value for name, value in held.items()}
 
     def _tied_description(self) -> list[dict[str, Any]]:
         """Each tied projection: its two populations, its blocks and the synapses it holds, each
@@ -6972,8 +7041,8 @@ class Brain:
 
     def _wire_hearing(self) -> None:
         """One learned gain per carried route (``carried_gain``): the working trace, the
-        efference copy, every block of the heard history and with ``recall_drive_gain`` the
-        read's drive over every port, each at its working value."""
+        efference copy, every block of the heard history and the recall memory's read over
+        every port (``Recall.drive_gain``), each at its working value."""
         hearing = Hearing(
             self._carried_rate, self.connectome, self.association_index, self.brain.neuron_model
         )
@@ -8593,8 +8662,9 @@ class Brain:
         config = learner.config
         try:
             with self._code_attempt():
-                learner.config = replace(
-                    config, eta=config.eta * rate, surprise=False,
+                learner.config = replace(  # every row is taught: no option of a surprise lesson
+                    config, eta=config.eta * rate, surprise=False, surprise_share=False,
+                    surprise_slots=False,
                     eta_bias=None if config.eta_bias is None else config.eta_bias * rate,
                 )
                 try:
@@ -9586,37 +9656,7 @@ class Brain:
                         "history_amplitude": heard["amplitude"],
                     }
                 ),
-                **(
-                    {}
-                    if told is None
-                    else {
-                        "message": told["units"],
-                        **{f"message_{name}": told[name] for name in _MESSAGE_FOUNDERS
-                           if name in told},
-                    }
-                ),
-                **(
-                    {}
-                    if kept is None
-                    else {
-                        "longterm": kept["capacity"],
-                        **{f"longterm_{name}": kept.get(name, founder)
-                           for name, founder in _LONGTERM_FOUNDERS.items()},
-                    }
-                ),
-                **(
-                    {}
-                    if recalled is None
-                    else {
-                        "recall": True,
-                        **{
-                            f"recall_{name}": recalled[name]
-                            for name in (*Recall.RUNTIME, *Recall.CONSTRUCTION, *Recall.OPTIONS)
-                            if name in recalled
-                        },
-                        "recall_position": _saved_position(recalled, data),
-                    }
-                ),
+                **apart(_saved_memories(told, kept, recalled, data)),
                 # the read's route is one of the carried gains (validated above)
                 **(
                     {"carried_gain": meta["carried_gain"]["rate"]}
@@ -10203,6 +10243,7 @@ def _saved_afresh(brain: Brain, path: Path) -> None:
 def _grow_parts(brain: Brain, settings: Mapping[str, Any]) -> dict[str, Any]:
     """The compose settings of the parts ``settings`` add to ``brain``, validated against it."""
     names = dict(settings)
+    refuse(names)
     if not names:
         raise ValueError(f"grow needs a part to add: {_GROW_PARTS}")
     changes: dict[str, Any] = {}
@@ -10400,6 +10441,7 @@ def _composed_again(brain: Brain) -> tuple[Any, int, dict[str, Any]]:
     if brain.recall is not None:
         # the brain's own settings, whatever a new brain's memory composes
         settings["recall_founder"] = True
+        settings["recall_drive_gain"] = brain.recall.drive_gain
     if brain.hippocampus is None:
         settings["episodic"] = False
     if brain._episodic is not None:
@@ -10437,7 +10479,7 @@ def _composed_again(brain: Brain) -> tuple[Any, int, dict[str, Any]]:
         settings["tied"] = _saved_tied(composition["tied"])
     if composition.get("attention"):
         settings["attention"] = True
-    return inputs, int(composition["actions"]), settings
+    return inputs, int(composition["actions"]), apart(settings)
 
 
 def _visual_genes(connectome: Connectome, image: Sequence[int]) -> tuple[int, int]:

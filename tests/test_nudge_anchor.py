@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
 
 
 def test_anchor_adds_without_target_division_or_row_gain_scaling():
@@ -14,7 +15,7 @@ def test_anchor_adds_without_target_division_or_row_gain_scaling():
     anchor = np.array([[0.1, 0.4], [0.9, 0.2]])
     gain = np.array([0.3, 0.6])
     weight = np.array([1.0, 0.0])
-    nudge = cd.Nudge(y, np.ones(2), -0.3, weight=weight, anchor=anchor, anchor_gain=gain)
+    nudge = Nudge(y, np.ones(2), -0.3, weight=weight, anchor=anchor, anchor_gain=gain)
     expected = -0.3 * weight[:, None] * (y - s) + gain * (anchor - s)
     np.testing.assert_allclose(nudge.drive(s), expected, rtol=0, atol=1e-16)
     # First coordinate's stiffness exactly cancels, leaving a finite constant force.
@@ -36,7 +37,7 @@ def test_anchor_settling_and_residual_match_independent_equations_on_backends(so
     anchor = np.array([[0.8, -0.03, 0.2], [0.1, 0.3, 0.5]])
     gain, mask = np.array([0.3, 0.6, 0]), np.array([1.0, 1.0, 0])
     weight, beta = np.array([1.0, 0.0]), -0.3
-    nudge = cd.Nudge(
+    nudge = Nudge(
         y,
         mask,
         beta,
@@ -93,7 +94,7 @@ def test_fixed_boundary_contrast_matches_finite_difference_bias_gradient():
             budget=2000,
             chunk=16,
             tolerance=1e-13,
-            nudge=cd.Nudge(y, mask, sign * beta, anchor=anchor, anchor_gain=gain),
+            nudge=Nudge(y, mask, sign * beta, anchor=anchor, anchor_gain=gain),
         )
 
     plus, minus = solve(brain, 1), solve(brain, -1)
@@ -119,4 +120,4 @@ def test_fixed_boundary_contrast_matches_finite_difference_bias_gradient():
 )
 def test_invalid_temporal_boundaries_are_rejected(kwargs):
     with pytest.raises(ValueError):
-        cd.Nudge(np.zeros(2), np.ones(2), 0.1, **kwargs)
+        Nudge(np.zeros(2), np.ones(2), 0.1, **kwargs)

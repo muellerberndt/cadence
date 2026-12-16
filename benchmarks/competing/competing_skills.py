@@ -891,7 +891,7 @@ def main(argv: list[str] | None = None) -> int:
         nargs="*",
         default=[],
         metavar="FIELD=VALUE",
-        help="override LearnerConfig fields of the brain, e.g. scale_cap=4.0",
+        help="override LearnerConfig fields of the brain, e.g. damping=2",
     )
     parser.add_argument(
         "--contingency",

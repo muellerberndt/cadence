@@ -1,5 +1,73 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Twenty settings are constants now.** Each is fixed at the value a new brain already had, so a
+  brain composed without them behaves as before, but for the two settings below. Giving one to
+  `Brain.compose`, `retune`, `grow` or a genome is refused with a sentence that says what the brain
+  does instead.
+
+  | Part | Fixed |
+  | --- | --- |
+  | Learner | `learning_scale_cap` 8.0 |
+  | Arousal | `arousal_decay` 0.9, `arousal_tolerance` 2.0, `arousal_floor` 0.1, `arousal_fast` 0.05, `arousal_slow` 0.005, `arousal_value_surprise` 1.0 |
+  | Recall memory | `recall_drive_gain` (on in a new brain's memory, off with `recall_founder=True`, `attention=True` or `carried_gain=0.0`), `recall_gain_next` (10 with `recall_gain_after` where the memory has next ports, else 0), `recall_kept` 8.0, `recall_importance_most` 6.0 |
+  | Held message | `message_read_amplitude` 3.0, `message_read_rate` 0.01, `message_read_temperature` 0.25 |
+  | Long-term records | `longterm_amplitude` 3.0, `longterm_revise` 0.999, `longterm_rare` 0.03; with `longterm_pairs`, `longterm_expansion` 16,384, `longterm_winners` 256 and `longterm_candidates` 4,096 |
+
+  An expert moves the learner's and the arousal's with a whole configuration
+  (`learning=LearnerConfig(scale_cap=4.0)`, `arousal=ArousalConfig(decay=0.8)`); the memories' have
+  no such route. A brain that an older release saved with another value loads, keeps it and names it
+  in `describe()`.
+
+  Two settings now bring the values they were read with. `recall_gain_after` starts the next ports'
+  gains at 10, where 0.110.1 started them at 0 unless `recall_gain_next` was named too.
+  `longterm_pairs` builds its address at the three sizes above, where 0.110.1 took the store's own; a
+  stream of up to 32,768 records is then read whole, without the address (16,384 before).
+  Every constant is in [docs/tune.md](docs/tune.md#defaults-and-expert-overrides).
+- **Sixteen names left the top level.** Import them from their modules:
+
+  ```python
+  from cadence.arousal import Arousal
+  from cadence.brain import Apical, Equilibrium, Nudge
+  from cadence.certificate import Certificate, EPStructure
+  from cadence.checkpoint import load, save  # a bare learner's; a brain has Brain.load and save
+  from cadence.learning import GraphHolder, embedded
+  from cadence.neuron import Adaptation
+  from cadence.plasticity import Maturity
+  from cadence.recording import SettlementRecord
+  from cadence.stream import Efference, History, Recall
+  ```
+
+  `cadence.Recall` raises an error that says where the name went, and `from cadence import Recall`
+  Python's own `ImportError`. The 44 names that stay are listed in [docs/api.md](docs/api.md).
+- **System 2 is marked experimental.** Its settings, `observers` and `recall_sense`, stand outside the
+  interface that 1.0 freezes and may change in a later release
+  ([docs/life.md](docs/life.md#add-optional-observers)).
+
+### Fixed
+
+- **A brain with a held message and rehearsed lessons ends a life.** With `message` (without
+  `message_roles`) and `learning_rehearsal`, an outcome with `done=True` after a replayed lesson
+  raised `IndexError`: the replay left the message's count of moments at its own number of rows.
+- **A deep copy of a brain with long-term records goes on as its original.** In a copy made with
+  `copy.deepcopy(brain)` the reads and the fading no longer reached the stores, which pick the record
+  to replace, so the copy soon held other records than the original. Brains with
+  `longterm_strength`, and copies through `save` and `Brain.load`, were right.
+- **`Lives.join` on a device refuses a brain that learns other gains before it changes the life.** A
+  brain saved with `recall_drive_gain=False` raised `KeyError` when the life already held its
+  synapses. It joins lives composed with `recall_founder=True` and its other settings. A joining
+  brain's count of learned outcomes now goes with it where the lives have learned none.
+- **A paid act is consolidated with `learning_surprise_slots=True` too.** With `recall_consolidation`
+  the lesson after a paid act switched surprise off and left this option on, which raised
+  `ValueError` in the middle of a life. With `learning_surprise_share=True` it warned at every such
+  lesson, and so did every lesson of `Lives` on a device.
+- **Loading a brain counts no settle of its learned code.** With `learned_code` and paid acts in its
+  journal (`recall_consolidation`), a loaded brain's count of the code's work stood one settle above
+  the saved one. What it does was right.
+
 ## 0.110.1 - 2026-12-16
 
 ### Changed

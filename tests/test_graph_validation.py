@@ -11,6 +11,7 @@ from places import PLACES, place
 import cadence as cd
 from cadence import brain as brain_module
 from cadence.brain import Apical, Nudge
+from cadence.neuron import Adaptation
 
 KERNELS = pytest.mark.parametrize("compiled", [True, False], ids=["compiled", "numpy-loop"])
 
@@ -83,7 +84,7 @@ def test_a_float_vector_of_another_width_is_refused_not_read_as_neurons(
     np.testing.assert_array_equal(graph.stimulus_vector([]), np.zeros(n))
 
 
-def compartment_graph(adaptation: cd.Adaptation | None) -> cd.NeuralGraph:
+def compartment_graph(adaptation: Adaptation | None) -> cd.NeuralGraph:
     rng = np.random.default_rng(11)
     n = 8
     pre, post = np.nonzero(rng.random((n, n)) < 0.6)
@@ -100,7 +101,7 @@ def compartment_graph(adaptation: cd.Adaptation | None) -> cd.NeuralGraph:
 
 
 @KERNELS
-@pytest.mark.parametrize("adaptation", [None, cd.Adaptation(tau_steps=4.0, strength=0.7)])
+@pytest.mark.parametrize("adaptation", [None, Adaptation(tau_steps=4.0, strength=0.7)])
 def test_a_gain_read_refuses_a_drive_whose_rows_are_not_the_states(
     monkeypatch, compiled, adaptation
 ) -> None:

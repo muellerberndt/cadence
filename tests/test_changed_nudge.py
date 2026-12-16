@@ -15,6 +15,7 @@ from places import PLACES, place
 import cadence as cd
 from cadence import brain as brain_module
 from cadence import fused
+from cadence.brain import Nudge
 
 TOLERANCE = 1e-4
 KERNELS = pytest.mark.parametrize("compiled", [True, False], ids=["compiled", "numpy-loop"])
@@ -108,7 +109,7 @@ def test_a_target_and_an_anchor_given_once_for_every_row_are_read_as_written(
     motor = brain.motor_index
     mask, target, gain = np.zeros(n), np.zeros(n), np.zeros(n)
     mask[motor], target[motor[0]], gain[motor] = 1.0, 1.0, 0.5
-    nudge = cd.Nudge(target, mask, 0.3, anchor=np.zeros(n), anchor_gain=gain)
+    nudge = Nudge(target, mask, 0.3, anchor=np.zeros(n), anchor_gain=gain)
     solved = graph.equilibrate(drive, nudge=nudge, budget=512, tolerance=TOLERANCE)
     assert solved.qualified.all()
     nudge.target[motor] = [0.0, 1.0, 0.0]

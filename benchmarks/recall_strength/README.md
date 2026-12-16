@@ -4,8 +4,8 @@ Issue: [#336](https://github.com/muellerberndt/cadence/issues/336). A slot of th
 every new brain holds grows strong when its moment comes up again, when it came with a large
 surprise and when the reads keep fetching it, and a full bank gives up its weakest slot outside
 its protected newest half in place of its oldest. The setting is
-`Brain.compose(recall_strength=True)` (`Recall(strength=True)`, with `recall_again` and
-`recall_kept`); the guide is [docs/memory.md](../../docs/memory.md#a-slots-strength-opt-in).
+`Brain.compose(recall_strength=True)` (`Recall(strength=True)`), with `recall_again` the cosine at
+which a moment is told again and 8 tellings, a constant, the depth that is kept whole; the guide is [docs/memory.md](../../docs/memory.md#a-slots-strength-opt-in).
 
 ## The chamber
 

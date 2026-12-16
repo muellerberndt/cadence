@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.neuron import Adaptation
 
 
 def motor_graph(backend="cpu", precision=None):
@@ -109,7 +110,7 @@ def test_slow_adaptation_is_not_a_repeated_complete_state(backend):
     graph = cd.NeuralGraph(
         cd.Connectome.from_synapses(2, pre=[], post=[]),
         cd.learning_neuron_model(dt=1).replace(
-            adaptation=cd.Adaptation(tau_steps=1e6, strength=0),
+            adaptation=Adaptation(tau_steps=1e6, strength=0),
         ),
         backend=backend, device="cpu" if backend == "torch" else None,
     )

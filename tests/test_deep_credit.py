@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Apical
 
 
 def many_slots(backend):
@@ -91,7 +92,7 @@ def test_motor_only_acquisition_through_three_hidden_regions(apical):
         sign=np.r_[0, 0, 0.7, 0.7, 0.7, 0.7, outgoing, np.tile([0.01, -0.01], slots)],
         populations={"sensory": [0, 1], "deep": [2], "middle": [3], "upper": [4], "motor": motor},
     )
-    compartment = (cd.Apical(
+    compartment = (Apical(
         (graph.pre > graph.post) & (graph.post >= 2) & (graph.post <= 4),
         np.r_[-1, -1, 0, 1, 2, np.full(2 * slots, -1)], 0.25,
     ) if apical else None)

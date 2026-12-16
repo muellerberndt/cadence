@@ -80,17 +80,51 @@ PANEL: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
+# brains at other values than the constants of 1.0.0rc1: 0.110.1, the last release that takes the
+# twenty settings by name, composes them; a later one loads them and keeps the values
+LAST_TO_SET = "0.110.1"
+MOVED: dict[str, dict[str, Any]] = {
+    "moved_arousal": {
+        "inputs": 8, "arousal": True, "arousal_threshold": 0.0, "arousal_youth": 0,
+        "learning_scale_cap": 0.5, "arousal_decay": 0.5, "arousal_tolerance": 0.1,
+        "arousal_floor": 0.02, "arousal_fast": 0.2, "arousal_slow": 0.02,
+        "arousal_value_surprise": 0.25,
+    },
+    "moved_recall": {
+        "inputs": 8, "recall_capacity": 2, "recall_strength": True, "recall_again": 0.9,
+        "recall_importance": True, "recall_gain": 1.0, "recall_tokens": [0, 1, 2],
+        "recall_gain_after": 4, "recall_drive_gain": False, "recall_gain_next": 3.0,
+        "recall_kept": 1.5, "recall_importance_most": 0.5,
+    },
+    "records_moved": {
+        "inputs": 15, "message": 24, "message_boundary": 14, "message_boundary_holds": True,
+        "message_read": True, "longterm": 2, "longterm_turn": 14, "longterm_distinct": 0.1,
+        "longterm_match": 0.1,
+        "message_read_amplitude": 1.5, "message_read_rate": 0.1, "message_read_temperature": 1.0,
+        "longterm_amplitude": 1.5, "longterm_revise": 0.5, "longterm_rare": 0.5,
+    },
+    "records_pairs_moved": {
+        "inputs": 15, "message": 24, "message_boundary": 14, "message_boundary_holds": True,
+        "longterm": 2, "longterm_match": 0.1, "longterm_pairs": 2,
+        "longterm_expansion": 64, "longterm_winners": 4, "longterm_candidates": 2,
+    },
+}
+
+
 # a release whose files differ little from the one before writes a few of them: a patch release one
-# a format, and 0.110.0 those its composed actor reaches (the one about the usual, ``centred``)
+# a format, 0.110.0 those its composed actor reaches (the one about the usual, ``centred``), and
+# 0.110.1 the vote that learns a trust in its reads, with the brains of ``MOVED``
 PATCH = {
     "0.99.1": ("default", "arousal", "maturity", "records", "map_by_hand"),
     "0.110.0": ("default", "arousal", "choice", "maturity", "bound"),
+    "0.110.1": ("choice",),
 }
 
 
 def names(release: str) -> list[str]:
     held = [name for name, (first, _) in PANEL.items() if version(release) >= version(first)]
-    return [name for name in held if name in PATCH.get(release, held)]
+    held = [name for name in held if name in PATCH.get(release, held)]
+    return [*held, *MOVED] if release == LAST_TO_SET else held
 
 
 def earlier_actor() -> dict[str, Any]:
@@ -113,9 +147,9 @@ def earlier_vote(brain: Any) -> Any:
 
 
 def compose(name: str, **actor: Any) -> Any:
-    options = {**PANEL[name][1], **actor}
+    options = {**(MOVED[name] if name in MOVED else PANEL[name][1]), **actor}
     common = {"modules": (8,), "seed": 1, "backend": "cpu"}
-    if name != "default":
+    if name != "default" and "recall_capacity" not in options:
         common["recall_capacity"] = 16
     if name == "map_by_hand":
         held = small_map()

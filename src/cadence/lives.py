@@ -559,7 +559,8 @@ class _LivesLearner(Learner):
             if not judged.any():
                 return self._untaught(judged)
         self.__dict__["_taught_lives"] = judged
-        self.config = replace(cfg, surprise=False)  # every row runs; the update reads the mark
+        # every row runs; the update reads the mark, and a life's one row has no share
+        self.config = replace(cfg, surprise=False, surprise_share=False)
         try:
             learned, report = super().step(drive, labels, warm, weight, targets=targets)
         finally:
@@ -2755,6 +2756,16 @@ class Lives:
                 "a joining brain has the lives' composition: its actor's rule and its critic (a "
                 "brain of 0.109.0 or earlier joins lives composed with its own `reward=`)"
             )
+        if brain.hearing is not None:
+            routes, held = (", ".join(route["name"] for route in one.hearing.routes)
+                            for one in (brain, self.brain))
+            if routes != held:
+                raise ValueError(
+                    f"a joining brain has the lives' composition: it learns a gain for {routes}, "
+                    f"the lives for {held} (a brain without a gain for its read, as one saved with "
+                    "recall_drive_gain=False, joins lives composed with recall_founder=True and "
+                    "the brain's other settings, as its describe() names them)"
+                )
         self._join_batched(i, brain)
 
     def _join_batched(self, i: int, lone: Any) -> None:
@@ -2800,8 +2811,9 @@ class Lives:
             agent.usual_outcome = agent.usual_outcome.copy()
             agent.usual_outcome[i] = 0.0 if alone.usual_outcome is None else alone.usual_outcome
         counted = agent.__dict__.get("lives_updates")
-        if counted is not None:
-            counted[i] = alone.updates
+        if counted is None:  # no outcome yet that some lives learned and others did not
+            counted = agent.__dict__["lives_updates"] = np.full(lives, agent.updates)
+        counted[i] = alone.updates
         rng = agent.rng
         assert isinstance(rng, _LivesRandom)
         rng.generators[i] = np.random.Generator(type(alone.rng.bit_generator)())

@@ -356,7 +356,8 @@ Each failure, by the term that fails.
 
 Two library opt-ins come from the first failure term and the gain's. `recall_cortex_norm=True` gives
 every map of the read the cortex of the moment before at unit norm, so the fixed slots a lesson at `to`
-names take no step at every moment. `recall_gain_after=n` with `recall_gain_next=g` holds
+names take no step at every moment. `recall_gain_after=n` with a start of the next ports' gains at `g`
+(`recall_gain_next` in this reading, a constant 10 in the library) holds
 the learned gains at zero through the first `n` lessons and starts the next port's gain at `g` then,
 the recall port's at zero ([the memory guide](../../docs/memory.md#the-value-path-released-once-the-read-has-formed-opt-in)).
 On this chamber the harness's emulation of the second (`gain_late` with `gain_late_value`) and the

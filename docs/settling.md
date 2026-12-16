@@ -141,7 +141,7 @@ unit stimulus reads input levels roughly linearly, and the larger `dt` converges
 steps. Builders start with zero bias, so many hidden neurons can sit near rest under signed
 inputs; measure activation distributions on your stream and shift `bias` if needed.
 
-`Adaptation(tau_steps=50.0, strength=1.0)` adds one variable per neuron,
+`Adaptation(tau_steps=50.0, strength=1.0)` (`cadence.neuron`) adds one variable per neuron,
 `a <- a + (s - a) / tau_steps`, and subtracts `strength * a` from its drive. In mutually
 inhibitory circuits it produces rhythm instead of a fixed point. It is off by default. Leave
 it off for equilibrium learning; the certificate excludes it.
@@ -721,8 +721,8 @@ the same pair of neurons; merge them with `Connectome.from_synapses` (counts add
 editing those arrays changes later updates. Tie groups are fixed at construction: rebuild the
 learner to change them.
 
-`embedded(vocabulary, positions, dim, hidden, outputs, seed=0, init=1.0)` returns a one-hot
-token window through a shared embedding and its `tie_groups`. `Learner.parameters()` counts
+`cadence.learning.embedded(vocabulary, positions, dim, hidden, outputs, seed=0, init=1.0)` returns a
+one-hot token window through a shared embedding and its `tie_groups`. `Learner.parameters()` counts
 plastic efficacies (a pair or group once) plus plastic biases. `updates` counts applied updates,
 `contrast_updates` those from contrasts; `save` and `load` are in the [API reference](api.md).
 

@@ -4,10 +4,11 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.learning import embedded
 
 
 def _setup() -> tuple[cd.Connectome, cd.NeuronModel, cd.LearnerConfig]:
-    c, _ = cd.embedded(8, 2, 4, 12, 4, seed=0)
+    c, _ = embedded(8, 2, 4, 12, 4, seed=0)
     return c, cd.learning_neuron_model(dt=1.0), cd.LearnerConfig(tolerance=1e-5, free_steps=200, nudged_steps=100)
 
 

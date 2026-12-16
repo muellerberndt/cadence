@@ -9,6 +9,7 @@ import pytest
 from checkpoints import flat, metadata, write
 
 import cadence as cd
+from cadence.arousal import Arousal
 
 
 def calm_brain(seed: int = 0, **genes) -> cd.Brain:
@@ -63,7 +64,7 @@ def test_arousal_genes_are_validated_and_declare_their_space():
 
 
 def test_a_newborn_is_aroused_for_its_youth_and_a_first_outcome_is_no_surprise():
-    arousal = cd.Arousal(cd.ArousalConfig(youth=3))
+    arousal = Arousal(cd.ArousalConfig(youth=3))
     assert arousal.aroused and arousal.mode == "aroused"
     surprise, want = arousal.outcome(5.0, 0.0)
     assert surprise == 0.0 and want == 0.0
@@ -74,7 +75,7 @@ def test_a_newborn_is_aroused_for_its_youth_and_a_first_outcome_is_no_surprise()
 
 def test_a_usual_world_stays_calm_and_a_contradiction_wakes_then_settles():
     rng = np.random.default_rng(0)
-    arousal = cd.Arousal(cd.ArousalConfig(youth=0))
+    arousal = Arousal(cd.ArousalConfig(youth=0))
     modes = []
     for _ in range(1500):
         arousal.outcome(0.3 * rng.random(), float(rng.random() < 0.5))
@@ -89,7 +90,7 @@ def test_a_usual_world_stays_calm_and_a_contradiction_wakes_then_settles():
 
 
 def test_reward_below_the_long_run_is_a_want_that_habituates():
-    arousal = cd.Arousal(cd.ArousalConfig(youth=0))
+    arousal = Arousal(cd.ArousalConfig(youth=0))
     for moment in range(200):  # a varied youth sets the spread of reward: 0, 1, 0, 1
         arousal.outcome(0.0, float(moment % 2))
     for _ in range(600):  # then a calm life at its usual pay
@@ -110,8 +111,8 @@ def test_a_need_is_a_want_of_its_own_that_a_sparse_reward_meets_and_that_never_h
     spread is near 1/sqrt(14): losing the food leaves the long-run want below the
     threshold, and it habituates; the need's want is the unmet share of the need."""
     # the law without the scaled need (need_scale 0, the law of 0.84.3): the need alone
-    content = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
-    needy = cd.Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0))
+    content = Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
+    needy = Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0))
     # never paid: the whole need is unmet; no drop, so the need rouses the brain and heats nothing
     assert needy.want == 1.0 and needy.drop == 0.0 and needy.heat == 1.0
     assert content.want == 0.0
@@ -135,8 +136,8 @@ def test_a_need_is_a_want_of_its_own_that_a_sparse_reward_meets_and_that_never_h
         needy.outcome(0.0, 0.0, learned=False)
     assert content.want < 0.05 and not content.aroused  # the poorer life became usual
     assert needy.want == 1.0 and needy.aroused  # a need is a level: it stays unmet
-    scaled = cd.Arousal(cd.ArousalConfig(youth=0, need=40 * 0.04, need_scale=0.0))
-    plain = cd.Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0))
+    scaled = Arousal(cd.ArousalConfig(youth=0, need=40 * 0.04, need_scale=0.0))
+    plain = Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0))
     for moment in range(300):
         a = plain.outcome(0.1, float(moment % 14 == 0), learned=moment < 200)
         b = scaled.outcome(4.0, 40.0 * float(moment % 14 == 0), learned=moment < 200)
@@ -156,17 +157,17 @@ def test_need_rejects_invalid_genes(need):
     "need", [float(np.nextafter(0.0, 1.0)), np.nextafter(0.0, 1.0), np.float32(3e38)]
 )
 def test_need_clips_extreme_shortfalls_without_overflow(need):
-    arousal = cd.Arousal(cd.ArousalConfig(youth=0, need=need, fast=1.0, slow=1.0))
+    arousal = Arousal(cd.ArousalConfig(youth=0, need=need, fast=1.0, slow=1.0))
     with np.errstate(all="raise"):
         for reward, expected in [(-1e38, 1.0), (0.0, 1.0), (float(need), 0.0)]:
             assert arousal.outcome(0.0, reward) == (0.0, expected)
             assert arousal.want == expected
             assert np.isfinite(arousal.level) and np.isfinite(arousal.heat)
-    assert cd.Arousal.from_dict(arousal.to_dict()).to_dict() == arousal.to_dict()
+    assert Arousal.from_dict(arousal.to_dict()).to_dict() == arousal.to_dict()
 
 
 def test_every_outcome_changes_whether_need_is_met_even_with_equal_rates():
-    arousal = cd.Arousal(cd.ArousalConfig(youth=0, need=0.25, fast=1.0, slow=1.0))
+    arousal = Arousal(cd.ArousalConfig(youth=0, need=0.25, fast=1.0, slow=1.0))
     assert arousal.outcome(0.0, 0.25) == (0.0, 0.0)
     assert arousal.outcome(0.0, 0.0, own=False) == (0.0, 1.0)
     assert arousal.recent == 0.0
@@ -179,8 +180,8 @@ def test_every_outcome_changes_whether_need_is_met_even_with_equal_rates():
 def test_the_law_is_unchanged_by_the_scale_and_the_zero_of_reward():
     # a shift of the rewards preserves the law where the need and the need scale are zero
     rng = np.random.default_rng(3)
-    plain = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
-    moved = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
+    plain = Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
+    moved = Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
     for moment in range(600):
         reward = float(rng.random() < (0.7 if moment < 400 else 0.2))
         error = float(0.05 + 0.3 * rng.random() + (moment == 400))
@@ -194,7 +195,7 @@ def test_the_law_is_unchanged_by_the_scale_and_the_zero_of_reward():
 
 
 def test_explored_outcomes_change_income_without_surprising_or_recalibrating_error():
-    arousal = cd.Arousal(cd.ArousalConfig(youth=0))
+    arousal = Arousal(cd.ArousalConfig(youth=0))
     for moment in range(300):
         arousal.outcome(0.1, float(moment % 2))
     usual = (arousal.usual, arousal.outcomes)
@@ -208,7 +209,7 @@ def test_explored_outcomes_change_income_without_surprising_or_recalibrating_err
 
 
 def test_routine_outcomes_leave_the_reward_scale_alone():
-    arousal = cd.Arousal(cd.ArousalConfig(youth=0))
+    arousal = Arousal(cd.ArousalConfig(youth=0))
     for moment in range(200):
         arousal.outcome(0.1, float(moment % 2))  # learned from: the scale forms
     scale, spreads = arousal.scale, arousal.spreads
@@ -221,8 +222,8 @@ def test_routine_outcomes_leave_the_reward_scale_alone():
 
 
 def test_equal_rates_remove_the_want_and_a_wide_tolerance_removes_surprise():
-    no_want = cd.Arousal(cd.ArousalConfig(youth=0, fast=0.005, slow=0.005))
-    no_surprise = cd.Arousal(cd.ArousalConfig(youth=0, tolerance=20.0, floor=1.0))
+    no_want = Arousal(cd.ArousalConfig(youth=0, fast=0.005, slow=0.005))
+    no_surprise = Arousal(cd.ArousalConfig(youth=0, tolerance=20.0, floor=1.0))
     for arousal in (no_want, no_surprise):
         for _ in range(300):
             arousal.outcome(0.1, 1.0)
@@ -233,17 +234,17 @@ def test_equal_rates_remove_the_want_and_a_wide_tolerance_removes_surprise():
 
 
 def test_arousal_state_round_trips_and_rejects_corruption():
-    arousal = cd.Arousal(cd.ArousalConfig(youth=2))
+    arousal = Arousal(cd.ArousalConfig(youth=2))
     for value in (0.5, 1.0, 0.2):
         arousal.outcome(value, value)
         arousal.lived(7, 3)
     saved = arousal.to_dict()
-    assert cd.Arousal.from_dict(saved).to_dict() == saved
+    assert Arousal.from_dict(saved).to_dict() == saved
     for key, bad in (("level", -1.0), ("age", -1), ("usual", float("nan")), ("moments", {})):
         with pytest.raises(ValueError):
-            cd.Arousal.from_dict({**saved, key: bad})
+            Arousal.from_dict({**saved, key: bad})
     with pytest.raises(ValueError):
-        cd.Arousal.from_dict({k: v for k, v in saved.items() if k != "recent"})
+        Arousal.from_dict({k: v for k, v in saved.items() if k != "recent"})
     with pytest.raises(ValueError):
         arousal.outcome(float("inf"), 0.0)
 
@@ -252,25 +253,25 @@ def test_an_arousal_of_another_format_is_refused_naming_the_release_that_loads_i
     """The formats of 0.84.3 and earlier leave: cadence 0.94.0 loads them and saves the one this
     version reads. The format of a positive hindsight keeps its own sentence, and a save of the
     format this version reads needs every gene."""
-    arousal = cd.Arousal(cd.ArousalConfig(youth=2, need_scale=0.0))
+    arousal = Arousal(cd.ArousalConfig(youth=2, need_scale=0.0))
     for value in (0.5, 1.0, 0.2):
         arousal.outcome(value, value)
         arousal.lived(7, 3)
     state = arousal.to_dict()
-    assert cd.Arousal.from_dict(state).to_dict() == state
+    assert Arousal.from_dict(state).to_dict() == state
     for format in (None, "cadence-arousal/0", "cadence-arousal/1", "cadence-arousal/2",
                    "cadence-arousal/3"):
         with pytest.raises(ValueError, match="0.84.3 and earlier wrote: cadence 0.94.0 loads it"):
-            cd.Arousal.from_dict({**state, "format": format})
+            Arousal.from_dict({**state, "format": format})
     with pytest.raises(ValueError, match="0.84.3 and earlier wrote: cadence 0.94.0 loads it"):
-        cd.Arousal.from_dict({k: v for k, v in state.items() if k != "format"})
+        Arousal.from_dict({k: v for k, v in state.items() if k != "format"})
     # the format of a positive hindsight (0.88.1 to 0.92.1), retired in 0.93.0
     with pytest.raises(ValueError, match="cadence-arousal/5.*retired in 0.93.0"):
-        cd.Arousal.from_dict({**state, "format": "cadence-arousal/5"})
+        Arousal.from_dict({**state, "format": "cadence-arousal/5"})
     for gene in state["config"]:
         corrupt = {**state, "config": {k: v for k, v in state["config"].items() if k != gene}}
         with pytest.raises(ValueError, match="incomplete saved arousal config"):
-            cd.Arousal.from_dict(corrupt)
+            Arousal.from_dict(corrupt)
 
 
 # -- the behaviour temperature

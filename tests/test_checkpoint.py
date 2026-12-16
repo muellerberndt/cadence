@@ -8,6 +8,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence import checkpoint
+from cadence.neuron import Adaptation
 
 
 def trained_learner(seed: int = 0) -> tuple[cd.Learner, np.ndarray]:
@@ -53,13 +55,13 @@ def test_round_trip_reproduces_brains_and_state(tmp_path: Path) -> None:
 
 def test_load_can_change_backend_and_freeze(tmp_path: Path) -> None:
     learner, drive = trained_learner()
-    path = cd.save(learner, tmp_path / "net.npz")
-    frozen = cd.load(path, config=cd.LearnerConfig(eta=0.0, eta_bias=0.0))
+    path = checkpoint.save(learner, tmp_path / "net.npz")
+    frozen = checkpoint.load(path, config=cd.LearnerConfig(eta=0.0, eta_bias=0.0))
     before = frozen.brain.efficacy.copy()
     frozen.step(drive, np.array([0, 1, 2, 1, 0]))
     assert np.array_equal(frozen.brain.efficacy, before)  # a deployment that only settles
     if "torch" in cd.available_backends():
-        on_torch = cd.load(path, backend="torch")
+        on_torch = checkpoint.load(path, backend="torch")
         assert on_torch.brain.backend == "torch"
         assert np.allclose(
             on_torch.free(drive).activation, learner.free(drive).activation, atol=1e-4
@@ -69,7 +71,7 @@ def test_load_can_change_backend_and_freeze(tmp_path: Path) -> None:
 def test_rule_with_adaptation_and_masks_survive(tmp_path: Path) -> None:
     connectome = cd.layered(4, 3, 2, density=1.0, seed=1)
     neuron_model = cd.NeuronModel(
-        dt=0.5, adaptation=cd.Adaptation(tau_steps=20, strength=0.3), leak=0.1
+        dt=0.5, adaptation=Adaptation(tau_steps=20, strength=0.3), leak=0.1
     )
     synapses = np.zeros(connectome.synapses, dtype=bool)
     synapses[::2] = True
@@ -81,7 +83,7 @@ def test_rule_with_adaptation_and_masks_survive(tmp_path: Path) -> None:
         plastic_synapses=synapses,
         plastic_neurons=neurons,
     )
-    back = cd.load(learner.save(tmp_path / "adapt"))
+    back = checkpoint.load(learner.save(tmp_path / "adapt"))
     assert back.brain.neuron_model == neuron_model
     assert back.plastic_synapses is not None and np.array_equal(back.plastic_synapses, synapses)
     assert back.plastic_neurons is not None and np.array_equal(back.plastic_neurons, neurons)
@@ -91,7 +93,7 @@ def test_refuses_foreign_files(tmp_path: Path) -> None:
     path = tmp_path / "other.npz"
     np.savez(path, meta=np.array('{"format": "something-else"}'), x=np.zeros(3))
     with pytest.raises(ValueError):
-        cd.load(path)
+        checkpoint.load(path)
 
 
 def test_a_checkpoint_from_an_earlier_release_loads_without_its_retired_knobs(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -132,10 +134,10 @@ def test_checkpoint_preserves_explicit_precision_and_allows_override(tmp_path: P
         connectome.populations["output"],
     )
     path = learner.save(tmp_path / "single.npz")
-    restored = cd.load(path, backend="torch", device="cpu")
+    restored = checkpoint.load(path, backend="torch", device="cpu")
     assert restored.brain.precision == "float32"
     assert restored.brain._torch.dtype == torch.float32
-    overridden = cd.load(path, backend="torch", device="cpu", precision="float64")
+    overridden = checkpoint.load(path, backend="torch", device="cpu", precision="float64")
     assert overridden.brain._torch.dtype == torch.float64
 
     # Old checkpoints did not store precision; their device default still applies.
@@ -147,7 +149,7 @@ def test_checkpoint_preserves_explicit_precision_and_allows_override(tmp_path: P
     meta.pop("precision", None)
     arrays["meta"] = np.array(json.dumps(meta))
     np.savez(path, **arrays)
-    legacy = cd.load(path, backend="torch", device="cpu")
+    legacy = checkpoint.load(path, backend="torch", device="cpu")
     assert legacy.brain._torch.dtype == torch.float64
 
 

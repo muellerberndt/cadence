@@ -23,11 +23,14 @@ The brains here take no reward step (``actor_eta=0``, ``actor_eta_bias=0``) and 
 from __future__ import annotations
 
 import copy
+import json
+import warnings
 
 import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 NAME, VALUES, CONTEXTS = 12, 4, 3
 WIDTH = NAME + VALUES + CONTEXTS
@@ -101,7 +104,7 @@ def acted(brain, rng, *, needed: bool | None = None):
         told = fact(rng, 0)
         brain.act(told, greedy=True)
         action = int(brain.step(cue(told))[0])
-        if needed is None or (need(brain) >= cd.Recall.USED) == needed:
+        if needed is None or (need(brain) >= Recall.USED) == needed:
             return cue(told), action
         brain.act(fact(rng, 2), greedy=True)  # gives the pending outcome up
     raise AssertionError("no such act in 200 questions")
@@ -117,7 +120,7 @@ def used_before(brain, rng, *, needed: bool | None = None):
     for _ in range(400):
         again = int(brain.step(question, reward=np.array([owed]))[0])
         if needed is None or (
-            (need(brain) >= cd.Recall.USED) == needed and (again == action or not needed)
+            (need(brain) >= Recall.USED) == needed and (again == action or not needed)
         ):
             return question, again
         owed = 0.0
@@ -179,7 +182,7 @@ def test_a_paid_act_the_brain_does_not_give_without_its_read_is_taught_from_its_
     brain = compose()
     question, action = used_before(brain, rng, needed=True)
     share = need(brain)
-    assert share >= cd.Recall.USED
+    assert share >= Recall.USED
     assert brain._paid_before(question, np.array([action])).tolist() == [1.0]
     assert brain._paid_before(question, np.array([(action + 1) % VALUES])).tolist() == [0.0]
     assert brain._paid_before(fact(rng, 1), np.array([action])).tolist() == [0.0]
@@ -196,9 +199,26 @@ def test_a_paid_act_the_brain_does_not_give_without_its_read_is_taught_from_its_
     assert not np.array_equal(synapses(brain), synapses(plain))
     assert brain.paid_counts.tolist() == [2]
     # the read is paid the share of the brain's acts that needed it
-    stay = 1.0 - 1.0 / (cd.Recall.HOLD * brain.recall.capacity)
+    stay = 1.0 - 1.0 / (Recall.HOLD * brain.recall.capacity)
     assert np.allclose(brain.recall.worth, (worth + share * credit) * stay)
     assert np.allclose(plain.recall.worth, (worth + credit) * stay)
+
+
+@pytest.mark.parametrize("option", ["learning_surprise_share", "learning_surprise_slots"])
+def test_the_lesson_of_a_paid_act_takes_no_option_of_a_surprise_lesson(option):
+    """The lesson teaches its row whatever the brain's best guess, so the two options of a
+    surprise lesson leave it as it is, without a warning and without a refusal."""
+    taught = []
+    for named in ({}, {option: True}):
+        rng = np.random.default_rng(1)
+        brain = compose(**named)
+        used_before(brain, rng, needed=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            brain.step(fact(rng, 1), reward=np.array([1.0]))
+        assert brain.last_learning["consolidation_taught"] == 1.0
+        taught.append(synapses(brain))
+    assert np.array_equal(*taught)
 
 
 def test_two_heads_teach_one_lesson_when_the_same_act_needs_the_bank_again():
@@ -209,9 +229,9 @@ def test_two_heads_teach_one_lesson_when_the_same_act_needs_the_bank_again():
         brain.act(told, greedy=True)
         question = cue(told)
         first = brain.step(question)
-        used = need(brain) >= cd.Recall.USED
+        used = need(brain) >= Recall.USED
         again = brain.step(question, reward=[float(used)])
-        if used and need(brain) >= cd.Recall.USED and np.array_equal(first, again):
+        if used and need(brain) >= Recall.USED and np.array_equal(first, again):
             break
     else:
         pytest.fail("no repeated paid use of the recall bank")
@@ -372,7 +392,7 @@ def test_a_paid_read_the_act_needed_keeps_its_depth():
     depth = brain.recall.depth[0].copy()
     brain.step(fact(rng, 1), reward=np.array([1.0]))
     # the next written moment acts on the depths as they were: the fade, then its read
-    stay = 1.0 - 1.0 / (cd.Recall.HOLD * brain.recall.capacity)
+    stay = 1.0 - 1.0 / (Recall.HOLD * brain.recall.capacity)
     kept = np.where(depth >= brain.recall.kept, depth, depth * stay)
     later = brain.recall._attended[0]
     expected = kept + later[: len(kept)] * np.maximum(1.0 - kept, 0.0)
@@ -387,7 +407,7 @@ def test_a_paid_act_the_brain_gives_without_its_read_releases_the_read():
     brain.retune(temperature=0.02)
     used_before(brain, rng, needed=False)
     share = need(brain)
-    assert share < cd.Recall.USED
+    assert share < Recall.USED
     plain = importance_alone(brain)
     worth = brain.recall.worth.copy()
     credit = brain.recall._acted_credit[0].copy()
@@ -402,7 +422,7 @@ def test_a_paid_act_the_brain_gives_without_its_read_releases_the_read():
     assert report["consolidation_paid"] == 1.0 and report["consolidation_taught"] == 0.0
     assert report["consolidation_needed"] == pytest.approx(share)
     assert np.array_equal(synapses(brain), synapses(plain))
-    stay = 1.0 - 1.0 / (cd.Recall.HOLD * brain.recall.capacity)
+    stay = 1.0 - 1.0 / (Recall.HOLD * brain.recall.capacity)
     assert np.allclose(brain.recall.worth, (worth + share * credit) * stay)
     # the next written moment acts on the depths after the release: the fade, then its read
     released = depth * (1.0 - attention)
@@ -446,11 +466,11 @@ def test_the_lessons_step_is_the_need_of_an_act_that_paid_before():
         moved[share] = float(np.abs(synapses(twin) - before).sum())
     assert moved[1.0] == pytest.approx(5.0 * moved[0.2], rel=0.2)
     other = (np.asarray(action) + 1) % VALUES  # an act that did not pay on this observation
-    for share, act, reward in ((cd.Recall.USED / 2, action, paid), (1.0, other, paid),
+    for share, act, reward in ((Recall.USED / 2, action, paid), (1.0, other, paid),
                                (1.0, action, np.array([0.0]))):
         twin = copy.deepcopy(brain)
         before = synapses(twin)
-        decided = np.array([[share >= cd.Recall.USED]])
+        decided = np.array([[share >= Recall.USED]])
         report = twin._consolidate(x, act, np.array([share]), quiet, decided, reward=reward)
         assert report["consolidation_taught"] == 0.0
         assert np.array_equal(synapses(twin), before)
@@ -544,10 +564,10 @@ def test_a_read_that_decides_one_slot_of_several_is_needed():
 
     brain = _slotted()
     gave, without = np.array([[0.6, 0.11, 0.11, 0.11]]), np.full((1, 4), 0.11)
-    assert np.prod(gave) - np.prod(without) < cd.Recall.USED / 50  # the whole act barely moves
+    assert np.prod(gave) - np.prod(without) < Recall.USED / 50  # the whole act barely moves
     rise = brain._rise(gave, without)
     assert rise.max(axis=1) == pytest.approx([0.49])
-    decided = rise >= cd.Recall.USED
+    decided = rise >= Recall.USED
     assert decided.tolist() == [[True, False, False, False]]
     act = np.array([[3, 5, 1, 8]])
     assert brain._decided(act, decided).tolist() == [[3, OPEN, OPEN, OPEN]]
@@ -630,6 +650,28 @@ def test_a_whole_act_share_saved_earlier_loads_per_slot(tmp_path):
     np.savez(tmp_path / "earlier.npz", **arrays)
     earlier = cd.Brain.load(tmp_path / "earlier.npz")
     assert earlier.paid_shares == pytest.approx(np.full((1, 4), 0.02 ** 0.25))
+
+
+@pytest.mark.parametrize("keyed", [True, False], ids=["saved keys", "an earlier save"])
+def test_loading_the_journal_counts_no_settle_of_the_learned_code(tmp_path, keyed):
+    """A load reads a key of the journal's moments through the learned code, or every key of a
+    file from before they were saved. The code's count of its work stays the saved one."""
+    brain = compose(learned_code=16, learning_damping=1)
+    x, n = fact(np.random.default_rng(3), 1), brain.connectome.n
+    brain.step(x)
+    brain._noted(x, np.array([2]), np.zeros((1, n)), np.array([0.5]), np.array([0.5]))
+    path = brain.save(tmp_path / "coded.npz")
+    if not keyed:
+        arrays = dict(np.load(path, allow_pickle=False))
+        record = json.loads(str(arrays["brain"]))
+        record.pop("rest_keyed")
+        record["features"].remove("paid_keys")
+        arrays["brain"] = np.array(json.dumps(record))
+        del arrays["rest/keys"]
+        np.savez(path, **arrays)
+    loaded = cd.Brain.load(path)
+    assert loaded.learned_code.work == brain.learned_code.work
+    assert np.array_equal(loaded.paid_keys, brain.paid_keys)
 
 
 def test_the_journal_reads_a_moment_by_the_memorys_key():

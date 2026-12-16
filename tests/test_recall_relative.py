@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 
 def relative(**options) -> cd.Brain:
@@ -17,7 +18,7 @@ def test_relative_is_an_option_beside_the_position_term():
     plain = relative()
     assert not plain.recall.relative and plain.recall.relative_maps == []
     brain = relative(recall_relative=True)
-    width = 2 * cd.Recall.RELATIVE + 2
+    width = 2 * Recall.RELATIVE + 2
     assert [m.shape for m in brain.recall.relative_maps[0]] == [(6, width), (64, width), (width,)]
     assert brain.describe()["memories"]["recall"]["relative"] is True
     with pytest.raises(ValueError, match="needs position"):
@@ -38,7 +39,7 @@ def test_the_focus_follows_the_slot_the_read_attended_most():
     expected = recall.ages()[: attended.shape[1]][np.argmax(attended, axis=1)]
     np.testing.assert_array_equal(recall.focus, expected)
     offsets = recall.ages()[None, :] - expected[:, None]
-    np.testing.assert_array_equal(recall.relative_buckets(), offsets + cd.Recall.RELATIVE)
+    np.testing.assert_array_equal(recall.relative_buckets(), offsets + Recall.RELATIVE)
 
 
 def test_a_newborn_relative_read_reads_as_the_memory_without_it():

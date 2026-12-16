@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 GRID = (3, 4, 5)
 FLAT = {"recall_recency": 0.0}
@@ -18,7 +19,7 @@ def grid(**options) -> cd.Brain:
     return cd.Brain.compose(6, 4, modules=(16,), seed=5, recall=True, recall_founder=True, **options)
 
 
-def fill(brain: cd.Brain, slots: int, seed: int = 1) -> cd.Recall:
+def fill(brain: cd.Brain, slots: int, seed: int = 1) -> Recall:
     """``slots`` one-hot moments in two streams and a moment addressed."""
     rng = np.random.default_rng(seed)
     for _ in range(slots):

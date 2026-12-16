@@ -12,12 +12,14 @@ import pytest
 import cadence as cd
 from cadence import brain as brain_module
 from cadence.brain import Brain as NeuralGraph
+from cadence.brain import Equilibrium
+from cadence.neuron import Adaptation
 
 pytest.importorskip("numba")
 pytestmark = pytest.mark.skipif(not brain_module._FUSED, reason="CADENCE_FUSED=0 reads the NumPy loop alone")
 
 
-def launches(graph: NeuralGraph, *args, **kwargs) -> cd.Equilibrium:
+def launches(graph: NeuralGraph, *args, **kwargs) -> Equilibrium:
     """The same solve with the compiled call declined."""
     graph.__dict__["_solves_compiled"] = lambda: False
     try:
@@ -26,7 +28,7 @@ def launches(graph: NeuralGraph, *args, **kwargs) -> cd.Equilibrium:
         del graph.__dict__["_solves_compiled"]
 
 
-def assert_same(a: cd.Equilibrium, b: cd.Equilibrium) -> None:
+def assert_same(a: Equilibrium, b: Equilibrium) -> None:
     assert (a.steps, a.residual_checks, a.stagnation_checks, a.damping_halvings) == (
         b.steps, b.residual_checks, b.stagnation_checks, b.damping_halvings
     )
@@ -104,7 +106,7 @@ def test_masks_nudges_compartments_and_adaptation_take_the_launches() -> None:
     assert not brain.brain._solves_compiled()
     plain = cd.Brain.compose(8, 4, modules=(16,), seed=0, episodic=False, recall=False).brain
     adapting = NeuralGraph(
-        plain.connectome, plain.neuron_model.replace(adaptation=cd.Adaptation(tau_steps=5.0)),
+        plain.connectome, plain.neuron_model.replace(adaptation=Adaptation(tau_steps=5.0)),
         efficacy=plain.efficacy, bias=plain.bias,
     )
     drive = np.zeros((2, plain.connectome.n))

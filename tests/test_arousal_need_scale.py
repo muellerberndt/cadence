@@ -59,7 +59,7 @@ def unmet(need: float, recent: float) -> float:
     return 1.0 if recent <= 0.0 else (0.0 if recent >= need else (need - recent) / need)
 
 
-def law_want(arousal: cd.Arousal, scale: float) -> float:
+def law_want(arousal: Arousal, scale: float) -> float:
     """The law's own want at the arousal's readings, against ``scale``, at the founder need."""
     return 0.0 if scale <= 0.0 else float(
         np.clip((arousal.longrun - arousal.recent) / scale, 0.0, 1.0)
@@ -115,10 +115,10 @@ def test_the_gene_is_the_reference_subclass_outcome_for_outcome(scale: float) ->
     """The gene and the subclass give the same surprise and want at every outcome and the
     same want, heat, mode and level after it, through a reset; the law without the scaled
     need differs."""
-    gene = cd.Arousal(cd.ArousalConfig(youth=20, need_scale=scale))
+    gene = Arousal(cd.ArousalConfig(youth=20, need_scale=scale))
     reference = ScaledNeedReference(cd.ArousalConfig(youth=20, need_scale=0.0))
     reference.need_scale = scale
-    founder = cd.Arousal(cd.ArousalConfig(youth=20, need_scale=0.0))
+    founder = Arousal(cd.ArousalConfig(youth=20, need_scale=0.0))
     differed = 0
     for t, (error, reward, own, learned, _) in enumerate(outcomes(600, seed=int(10 * scale))):
         taken = [a.outcome(error, reward, own=own, learned=learned)
@@ -144,7 +144,7 @@ def test_an_outcome_reads_the_scale_before_it_enters_and_the_heat_the_scale_as_i
     the scale as it stood before that outcome entered it; the want and heat read afterwards
     use the scale as it stands; while no outcome has entered the scale the need is zero."""
     k = 0.5
-    gene = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=k, heat=2.0))
+    gene = Arousal(cd.ArousalConfig(youth=0, need_scale=k, heat=2.0))
     assert gene.scale == 0.0 and gene.want == 0.0 and gene.heat == 1.0
     exceeded = 0
     for error, reward, own, learned, _ in outcomes(300, seed=3):
@@ -166,8 +166,8 @@ def test_an_outcome_reads_the_scale_before_it_enters_and_the_heat_the_scale_as_i
 
 def test_youth_and_a_scale_no_outcome_has_entered_leave_the_founder_need() -> None:
     k = 0.5
-    gene = cd.Arousal(cd.ArousalConfig(youth=30, need_scale=k))
-    founder = cd.Arousal(cd.ArousalConfig(youth=30))
+    gene = Arousal(cd.ArousalConfig(youth=30, need_scale=k))
+    founder = Arousal(cd.ArousalConfig(youth=30))
     stream = list(outcomes(30, seed=5))
     for error, reward, own, _, _ in stream:  # youth: every outcome enters the scale
         a = gene.outcome(error, reward, own=own, learned=True)
@@ -198,9 +198,9 @@ def test_youth_and_a_scale_no_outcome_has_entered_leave_the_founder_need() -> No
 
 
 def test_a_need_and_a_need_scale_together_want_the_larger() -> None:
-    both = cd.Arousal(cd.ArousalConfig(youth=0, need=0.4, need_scale=0.5))
-    fixed = cd.Arousal(cd.ArousalConfig(youth=0, need=0.4))
-    scaled = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=0.5))
+    both = Arousal(cd.ArousalConfig(youth=0, need=0.4, need_scale=0.5))
+    fixed = Arousal(cd.ArousalConfig(youth=0, need=0.4))
+    scaled = Arousal(cd.ArousalConfig(youth=0, need_scale=0.5))
     for error, reward, own, _, _ in outcomes(200, seed=7):  # every outcome learned
         wants = [a.outcome(error, reward, own=own, learned=True)[1]
                  for a in (both, fixed, scaled)]
@@ -211,18 +211,18 @@ def test_a_need_and_a_need_scale_together_want_the_larger() -> None:
 def test_a_save_needs_its_need_scale_and_its_readings() -> None:
     """A save of ``cadence-arousal/4`` needs every gene, the need scale among them, and every
     reading."""
-    arousal = cd.Arousal(cd.ArousalConfig(youth=2, need_scale=0.0))
+    arousal = Arousal(cd.ArousalConfig(youth=2, need_scale=0.0))
     for error, reward, own, learned, _ in outcomes(12, seed=9):
         arousal.outcome(error, reward, own=own, learned=learned)
         arousal.lived(5, 2)
     current = arousal.to_dict()
     assert current["format"] == "cadence-arousal/4" and current["config"]["need_scale"] == 0.0
-    assert cd.Arousal.from_dict(current).to_dict() == current
+    assert Arousal.from_dict(current).to_dict() == current
     genes = {k: v for k, v in current["config"].items() if k != "need_scale"}
     with pytest.raises(ValueError, match="incomplete saved arousal config"):
-        cd.Arousal.from_dict({**current, "config": genes})
+        Arousal.from_dict({**current, "config": genes})
     with pytest.raises(ValueError, match="incomplete saved arousal"):
-        cd.Arousal.from_dict({k: v for k, v in current.items() if k != "rewards"})
+        Arousal.from_dict({k: v for k, v in current.items() if k != "rewards"})
 
 
 def digest(value: Any) -> str:
@@ -237,7 +237,7 @@ def law_readings() -> dict[str, tuple[list[list[Any]], dict[str, Any]]]:
     out = {}
     for name, config in (("founder", cd.ArousalConfig(youth=5)),
                          ("needy", cd.ArousalConfig(youth=5, need=0.3))):
-        arousal = cd.Arousal(config)
+        arousal = Arousal(config)
         readings: list[list[Any]] = []
         for t in range(120):
             reward = float(rng.choice([0.0, 1.0, -1.0, 0.5]))

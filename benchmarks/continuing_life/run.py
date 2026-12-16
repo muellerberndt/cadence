@@ -20,7 +20,8 @@ arms: composed (the composed actor, actor_eta 0.1 and bias 0.01) | quiet (with a
 quiet_fast (with apical=0.1 at actor_eta 0.3, bias 0.03) | composed_step1 (actor_eta 1.0, bias 0.05)
 | vote (the composed brain with its episodic records' vote, memory_choice) | live (the composed
 brain with arousal, through ``live`` with a need of 0.8 of the world's optimum, twice the moments)
-| live_vote (the same with the vote) | linear | qtable; prints the mean payment of the last 1,000
+| live_vote (the same with the vote) | live_quiet (the same with apical=0.1) | live_awake (the same
+with arousal_threshold=0, never calm) | linear | qtable; prints the mean payment of the last 1,000
 moments and the curve by 500.
 """
 
@@ -41,6 +42,8 @@ ARMS = {  # the brains, as settings over the composed one
     "vote": dict(memory_choice=True),
     "live": dict(arousal=True),
     "live_vote": dict(arousal=True, memory_choice=True),
+    "live_quiet": dict(arousal=True, apical=0.1),
+    "live_awake": dict(arousal=True, arousal_threshold=0.0),
 }
 
 

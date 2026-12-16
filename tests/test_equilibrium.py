@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 
 def isolated(neuron_model: cd.NeuronModel) -> cd.NeuralGraph:
@@ -26,7 +28,7 @@ def test_activation_tolerance_can_stop_far_from_equilibrium() -> None:
 
 def test_residual_includes_slow_adaptation_equation() -> None:
     neuron_model = cd.learning_neuron_model().replace(
-        adaptation=cd.Adaptation(tau_steps=1e6, strength=0.5)
+        adaptation=Adaptation(tau_steps=1e6, strength=0.5)
     )
     brain = isolated(neuron_model)
     state = cd.BrainState(np.ones(1), neuron_model.activation(np.ones(1)), np.zeros(1), 0)
@@ -38,7 +40,7 @@ def test_residual_includes_slow_adaptation_equation() -> None:
 
 
 def test_rule_replace_preserves_adaptation_object() -> None:
-    adaptation = cd.Adaptation(tau_steps=20, strength=0.3)
+    adaptation = Adaptation(tau_steps=20, strength=0.3)
     original = cd.learning_neuron_model().replace(adaptation=adaptation)
     changed = original.replace(gain=0.7)
     assert changed.adaptation is adaptation
@@ -72,7 +74,7 @@ def test_residual_matches_the_projected_neuron_equation_without_mutation(
         3, pre=[0, 1, 2], post=[1, 2, 0], count=[2, 3, 4], sign=[0.2, -0.1, 0.3]
     )
     neuron_model = cd.learning_neuron_model(gain=0.7, dt=0.3).replace(
-        adaptation=cd.Adaptation(tau_steps=8, strength=0.2)
+        adaptation=Adaptation(tau_steps=8, strength=0.2)
     )
     brain = cd.NeuralGraph(
         connectome,
@@ -88,7 +90,7 @@ def test_residual_matches_the_projected_neuron_equation_without_mutation(
     a = np.array([[0.2, 0.1, 0.0], [0.1, 0.1, 0.2]])
     state = cd.BrainState(v.copy(), neuron_model.activation(v) * keep, a.copy(), 0)
     drive = np.array([[0.2, 0.1, 0.4], [0.1, 0.3, 0.2]])
-    nudge = cd.Nudge(
+    nudge = Nudge(
         np.array([[0.2, 0.8, 0], [0.7, 0.3, 0]]),
         np.array([1.0, 1.0, 0]),
         0.2,
@@ -111,7 +113,7 @@ def test_residual_matches_the_projected_neuron_equation_without_mutation(
 
 
 def test_ablation_requires_zero_potential_and_adaptation() -> None:
-    neuron_model = cd.learning_neuron_model().replace(adaptation=cd.Adaptation())
+    neuron_model = cd.learning_neuron_model().replace(adaptation=Adaptation())
     brain = isolated(neuron_model)
     state = cd.BrainState(np.array([1.0]), np.zeros(1), np.array([0.4]), 0)
     assert brain.residual(np.array([100.0]), state, mask=np.zeros(1))[0] >= 1.0

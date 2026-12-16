@@ -916,12 +916,10 @@ class HeldMessage(Message):
             self.previous = np.zeros((len(self.trace), len(self.association)))
 
     def streams(self) -> dict[str, np.ndarray]:
-        """What the streams hold, the learned maps apart."""
-        out = {"trace": self.trace, "told": self.told, "held": self.held,
-               "previous": self.previous}
-        if self.roles:
-            out["counts"] = self.counts
-        return out
+        """What the streams hold, the learned maps apart: what a replay or a refused outcome puts
+        back, every array with its row per stream."""
+        return {"trace": self.trace, "told": self.told, "held": self.held,
+                "previous": self.previous, "counts": self.counts}
 
     # -- the read
 
@@ -1044,8 +1042,11 @@ class HeldMessage(Message):
         return branch
 
     def arrays(self) -> dict[str, np.ndarray]:
-        """The arrays a checkpoint keeps: the streams and the read's maps."""
-        out = dict(self.streams())
+        """The arrays a checkpoint keeps: the streams and the read's maps. Without roles every
+        count is zero, and none is kept."""
+        out = self.streams()
+        if not self.roles:
+            del out["counts"]
         for kind, maps in zip(("content", "turn"), self.maps, strict=False):
             for name, value in zip(("x", "c", "b"), maps, strict=True):
                 out[f"{kind}_{name}"] = np.asarray(value)
@@ -1164,8 +1165,8 @@ class Hearing:
     starting at the working value and taught by the settle's contrast.
 
     A route is a held region and its one-way synapses into the association: the working trace,
-    the efference copy, every block of the heard history and, with ``recall_drive_gain``, every
-    port of the recall memory's read as one route. Its
+    the efference copy, every block of the heard history and every port of the recall memory's
+    read as one route (``Recall.drive_gain``). Its
     stimulus is the gain times what it holds, so the energy's derivative for the gain is local
     to the route: ``c = sum_j f'(v_j) a t_j sum_i W_ij m_i``, ``v_j`` the region's held
     potential, ``a`` the route's amplitude, ``t_j`` what it holds and ``m_i`` the association's
@@ -1398,7 +1399,8 @@ class Recall:
     ``drive_gain`` (the read's drive is one more route of ``Hearing``: one learned gain on every
     port, at most 1), ``cortex_norm`` (every map reads the cortex of the moment before at unit
     norm) and ``strength`` (every slot keeps a depth, and a full bank gives up its weakest slot
-    in place of its oldest, below).
+    in place of its oldest, below). Four of them are constants of a composed brain, which takes
+    no setting for them: ``drive_gain``, ``gain_next``, ``kept`` and ``importance_most``.
 
     **A slot's strength (``strength``, cadence#336).** Every slot keeps one number, its depth
     (``depth``, one per stream and slot). A slot is written one telling deep, and ``1 +
@@ -1615,8 +1617,9 @@ class Recall:
                             "cortex_norm", "gain_after", "gain_next", "strength", "key_norm",
                             "importance", "sense")
     # what ``Brain.compose(..., recall=True)`` gives a new brain's memory over the founders above,
-    # ordinary settings a caller's value overrides. The founder stays what a saved memory without
-    # the setting means, so a saved brain keeps the values it was saved with
+    # ordinary settings a caller's value overrides but ``drive_gain``, a constant. The founder
+    # stays what a saved memory without the setting means, so a saved brain keeps the values it
+    # was saved with
     # above this many observation-code coordinates ``Brain.compose`` holds a memory only by name:
     # the address map grows with the square of the width (140 MB at 4,096, 549 MB at 8,192)
     WIDE = 4096
@@ -1881,8 +1884,9 @@ class Recall:
         tokens, whose coordinates lie in the value; ``gain_after`` and ``gain_next`` are
         settings of those gains."""
         if not self.gain:
-            if self.gain_after or self.gain_next:
-                raise ValueError("gain_after and gain_next are settings of gain: they need gain")
+            for name in ("gain_after", "gain_next"):
+                if getattr(self, name):
+                    raise ValueError(f"{name} is a setting of gain: it needs gain")
             return
         if self.gain_next and not self.next:
             raise ValueError("gain_next starts the next ports' gains: it needs next")
@@ -1921,10 +1925,9 @@ class Recall:
         takes from the slots alike the moment from ``match`` to below ``again``, so ``match``
         lies below ``again``. Refused at construction and by ``Brain.retune``."""
         founders = Recall.options()
-        if not strength and (again != founders["again"] or kept != founders["kept"]):
-            raise ValueError(
-                "again and kept are the numbers of a slot's strength: they need strength"
-            )
+        for name, value in (("again", again), ("kept", kept)):
+            if not strength and value != founders[name]:
+                raise ValueError(f"{name} is a number of a slot's strength: it needs strength")
         if importance and not strength:
             raise ValueError(
                 "importance writes a moment deeper by what the memory learned matters, and a "

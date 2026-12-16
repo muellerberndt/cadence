@@ -541,7 +541,8 @@ class EpisodicRecords:
         fresh[:, : self.width] = x
         if context is None or len(context) != len(x) or not keep:
             return (1.0 - keep) * fresh if keep else fresh
-        return keep * context + (1.0 - keep) * fresh
+        mixed: np.ndarray = keep * context + (1.0 - keep) * fresh
+        return mixed
 
     def decided(self, batch: int) -> np.ndarray | None:
         """The context key of each stream's last decision, when it belongs to this batch."""

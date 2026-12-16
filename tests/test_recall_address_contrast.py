@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.stream import Recall
 
 RNG = np.random.default_rng(0)
 X = [RNG.random((2, 6)) for _ in range(10)]
@@ -16,7 +17,7 @@ def brain_of(**options) -> cd.Brain:
     return cd.Brain.compose(6, 4, modules=(16,), seed=5, recall=True, recall_founder=True, **options)
 
 
-def stored(brain: cd.Brain, query: np.ndarray) -> cd.Recall:
+def stored(brain: cd.Brain, query: np.ndarray) -> Recall:
     """Three one-hot moments in every stream and ``query`` addressed."""
     recall = brain.recall
     for x in np.eye(6)[:3]:

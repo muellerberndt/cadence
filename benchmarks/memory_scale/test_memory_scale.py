@@ -877,12 +877,12 @@ def test_the_fourth_declaration_s_plans_parse_on_their_declared_founders():
 
 def test_the_brain_chamber_takes_a_larger_lexicon_one_stream_and_the_address_of_pairs():
     br = _load("brain_records")
-    store = {"pairs": 4, "expansion": 64, "winners": 8, "candidates": 8, "direct": 0,
-             "fade": False}
+    cell = {"founder": 0, "arm": "records", "n": [3], "rounds": 1, "questions": 1, "capacity": 64}
+    store = {"pairs": 4, "expansion": 16384, "winners": 256, "candidates": 4096, "fade": False}
     with pytest.raises(TypeError):
-        br.run_cell({"founder": 0, "arm": "records", "n": [3], "rounds": 1, "questions": 1,
-                     "capacity": 64, "store": store})  # direct is no setting a brain names
-    del store["direct"]
+        br.run_cell({**cell, "store": {**store, "direct": 0}})  # no setting a brain names
+    with pytest.raises(ValueError, match="holds .*16384.*; the plan declares .*64"):
+        br.run_cell({**cell, "store": {**store, "expansion": 64}})
     rows = br.run_cell({"founder": 0, "arm": "records", "n": [40], "rounds": 4, "questions": 6,
                         "capacity": 64, "nouns": 64, "verbs": 48, "streams": 1,
                         "store": store})

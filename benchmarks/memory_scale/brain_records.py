@@ -43,8 +43,9 @@ store without the brain (``store_cell``).
 **At 100,000 records and more (cadence#310, C6).** A plan may name a larger lexicon (``nouns``,
 ``verbs``), the streams the reading tells and asks (``streams``; the nursery keeps its 16), and
 the settings of each stream's store (``store``: ``longterm_pairs`` and the others by the names
-``Brain.compose`` takes after ``longterm_``). Without them a plan reads as the third declaration
-read it.
+``Brain.compose`` takes after ``longterm_``). The three sizes of the address of pairs are
+constants of a brain: a plan that declares others is refused. Without them a plan reads as the
+third declaration read it.
 """
 
 from __future__ import annotations
@@ -106,19 +107,29 @@ class World:
         return round(16 / 70 * 2 * self.inputs)
 
 
+SIZES = ("expansion", "winners", "candidates")
+
+
 def make_brain(world: World, founder: int, records: int, heads: int = 1,
                store: dict[str, Any] | None = None) -> Any:
     warnings.simplefilter("ignore")
     import cadence as cd
 
+    named = dict(store or {})
+    sizes = {name: named.pop(name) for name in SIZES if name in named}
     settings: dict[str, Any] = {} if not records else {
         "longterm": records, "longterm_heads": heads,
-        **{f"longterm_{name}": value for name, value in (store or {}).items()}}
-    return cd.Brain.compose(
+        **{f"longterm_{name}": value for name, value in named.items()}}
+    brain = cd.Brain.compose(
         world.inputs, PATIENTS, modules=(64,), seed=founder, backend="cpu", message=UNITS,
         message_fan_in=world.fan_in(), message_boundary=world.turn,
         message_boundary_holds=True, **settings,
     )
+    held = {name: getattr(brain.longterm, name) for name in sizes} if records else sizes
+    if held != sizes:
+        raise ValueError(f"a brain's address of pairs holds {held}, constants; "
+                         f"the plan declares {sizes}")
+    return brain
 
 
 def tell(brain: Any, moments: list[np.ndarray]) -> None:

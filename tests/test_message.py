@@ -258,6 +258,26 @@ def test_a_streams_message_ends_with_its_episode():
     assert brain.message.told.tolist() == [0, 2]
 
 
+@pytest.mark.parametrize("roles", [(), ((0, 1), (2, 3))])
+def test_a_replay_gives_the_stream_its_message_back(roles):
+    """A rehearsed lesson replays rows of other streams and puts the brain's own message back
+    whole, so a later outcome can end the episode. In 0.110.1 a message without roles kept the
+    replay's count of moments, and ``learn(done=True)`` raised IndexError."""
+    brain = _brain(message=8, message_roles=roles, learning_rehearsal=1.0)
+    moments = _stream(np.random.default_rng(8), 6, rows=1)
+    for x in moments[:3]:
+        brain.lesson(x, np.array([1]))
+    brain.act(moments[3], greedy=True)
+    held = {name: value.copy() for name, value in brain.message.streams().items()}
+    brain.lesson(moments[3], np.array([0]))
+    assert brain.last_learning["rehearsal_rows"] > 0
+    for name, value in brain.message.streams().items():
+        assert np.array_equal(value, held[name]), name
+    brain.act(moments[4])
+    brain.learn([1.0], [True], moments[5])
+    assert not brain.message.state.any() and brain.message.told.tolist() == [0]
+
+
 def test_a_saved_brain_keeps_its_message_and_its_read(tmp_path):
     brain = _brain(message=8, message_read=True)
     stream = _stream(np.random.default_rng(3), 4)
@@ -299,16 +319,15 @@ def test_an_imagined_branch_leaves_the_message_as_it_was():
 
 def test_the_messages_drive_is_retuned_and_its_layout_is_fixed():
     brain = _brain(message=8, message_read=True)
-    brain.retune(message_amplitude=0.4, message_read_amplitude=2.0, message_read_rate=0.0)
-    assert (brain.message.amplitude, brain.message.read_amplitude) == (0.4, 2.0)
-    assert brain.message.read_rate == 0.0
+    brain.retune(message_amplitude=0.4)
+    assert (brain.message.amplitude, brain.message.read_amplitude) == (0.4, 3.0)
     for change in ({"message": 16}, {"message_phases": 2}, {"message_read": False}):
         with pytest.raises(ValueError):
             brain.retune(**change)
     with pytest.raises(ValueError):
         _brain().retune(message_amplitude=1.0)
-    with pytest.raises(ValueError):
-        _brain(message=8).retune(message_read_rate=0.1)
+    with pytest.raises(ValueError, match="message_read_rate was retired in 1.0.0rc1"):
+        brain.retune(message_read_rate=0.1)
     with pytest.raises(ValueError):
         brain.grow(modules=(24,))
     with pytest.raises(ValueError):

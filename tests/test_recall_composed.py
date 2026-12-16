@@ -1,6 +1,7 @@
 """What ``Brain.compose(..., recall=True)`` gives a new brain (``Recall.COMPOSED``, the lessons'
 settings and a wide association's rates): each is an ordinary setting a caller's value overrides,
-``recall_founder=True`` restores the founders, and a saved brain keeps the values it was saved with."""
+the read's route a constant, ``recall_founder=True`` restores the founders, and a saved brain keeps
+the values it was saved with."""
 from __future__ import annotations
 
 import json
@@ -10,6 +11,8 @@ import pytest
 
 import cadence as cd
 from cadence import generic
+from cadence._configuration import RETIRED, apart
+from cadence.stream import Recall
 
 X = [np.random.default_rng(0).random((2, 6)) for _ in range(6)]
 
@@ -19,7 +22,7 @@ def composed(**options):
 
 
 def founders() -> dict[str, object]:
-    return {**cd.Recall.founders(), **cd.Recall.options()}
+    return {**Recall.founders(), **Recall.options()}
 
 
 def test_the_founder_word_is_no_setting_of_the_memory():
@@ -38,12 +41,16 @@ def test_the_founder_word_gives_every_setting_its_founder():
         assert getattr(brain.recall, name) == value, name
 
 
-@pytest.mark.parametrize("name", sorted(cd.Recall.COMPOSED))
+@pytest.mark.parametrize("name", sorted(Recall.COMPOSED))
 def test_a_new_memory_takes_what_is_composed_and_a_callers_value_overrides(name):
-    assert getattr(composed().recall, name) == cd.Recall.COMPOSED[name]
-    assert cd.Recall.COMPOSED[name] != founders()[name]
-    kept = composed(**{f"recall_{name}": founders()[name]})
+    assert getattr(composed().recall, name) == Recall.COMPOSED[name]
+    assert Recall.COMPOSED[name] != founders()[name]
+    named = {f"recall_{name}": founders()[name]}
+    kept = composed(**apart(named))  # a constant as a saved brain holds it
     assert getattr(kept.recall, name) == founders()[name]
+    if set(named) & set(RETIRED):
+        with pytest.raises(ValueError, match=f"recall_{name} was retired"):
+            composed(**named)
 
 
 def test_a_saved_memory_keeps_its_values(tmp_path):
@@ -51,9 +58,9 @@ def test_a_saved_memory_keeps_its_values(tmp_path):
     loaded = cd.Brain.load(founder.save(tmp_path / "founder.npz"))
     new = composed()
     again = cd.Brain.load(new.save(tmp_path / "new.npz"))
-    for name in cd.Recall.COMPOSED:
+    for name in Recall.COMPOSED:
         assert getattr(loaded.recall, name) == getattr(founder.recall, name), name
-        assert getattr(again.recall, name) == cd.Recall.COMPOSED[name], name
+        assert getattr(again.recall, name) == Recall.COMPOSED[name], name
 
 
 def test_a_grown_brain_keeps_its_own_values_whatever_a_new_memory_composes():
@@ -64,9 +71,9 @@ def test_a_grown_brain_keeps_its_own_values_whatever_a_new_memory_composes():
         for x in X[:3]:
             brain.lesson(x, rng.integers(0, 4, size=2))
     grown_founder, grown_new = (b.grow(history_decays=(0.0, 0.5)) for b in (founder, new))
-    for name in cd.Recall.COMPOSED:
+    for name in Recall.COMPOSED:
         assert getattr(grown_founder.recall, name) == getattr(founder.recall, name), name
-        assert getattr(grown_new.recall, name) == cd.Recall.COMPOSED[name], name
+        assert getattr(grown_new.recall, name) == Recall.COMPOSED[name], name
     assert grown_founder.learner.config == founder.learner.config
     assert grown_new.learner.config == new.learner.config
 
@@ -87,7 +94,7 @@ def test_a_new_memory_teaches_at_the_deep_point_with_no_apical():
      {"recall_action": True}, {"recall_when": True}, {"recall_capacity": 8},
      {"recall_gain": 1.0, "recall_tokens": [0, 1, 2, 3]},
      {"recall_address": 0.0}, {"recall_address_reward": 1.0}, {"recall_position_reward": 1.0},
-     {"recall_grid": ()}, {"recall_position": 64}, {"carried_gain": 0.0}, {"recall_drive_gain": False}],
+     {"recall_grid": ()}, {"recall_position": 64}, {"carried_gain": 0.0}],
     ids=lambda options: "+".join(sorted(options)),
 )
 def test_every_setting_composes_beside_what_a_new_memory_takes_and_learns(options):
@@ -118,7 +125,7 @@ def test_a_custom_anatomy_holds_a_memory_only_by_name():
 
 
 def test_above_the_wide_limit_compose_names_the_three_ways_out(monkeypatch):
-    monkeypatch.setattr(cd.Recall, "WIDE", 32)
+    monkeypatch.setattr(Recall, "WIDE", 32)
     with pytest.raises(ValueError, match=r"code=units.*recall=False.*recall=True"):
         cd.Brain.compose(40, 2, modules=(8,), seed=0)
     assert cd.Brain.compose(32, 2, modules=(8,), seed=0).recall is not None
@@ -140,11 +147,10 @@ def test_a_new_memory_takes_the_settings_beside_it():
     genes = brain.describe()["genes"]
     assert genes["learning_surprise"] is True and genes["carried_gain"] == 0.01
     assert genes["learning_fast_settle"] is True
-    assert genes["working_memory_amplitude"] == 3.0 and genes["recall_drive_gain"] is True
+    assert genes["working_memory_amplitude"] == 3.0 and brain.recall.drive_gain
     assert genes["history_decays"] == [0.0]
     assert brain.carried_gains == {"trace": 1.0, "history_0": 1.0, "read": 1.0}
     assert composed(learning_surprise=False).describe()["genes"]["learning_surprise"] is False
-    assert composed(recall_drive_gain=False).carried_gains == {"trace": 1.0, "history_0": 1.0}
     assert composed(history_decays=()).carried_gains == {"trace": 1.0, "read": 1.0}
     silent = composed(carried_gain=0.0)
     assert silent.hearing is None and not silent.recall.drive_gain
@@ -196,7 +202,7 @@ def test_the_constructor_and_the_attention_recipe_keep_their_own_settings():
     connectome = cd.develop(cd.Genome.composed(6, 4, modules=(16,), recall=True), seed=0)
     direct = cd.Brain(connectome, seed=0, recall=True)
     attention = cd.Brain.compose(8, 4, modules=(16,), seed=0, learned_code=16, attention=True)
-    for name in cd.Recall.COMPOSED:
+    for name in Recall.COMPOSED:
         assert getattr(direct.recall, name) == founders()[name], name
         if name not in ("recency",):  # the attention recipe names its own recency
             assert getattr(attention.recall, name) == founders()[name], name
@@ -415,7 +421,7 @@ def test_a_brain_saved_under_the_earlier_rates_keeps_them(tmp_path):
 def test_retune_keeps_the_rates_and_takes_a_named_address():
     brain = wide()
     rates = brain.learner.synapse_rate.copy()
-    brain.retune(teaching="normalized", learning_scale_cap=4.0, recall_address=0.03)
+    brain.retune(teaching="normalized", learning_damping=2, recall_address=0.03)
     np.testing.assert_array_equal(brain.learner.synapse_rate, rates)
     assert brain.recall.address == 0.03
     with pytest.raises(TypeError, match="synapse_rate"):

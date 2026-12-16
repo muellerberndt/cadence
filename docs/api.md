@@ -24,6 +24,19 @@ keyword.
 
 `cadence.__version__` is the installed release string.
 
+`import cadence as cd` gives these names; every other one is imported from the module its section
+names, as `from cadence.stream import Recall`.
+
+<!-- top-level:begin -->
+`ActorCritic`, `ActorCriticConfig`, `ArousalConfig`, `available_backends`, `Brain`, `BrainState`,
+`calibrate_bias`, `canonical_json`, `certificate`, `conformance`, `Connectome`, `develop`,
+`ep_structure`, `evolve`, `FastSynapses`, `genes`, `Genome`, `layered`, `LearnedCode`, `Learner`,
+`LearnerConfig`, `learning_neuron_model`, `LearningPhaseError`, `lipschitz_constant`, `Lives`,
+`load_module`, `LongTermMemory`, `LongTermRead`, `Message`, `naive_efficacy`, `NeuralGraph`,
+`NeuronModel`, `PatternSeparator`, `PopulationCode`, `preflight`, `Projection`, `Receipt`,
+`record_settlements`, `Region`, `regions`, `row_mass`, `seam_report`, `SynapticMemory`, `Trace`.
+<!-- top-level:end -->
+
 ## Brain (`cadence`)
 
 ### Construction
@@ -36,7 +49,7 @@ Brain.compose(inputs=None, actions=None, *, senses=None, connectome=None, module
               **options) -> Brain
 ```
 
-The composed System 1 brain, with optional System 2 `observers` in the same graph. It takes
+The composed System 1 brain, with optional System 2 `observers` (experimental) in the same graph. It takes
 `inputs` or `senses`, and `actions`; a call without them raises `TypeError`.
 
 - `inputs`: a vector length or an image shape `(height, width[, channels])`; `features` and
@@ -235,15 +248,16 @@ learner, and the blocks start as copies of one block ([tied projections](anatomy
 the last outcome); with `memory_choice=True` it fills in `memory_context=0.5` and
 `memory_rate=0.5`; the constructor keeps its own defaults above, so pass these here or use
 `compose` ([episodic settings](memory.md#episodic-settings)). The stores' constants (a record's decay 0.9, a replay
-of 8 decisions, demonstrations recorded at 1.0, 24 active separation cells) are no arguments.
+of 8 decisions, demonstrations recorded at 1.0, 24 active separation cells) are no arguments, as are
+[the other memories' constants](tune.md#defaults-and-expert-overrides).
 
 | Rule | Raised |
 | --- | --- |
 | `memory_choice` needs `episodic=True` | `ValueError` |
 | `memory_fade` in `[0, 1)`, and above 0 needs `episodic=True` ([records that fade](memory.md#records-that-fade-with-disuse-opt-in)) | `ValueError` |
 | `memory_keep` 0 or more, and above 0 needs `memory_fade` ([a record's strength](memory.md#a-records-strength-opt-in)) | `ValueError` |
-| `recall_strength` boolean, without `recall_window` above 1, `recall_action` or `recall_when`; `recall_again` in `[0, 1]` and `recall_kept` above 0, each away from its founder only with `recall_strength` ([a slot's strength](memory.md#a-slots-strength-opt-in)) | `ValueError` |
-| `recall_importance` boolean, only with `recall_strength`; `recall_importance_most` 0 or more, away from its founder only with `recall_importance` ([a slot's importance](memory.md#a-slots-importance-opt-in)) | `ValueError` |
+| `recall_strength` boolean, without `recall_window` above 1, `recall_action` or `recall_when`; `recall_again` in `[0, 1]`, away from its founder only with `recall_strength` ([a slot's strength](memory.md#a-slots-strength-opt-in)) | `ValueError` |
+| `recall_importance` boolean, only with `recall_strength` ([a slot's importance](memory.md#a-slots-importance-opt-in)) | `ValueError` |
 | `recall_consolidation` 0 or more, above 0 only with `recall_importance` ([consolidation](memory.md#consolidation-what-the-memory-is-used-for-often-opt-in)) | `ValueError` |
 | `recall_sense` a nonnegative integer, above 0 only with `recall_strength` ([the read's match as a sense](memory.md#the-reads-match-as-a-sense-opt-in)) | `ValueError` |
 | `recall_match` in `[0, 1]`, above 0 only with `recall_strength` and below `recall_again` ([a cache's read](memory.md#a-caches-read-opt-in)) | `ValueError` |
@@ -424,7 +438,7 @@ value a neuron and a load on another backend than the CPU are refused with `Valu
 | `rest/`, `quiet/drive`, `quiet/heat`, `quiet/gave`, `quiet/vote` | with `recall_consolidation`: the journal of paid acts (`moments`, `actions`, `counts`, `drives`, `heats`, `shares`, and `votes` with the episodic memory), their number under `rest_acts` in the metadata, written where the brain holds any; and, of the latest act, its drive without the recall memory's read, the temperature it was drawn at (zero for a best guess), how often the brain gave it, and any episodic vote at issue time. Refused on load where they do not fit the brain ([consolidation at rest](memory.md#consolidation-at-rest-opt-in)) |
 | `code/`, `learned_code/`, `learned_fields/` | a `code=units` code's tables; a learned code's `dictionary`, `weights` and `thresholds`; learned fields' `dictionary` and `thresholds` |
 | `memories/working_memory/`, `memories/efference/` | each trace's `trace`, `last` and `cold` |
-| `hearing/` | with `carried_gain`: the actor's eligibility of the gains (`trace`) and a pending act's contrast (`pending`); the gains, their second moments and their count are in the metadata, the read's route among them with `recall_drive_gain` |
+| `hearing/` | with `carried_gain`: the actor's eligibility of the gains (`trace`) and a pending act's contrast (`pending`); the gains, their second moments and their count are in the metadata, [the read's route](memory.md#the-reads-drive-as-a-route) among them |
 | `memories/history/` | the heard history's `trace` |
 | `memories/message/` | with `message`: the held message's `trace`, the moments it has heard (`told`), the boundary flags (`held`) and the `previous` association state; with `message_read` the read's maps (`content_x`, `content_c`, `content_b`, `turn_x`, `turn_c`, `turn_b`) |
 | `memories/longterm/` | with `longterm` (`cadence-brain/4`): the streams' turns (`since`, `read_slots`) and every stream's records (`store/<s>/...`) |
@@ -511,9 +525,10 @@ Arousal(config=None)
 `ArousalConfig` holds the genes of the law; `to_dict()` returns them and
 `ArousalConfig.space()` declares their mutation space for [`genes`](anatomy.md#any-genome),
 without `need_scale`, which a space of your own can add
-(`{**ArousalConfig.space(), "need_scale": ("linear", 0.02, 0.0, 1.0)}`). The composed brain's
-need scale is 0.1, a constant (`arousal_need_scale` is refused by name, in a mapping too); an
-`ArousalConfig` given as `arousal=` keeps it as given. Construction
+(`{**ArousalConfig.space(), "need_scale": ("linear", 0.02, 0.0, 1.0)}`). A composed brain names
+`threshold`, `heat`, `youth` and `need`; the other fields are its constants, at the values above
+(their `arousal_` names are refused, in a mapping too), and an
+`ArousalConfig` given as `arousal=` keeps them as given. Construction
 refuses negative values, `decay` outside `[0, 1)`, `fast` or `slow` outside `(0, 1]`,
 `fast < slow` and a `youth` that is not a nonnegative integer. The law and the
 meaning of each gene are in [routine and repair](life.md#routine-and-repair-live).
@@ -838,10 +853,9 @@ shape. [A million records](memory.md#a-million-records-opt-in).
 `Brain.compose(..., longterm=records)` builds a `LongTermRecords` (in `cadence.longterm`) as
 `brain.longterm`: one `LongTermMemory` of `records` slots per stream (`stores`), keyed by the
 brain's held message from a turn; it needs `message=units`, `message_boundary` and
-`message_boundary_holds=True`. `longterm_heads` (1), `longterm_amplitude` (3.0), `longterm_match`
-(0.75), `longterm_revise` (0.999), `longterm_turn` (None) and `longterm_rare` (0.03) are
-construction settings, as are `longterm_pairs` (0), `longterm_expansion`, `longterm_winners`,
-`longterm_candidates` (None: the store's own) and `longterm_fade` (True), which build each
+`message_boundary_holds=True`. `longterm_heads` (1), `longterm_match` (0.75) and `longterm_turn`
+(None) are construction settings, as are `longterm_pairs` (0; the address's `expansion` 16,384,
+`winners` 256 and `candidates` 4,096 come with it) and `longterm_fade` (True), which build each
 stream's store (`address()` names those that differ from the store's founders), and
 `longterm_strength` (False; needs `longterm_fade`): each
 stream's store keeps a record for good past `LongTermRecords.KEEP` (8) tellings and forgets one
@@ -1179,9 +1193,9 @@ Every field is explained in [every knob](settling.md#7-every-knob). `eta_bias=No
 when `normalize > 0` with a rate above 0.05
 ([rates under normalization](teach.md#rates-under-normalization)), and when
 `qualified=True` with `nudged_steps < free_steps`
-([qualified budgets](settling.md#qualified-teaching-budgets)). `beta` and `momentum` are
-constants of a composed brain (0.1 and 0.9; `learning_beta` and `learning_momentum`
-are refused by name); a `LearnerConfig` given to `Brain.compose` or
+([qualified budgets](settling.md#qualified-teaching-budgets)). `beta`, `momentum` and `scale_cap`
+are constants of a composed brain (0.1, 0.9 and 8.0; `learning_beta`, `learning_momentum` and
+`learning_scale_cap` are refused by name); a `LearnerConfig` given to `Brain.compose` or
 `retune` is the expert route and keeps them as given.
 `rehearsal` above zero: a composed brain replays, after each lesson, that many times the lesson's
 rows again (at least one row), each with its episode, drawn from a reservoir of
@@ -1310,6 +1324,7 @@ before any change.
 
 Nonfinite drives and warm states are refused. Convergence of a solve says nothing about
 stability, uniqueness or task quality ([the certificate](settling.md#the-settling-certificate)).
+`Equilibrium`, `Apical` and `Nudge` are imported from `cadence.brain`.
 
 | Type | Fields |
 | --- | --- |

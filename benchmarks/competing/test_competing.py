@@ -260,12 +260,12 @@ def test_a_tampered_receipt_fails_verification(small_receipt, tmp_path):
 
 def test_learning_overrides_reach_the_brain_and_the_founder_has_none(protocol):
     brain = chamber.make_brain(protocol["brain"], 0)
-    assert brain.describe()["genes"]["learning_scale_cap"] == 8.0
-    # the overrides are named genes (learning_<field>): a constant of 0.93.0 is refused there
-    point = {**protocol["brain"], "learning": {"scale_cap": 4.0, "damping": 2}}
+    assert brain.describe()["genes"]["learning_tolerance"] == 0.003
+    # the overrides are named genes (learning_<field>): a constant is refused there
+    point = {**protocol["brain"], "learning": {"tolerance": 0.002, "damping": 2}}
     brain = chamber.make_brain(point, 0)
     genes = brain.describe()["genes"]
-    assert (genes["learning_scale_cap"], genes["learning_damping"]) == (4.0, 2)
+    assert (genes["learning_tolerance"], genes["learning_damping"]) == (0.002, 2)
     with pytest.raises(ValueError, match="learning_momentum was retired in 0.93.0"):
         chamber.make_brain({**protocol["brain"], "learning": {"momentum": 0.5}}, 0)
 

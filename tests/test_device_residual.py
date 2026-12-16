@@ -7,6 +7,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 torch = pytest.importorskip("torch")
 
@@ -30,7 +32,7 @@ def test_device_residual_matches_host(softmax: float | None, masked: bool) -> No
     target[np.arange(4), 6 + 8 + rng.integers(0, 3, 4)] = 1.0
     mask = np.zeros(connectome.n)
     mask[-3:] = 1.0
-    nudge = cd.Nudge(target, mask, 0.1, softmax_temperature=softmax, weight=np.array([1.0, -0.5, 2.0, 0.0]))
+    nudge = Nudge(target, mask, 0.1, softmax_temperature=softmax, weight=np.array([1.0, -0.5, 2.0, 0.0]))
     keep = None
     if masked:
         keep = np.ones(connectome.n)
@@ -47,7 +49,7 @@ def test_device_residual_matches_host(softmax: float | None, masked: bool) -> No
 
 def test_device_residual_with_adaptation_and_equilibrate() -> None:
     connectome = cd.layered(4, 6, 2, density=1.0, seed=5)
-    neuron_model = cd.learning_neuron_model().replace(adaptation=cd.Adaptation(tau_steps=5, strength=0.3))
+    neuron_model = cd.learning_neuron_model().replace(adaptation=Adaptation(tau_steps=5, strength=0.3))
     host = cd.NeuralGraph(connectome, neuron_model)
     device = cd.NeuralGraph(connectome, neuron_model, backend="torch", device="cpu")
     drive = np.zeros((3, connectome.n))

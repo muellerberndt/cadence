@@ -137,23 +137,24 @@ zero denominator is zero. The `need_scale` term reads the scale as it stood befo
 entered it, applies after `youth` and is zero while no outcome has entered the scale; the want
 and heat read afterwards use the scale as it stands. The surprise is weighted by
 `value_surprise`. The brain is aroused while `level >= threshold` and for its first `youth`
-moments. Set genes with `arousal_<field>` at `compose` or `retune`
-([composition](tune.md#defaults-and-expert-overrides)); construction refuses values outside
-their ranges, a negative `need` or `need_scale`, and `fast < slow`.
+moments. Four genes are a brain's settings, named `arousal_<field>` at `compose` or `retune`
+([composition](tune.md#defaults-and-expert-overrides)). The others are constants of a composed
+brain: an `ArousalConfig` of your own, given whole as `arousal=`, moves them. Construction refuses
+values outside their ranges, a negative `need` or `need_scale`, and `fast < slow`.
 
-| Gene | Founder | Effect |
-| --- | --- | --- |
-| `threshold` | 0.2 | level at or above which the brain leaves routine |
-| `decay` | 0.9 | share of the level one moment hands to the next, in `[0, 1)` |
-| `tolerance` | 2.0 | errors within this many usual errors are no surprise; large removes surprise |
-| `floor` | 0.1 | nor are errors within this many reward scales |
-| `fast` | 0.05 | rate of the recent reward; at `slow` it removes the long-run want |
-| `slow` | 0.005 | rate of the long-run reward, the usual error and the scale |
-| `heat` | 2.0 | temperature gain per unit of the reward's drop on the heated slot; a need's want adds none; 0 removes it |
-| `youth` | 100 | first moments of a life spent aroused |
-| `value_surprise` | 1.0 | weight of surprise at the critic's forecast |
-| `need` | 0.0 | reward per moment the body requires; 0 removes the need's want |
-| `need_scale` | 0.1 | the need as a share of the reward scale, after youth; a constant of the composed brain (an expert `ArousalConfig(need_scale=...)` passed whole moves it) |
+| Gene | Founder | Named | Effect |
+| --- | --- | --- | --- |
+| `threshold` | 0.2 | `arousal_threshold` | level at or above which the brain leaves routine |
+| `heat` | 2.0 | `arousal_heat` | temperature gain per unit of the reward's drop on the heated slot; a need's want adds none; 0 removes it |
+| `youth` | 100 | `arousal_youth` | first moments of a life spent aroused |
+| `need` | 0.0 | `arousal_need` | reward per moment the body requires; 0 removes the need's want |
+| `decay` | 0.9 | constant | share of the level one moment hands to the next, in `[0, 1)` |
+| `tolerance` | 2.0 | constant | errors within this many usual errors are no surprise; large removes surprise |
+| `floor` | 0.1 | constant | nor are errors within this many reward scales |
+| `fast` | 0.05 | constant | rate of the recent reward; at `slow` it removes the long-run want |
+| `slow` | 0.005 | constant | rate of the long-run reward, the usual error and the scale |
+| `value_surprise` | 1.0 | constant | weight of surprise at the critic's forecast |
+| `need_scale` | 0.1 | constant | the need as a share of the reward scale, after youth |
 
 `brain.last_arousal` snapshots the latest moment: `mode`, `level`, `error`, `surprise`, `want`,
 `temperature`, per-slot `temperatures`, `heated_slot`, `learned`, `recorded`, `sweeps` and
@@ -321,6 +322,12 @@ over 4,000 episodes, read greedily every 250: the first reading at .90 or better
 | As composed | 1,250 and 3,500 episodes | 4.9% | 8 of 24 |
 | `apical=0.1` | 1,500 and 2,000 | none | none |
 | `apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | 500 and 750 | none | none |
+
+`apical=0.1` is a setting and no default, and so is a [threshold](#routine-and-repair-live) of 0, which
+the third life below takes: each costs other lives
+([the readings](../benchmarks/continuing_life/README.md#two-settings-that-are-no-defaults)). Quiet feedback
+alone learns a short task more slowly. A brain that is never calm goes on trying where it already knows:
+a taught forager eats 2.6 plants in 100 moments that way, against 4.0.
 
 ### Three lives from end to end
 
@@ -622,7 +629,11 @@ resumed = Brain.load("continuing-brain.npz")
 ## Add optional observers
 
 In Cadence, **System 2** is optional feedback from regions that read the brain's own neural
-activity. An observer receives activity from the processing regions, motor region and earlier
+activity. **It is experimental:** its two settings, `observers` and
+[`recall_sense`](memory.md#the-reads-match-as-a-sense-opt-in), stand outside the interface that 1.0
+freezes and may change in a later release. Compose a brain without them first.
+
+An observer receives activity from the processing regions, motor region and earlier
 observers, and sends influence back through synapses during the same settlement. The full
 equation check includes its live state and its returns. `Brain.compose` adds these regions with
 `observers`:
@@ -635,12 +646,16 @@ recursive = Brain.compose(
 assert recursive.live(observation).shape == (1,)
 ```
 
-Observers attach to any module count and use the same `act`, `live` and `step` calls. The
-feedback hypothesis is testable by cutting a return on the same acquired brain and rerunning
-the same observations with answers free. The [confidence chamber](../benchmarks/system2/README.md)
-tests a specialized observer taught to abstain when recall is unreliable. Its same-information
-threshold gives comparable pay, and the declared return-cut and reward-only comparisons leave
-the broader advantage open. [Compose a brain](tune.md#brain) covers wiring and the tested recipe.
+Observers attach to any module count and use the same `act`, `live` and `step` calls.
+
+What is measured so far is one chamber, a brain that [may pass a question instead of answering
+it](../benchmarks/system2/README.md). An observer that reads the memory's match learns by lessons
+which questions to pass, and a fixed threshold on the same match pays as much (.684 against .686 a
+question). That observer speaks to the passing slot alone: its return into System 1 was held at zero. Four of the six declared bars hold. Cutting the match it reads, or what it returns, takes
+more than half of the gain away on 8 founders of 12, where the bar asks for 10. Taught by reward
+alone, no useful pass came about. Whether recursive feedback does more than such a threshold is
+open; to test it on a task, cut the observer's return on a copy of the same trained brain and run the
+same observations again. [Compose a brain](tune.md#brain) covers the wiring.
 
 ## Defaults and the thinking clock
 

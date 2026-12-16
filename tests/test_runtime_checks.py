@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.certificate import Certificate
+from cadence.neuron import Adaptation
 
 
 @pytest.mark.parametrize("dense_limit", [1, 100])
@@ -18,7 +20,7 @@ def test_resident_residual_matches_host_and_projected_equations(
     graph = cd.layered(3, 4, 4, density=1, seed=3)
     model = cd.learning_neuron_model(dt=0.3, gain=0.4)
     if adaptation:
-        model = model.replace(adaptation=cd.Adaptation(tau_steps=1e6, strength=0.3))
+        model = model.replace(adaptation=Adaptation(tau_steps=1e6, strength=0.3))
     brain = cd.NeuralGraph(graph, model, backend="torch", device="cpu", dense_limit=dense_limit)
     rng = np.random.default_rng(6)
     drive = rng.uniform(0.1, 0.4, (2, graph.n))
@@ -117,11 +119,11 @@ def test_residual_adaptive_work_follows_input_change_without_relaxing_tolerance(
 
 
 def test_zero_rate_certificate_and_invalid_budgets() -> None:
-    cert = cd.Certificate(row_mass=0.0, lipschitz=0.5, dt=1.0, adaptation=False)
+    cert = Certificate(row_mass=0.0, lipschitz=0.5, dt=1.0, adaptation=False)
     assert cert.certified and cert.rate == 0
     assert cert.steps_for(change=1, tolerance=1e-9) == 1
     assert cert.steps_for(change=1e-10, tolerance=1e-9) == 0
-    ordinary = cd.Certificate(row_mass=1.0, lipschitz=0.5, dt=0.5, adaptation=False)
+    ordinary = Certificate(row_mass=1.0, lipschitz=0.5, dt=0.5, adaptation=False)
     assert ordinary.steps_for(change=1e300, tolerance=1e-300) > 4000
     for change, tolerance in [(0, 0), (-1, 1), (np.nan, 1), (1, np.inf)]:
         with pytest.raises(ValueError):
@@ -133,7 +135,7 @@ def test_zero_rate_certificate_and_invalid_budgets() -> None:
     with pytest.raises(ValueError):
         cert.apriori_bound(1, -1)
     with pytest.raises(ValueError):
-        cd.Certificate(row_mass=0.0, lipschitz=0.5, dt=3, adaptation=False)
+        Certificate(row_mass=0.0, lipschitz=0.5, dt=3, adaptation=False)
 
 
 def test_ep_structure_uses_effective_free_weights_and_rejects_hidden_feedback() -> None:
@@ -147,5 +149,5 @@ def test_ep_structure_uses_effective_free_weights_and_rejects_hidden_feedback() 
     assert not cd.ep_structure(
         brain, fixed_inputs=[3]
     ).compatible  # naming a hidden neuron is not a clamp
-    rhythmic = cd.NeuralGraph(graph, brain.neuron_model.replace(adaptation=cd.Adaptation()))
+    rhythmic = cd.NeuralGraph(graph, brain.neuron_model.replace(adaptation=Adaptation()))
     assert not cd.ep_structure(rhythmic, fixed_inputs=graph.populations["input"]).compatible

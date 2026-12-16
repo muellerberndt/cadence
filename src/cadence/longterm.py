@@ -72,7 +72,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Mapping
-from copy import copy
+from copy import copy, deepcopy
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
@@ -1399,6 +1399,16 @@ class LongTermRecords:
         if attention is not None:
             self.attended = RecordHeads(self, connectome, attention)
 
+    def __deepcopy__(self, memo: dict[int, Any]) -> LongTermRecords:
+        """An independent copy: its stores' sums are rows of its own bank, as these stores' are of
+        this one (``_bank``)."""
+        twin = type(self).__new__(type(self))
+        memo[id(self)] = twin
+        for name, value in vars(self).items():
+            setattr(twin, name, deepcopy(value, memo))
+        twin._bank()
+        return twin
+
     @staticmethod
     def ports(heads: int) -> tuple[str, ...]:
         """The regions the heads hold their records on."""
@@ -1631,10 +1641,10 @@ class LongTermRecords:
             if not self._private:
                 for head in range(self.heads):  # a read deepens what it holds, as the store's
                     held = picks[:, head] >= 0
-                    at, slot = rows[held], picks[held, head]
-                    self._deep[at, slot] += 1.0
-                    self._recent[at, slot] += 1.0
-                    self._faded[at, slot] *= 0.0
+                    at, kept = rows[held], picks[held, head]
+                    self._deep[at, kept] += 1.0
+                    self._recent[at, kept] += 1.0
+                    self._faded[at, kept] *= 0.0
                 self.counts["reads"] += len(rows)
                 for i, row in enumerate(rows):  # the read a write after the settle reuses
                     store = self.stores[int(row)]

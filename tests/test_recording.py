@@ -4,6 +4,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 
 @pytest.mark.parametrize("backend", ["cpu", "torch"])
@@ -11,14 +13,14 @@ def test_recording_captures_every_state_and_preserves_the_result(backend):
     if backend == "torch":
         pytest.importorskip("torch")
     graph = cd.layered(2, 3, 2, seed=4)
-    model = cd.learning_neuron_model().replace(adaptation=cd.Adaptation(tau_steps=10, strength=0.2))
+    model = cd.learning_neuron_model().replace(adaptation=Adaptation(tau_steps=10, strength=0.2))
     brain = cd.NeuralGraph(graph, model, backend=backend, device="cpu", precision="float64")
     drive = np.zeros((2, graph.n))
     drive[:, :2] = [[1, 0.5], [0.2, 0.8]]
     warm = brain.settle_batch(drive, steps=3)
     mask = np.ones(graph.n)
     mask[2] = 0
-    nudge = cd.Nudge(np.ones_like(drive), np.ones(graph.n), 0.1)
+    nudge = Nudge(np.ones_like(drive), np.ones(graph.n), 0.1)
     expected = brain.settle_batch(drive, state=warm, steps=7, mask=mask, nudge=nudge)
     records = []
     with cd.record_settlements(records.append, label="imagining"):

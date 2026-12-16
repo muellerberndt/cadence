@@ -1,6 +1,7 @@
-"""The read's drive as one more carried route (``recall_drive_gain``): one learned gain over every
+"""The read's drive as one more carried route (``Recall.drive_gain``): one learned gain over every
 read port, starting at the read's amplitude and reaching no higher, taught by the settle's contrast as
-``carried_gain`` teaches the trace's."""
+``carried_gain`` teaches the trace's. Every new brain with the memory and its gains has it, a
+constant; the brains without it here are built as a saved one is (``apart``)."""
 
 from __future__ import annotations
 
@@ -10,11 +11,13 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence._configuration import apart
 from cadence.stream import Hearing
 
 
 def brain_of(**options) -> cd.Brain:
-    return cd.Brain.compose(6, 4, modules=(16,), seed=5, **{"recall": False, **{"recall": True, "recall_founder": True, **options}})
+    return cd.Brain.compose(6, 4, modules=(16,), seed=5,
+                            **apart({"recall": True, "recall_founder": True, **options}))
 
 
 def gained(**options) -> cd.Brain:
@@ -72,7 +75,9 @@ def test_it_is_one_more_route_of_the_carried_gains():
     assert brain.carried_gains == {"trace": 1.0, "read": 1.0}
     assert brain.parameters() == gained().parameters() + 1
     genes = brain.describe()["genes"]
-    assert genes["recall_drive_gain"] is True and genes["carried_gain"] == 0.01
+    assert "recall_drive_gain" not in genes and genes["carried_gain"] == 0.01
+    # a brain whose gains leave the read out holds another value than a new one, and says so
+    assert gained().describe()["genes"]["recall_drive_gain"] is False
     assert brain.describe()["memories"]["recall"]["hearing"] == 1.0
     assert brain.hearing.rate == 0.01
 
@@ -270,7 +275,7 @@ def test_a_checkpoint_continues_exactly(tmp_path):
     assert copy.recall.hearing == brain.recall.hearing != 0.5
     assert copy.hearing.routes[-1]["bound"] == 1.0
     assert copy.describe()["memories"]["recall"]["hearing"] == brain.recall.hearing
-    assert copy.describe()["genes"]["recall_drive_gain"] is True
+    assert copy.recall.drive_gain and copy.describe()["genes"] == brain.describe()["genes"]
     assert copy.hearing.routes[-1]["memory"] is copy.recall
     np.testing.assert_array_equal(copy.hearing.second, brain.hearing.second)
     assert copy.hearing.count == brain.hearing.count
@@ -317,13 +322,20 @@ def test_a_file_with_the_route_and_no_gains_is_refused(tmp_path):
         cd.Brain.load(tmp_path / "bare.npz")
 
 
-def test_retune_and_grow_refuse_the_option():
-    with pytest.raises(ValueError, match="construction setting"):
-        routed().retune(recall_drive_gain=False)
-    with pytest.raises(ValueError, match="construction setting"):
-        brain_of().retune(recall_drive_gain=True)
-    with pytest.raises(ValueError, match="recall_drive_gain"):
-        brain_of().grow(recall_drive_gain=True)
+def test_a_new_brain_has_the_route_wherever_it_learns_gains_and_the_name_is_refused():
+    assert cd.Brain.compose(6, 4, modules=(16,), seed=5).recall.drive_gain
+    assert not cd.Brain.compose(6, 4, modules=(16,), seed=5, carried_gain=0.0).recall.drive_gain
+    for refuse in (routed().retune, brain_of().retune, brain_of().grow,
+                   lambda **name: cd.Brain.compose(6, 4, modules=(16,), seed=5, **name)):
+        with pytest.raises(ValueError, match="recall_drive_gain was retired in 1.0.0rc1"):
+            refuse(recall_drive_gain=True)
+
+
+def test_a_grown_brain_without_the_route_grows_without_it():
+    brain = gained()
+    teach(brain)
+    grown = brain.grow(recall_heads=2)
+    assert not grown.recall.drive_gain and grown.carried_gains == brain.carried_gains
 
 
 def test_grow_carries_the_gain_over_new_heads():
@@ -344,11 +356,12 @@ def test_grow_carries_the_gain_over_new_heads():
 
 
 def test_a_memory_grown_with_it_starts_its_route_at_one():
-    brain = cd.Brain.compose(6, 4, modules=(16,), seed=5, recall=False, carried_gain=0.01)
+    brain = cd.Brain.compose(6, 4, modules=(16,), seed=5, recall=False, carried_gain=0.01,
+                             history_decays=(0.5,))
     teach(brain)
-    trace = brain.carried_gains["trace"]
-    grown = brain.grow(recall=True, recall_founder=True, recall_drive_gain=True)
-    assert grown.carried_gains == {"trace": trace, "read": 1.0}
+    gains = brain.carried_gains
+    grown = brain.grow(recall=True)
+    assert grown.carried_gains == {**gains, "read": 1.0}
 
 
 def test_graft_keeps_this_brains_gains():
@@ -414,9 +427,7 @@ def test_it_composes_with_the_memorys_other_forms(tmp_path, options):
 
 
 def test_a_memory_on_a_code_reads_on_its_ports_at_the_codes_width():
-    brain = cd.Brain.compose(
-        40, 4, modules=(16,), seed=5, code=64, recall=True, recall_founder=True, carried_gain=0.01, recall_drive_gain=True
-    )
+    brain = cd.Brain.compose(40, 4, modules=(16,), seed=5, code=64)
     assert len(port_columns(brain)) == 2 * 64 == brain.recall.neurons
     brain.recall.hearing = 0.5
     rng = np.random.default_rng(4)

@@ -890,8 +890,8 @@ Declared on #310 under [`PROTOCOL_5.md`](PROTOCOL_5.md) at `e60dbb04`, run under
 at `e75f56a5` (the instrument's own-key count by parts, after a first life that ended in that
 count's memory before any question). The third declaration's chamber and brain with a lexicon of
 256 stems and 256 verbs (131,072 agent-verb pairs, 1,284 inputs) and each stream's store through
-the address of pairs (`longterm_pairs=16, longterm_expansion=16384, longterm_winners=256,
-longterm_candidates=4096, longterm_fade=False`). A nursery of 1,500 rounds over 16 streams; the
+the address of pairs (`longterm_pairs=16, longterm_fade=False`: 16,384 units, 256 winners a cue and
+4,096 candidates a read). A nursery of 1,500 rounds over 16 streams; the
 reading tells 100,000 facts once each on one stream, a tenth again with another patient, and asks
 400 questions of each kind without lessons (chance .125). Founders 3140 to 3151.
 

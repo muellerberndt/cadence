@@ -191,32 +191,34 @@ def mapped_founder(tmp_path: Path) -> tuple[Brain, Any]:
 # Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
 # credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) the acts
 # and checkpoints read as recorded before.
+# The descriptions re-recorded at 1.0.0rc1, which describes no constant a brain holds at its value:
+# with the twenty names it retired put back each reads as recorded before.
 RELEASED: dict[str, dict[str, Any]] = {
     "plain": {
         "build": plain_founder,
         "parameters": "c02f20030c8ca949fb90cea30841c7a1226a8f40d65d2dccb7fe17d1e93d2688",
-        "described": "e8678927ca9f3bd9e11c4850d712a908bbc9fd196aa5c182213870d69a82e31a",
+        "described": "f8fc321c80562475be25568b26f83568e9ef8faa1f001d897d2816f51a2c1491",
         "acts": [0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1],
         "checkpoint": "79c6f023bc4fd5597751e8afd43df20304d429ee9a54a14cf6a3ae2efabe963c",
     },
     "coded": {
         "build": coded_founder,
         "parameters": "83feb7b83049dd26b5dd3cefc2fa5ccaed121ed5995e46d517e5dedeaffd4489",
-        "described": "2e197aed74f2b180c7087d8f2000a4f3d6b595fcd8aaf4f3b0e5661d9bd0d19d",
+        "described": "7a7b38bc4564c4aa110638dd8b54ecea062955d1801704ae381e8e0996e7eed6",
         "acts": [2, 2, 1, 1, 0, 1, 1, 0, 0, 2, 1, 0, 0, 2, 2, 2, 0, 1, 1, 0, 817091, 0, 1, 2, 0],
         "checkpoint": "550139f4c55cdefbb218c04800fd063de12a275605e8f2bc4f7c8079c8368a28",
     },
     "hosted": {
         "build": hosted_founder,
         "parameters": "5965eefd21f544df7104a003d9cc38ce56f94360c8a83998877c6af4ca566ceb",
-        "described": "678fca49f9cf8a87e9d37a91448d698e60da9af761ed2b956d5fc15c23ae4649",
+        "described": "db6e878a29cb70682959744307557d1a10853251d68a561a871df604e79ffea6",
         "acts": [1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 821058, 0, 1, 1, 1],
         "checkpoint": "040f162b4dc5c8f05454d20c098d86cc7889420ed2c5aee9471054c8ce99c61f",
     },
     "mapped": {
         "build": mapped_founder,
         "parameters": "728e8341e03e907d641475129526dab575a1b4a1f261c0e0ca7ccf6c229e538e",
-        "described": "dac74f5bd411a8e42e0037438e2d6f726a5d023efeb252051bf15f7f15c1211b",
+        "described": "41c0f46146a93f697b7a5dd80d42720d9a0853ce3f6dba05e3c72a1a3c239834",
         "acts": [0, 0, 1, 0, 1, 1, 0, 0, 0, 1],
         "checkpoint": "628ced5440e45c76a672623fbeed06ece24dab75205324b849fabb837cdf2388",
     },

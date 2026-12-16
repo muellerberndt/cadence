@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence._configuration import apart
 
 INPUTS, ACTIONS = 12, 5
 OPTIONS = {"modules": (16,)}
@@ -138,9 +139,11 @@ def test_each_life_on_a_device_follows_its_lone_brain_in_float64(device, composi
     [(5, {"recall_address_reward": 0.01}), (6, {"slots": 2}), (5, {"modules": (16, 8)}),
      (5, {"carried_gain": 0.0}), (5, {"recall_position": 0}), (5, {"observers": (8,)}),
      (5, {"teaching": "founder"}), (5, {"learning_surprise": False}),
+     (5, {"learning_surprise_share": True}),
      (5, {"history_decays": (0.3, 0.8)}), (5, {"history_decays": ()})],
     ids=["address reward", "two slots", "two regions", "no carried gain", "no position term",
-         "an observer", "founder teaching", "every row taught", "two heard blocks", "no history"],
+         "an observer", "founder teaching", "every row taught", "in proportion to its surprise",
+         "two heard blocks", "no history"],
 )
 def test_variants_of_the_composition_follow_their_lone_brains(actions, options):
     place = {"backend": "torch", "device": "cpu", "precision": "float64"}
@@ -168,6 +171,16 @@ def test_variants_of_the_composition_follow_their_lone_brains(actions, options):
                                               got[i])
     found = gaps(lives, brains)
     assert max(found.values()) < 1e-9, found
+
+
+def test_lives_taught_in_proportion_to_their_surprise_warn_of_nothing():
+    """A life's lesson is one row, so it has no share to take: the option is off for the phases
+    every life runs, which surprise does not choose."""
+    lives = some_lives(2, {"learning_surprise_share": True}, backend="torch", device="cpu",
+                       precision="float64")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        lives.lesson(np.eye(INPUTS)[:2], [1, 2])
 
 
 def test_the_default_lives_learn_every_part_each_on_its_own_lessons():
@@ -700,6 +713,40 @@ def test_a_joining_brain_has_the_lives_rule():
     others = some_lives(2, {"reward": plain}, **PLACE)
     others.join(0, joining)
     np.testing.assert_array_equal(others.parameters(0)["efficacy"], joining.brain.efficacy)
+
+
+def test_a_joining_brain_learns_the_gains_the_lives_learn():
+    """A brain without a gain for its read, as one 0.110.1 saved with ``recall_drive_gain=False``,
+    is refused before anything of the life it was to replace is written, and joins lives that are
+    composed with ``recall_founder=True`` and its other settings, the count of the outcomes it
+    learned with it."""
+    joining = lone(5, apart({"recall_drive_gain": False}), **PLACE)
+    rng = np.random.default_rng(3)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for t in range(6):
+            joining.step(rng.random((1, INPUTS)), teacher=[t % ACTIONS] if t % 2 else None,
+                         reward=rng.random(1) if t else None)
+        lives = some_lives(2, {}, **PLACE)
+        before = lives.parameters(0)
+        with pytest.raises(ValueError, match="recall_founder=True"):
+            lives.join(0, joining)
+        after = lives.parameters(0)
+        for name in ("efficacy", "bias", "w_critic", "b_critic"):
+            np.testing.assert_array_equal(after[name], before[name])
+        assert after["carried_gains"] == before["carried_gains"]
+        genes = joining.describe()["genes"]
+        assert genes.pop("recall_drive_gain") is False
+        others = some_lives(2, {"recall_founder": True, **genes}, **PLACE)
+        others.join(0, joining)
+        found = gaps(others, [joining])
+        assert max(found.values()) == 0.0, found
+        left = others.life(0)
+        assert left.basal_ganglia.updates == joining.basal_ganglia.updates > 0
+        assert others.life(1).basal_ganglia.updates == 0
+        joining.reset()  # its stream begins afresh, as the life it became did
+        x = rng.random((2, INPUTS))
+        assert others.step(x)[0] == joining.step(x[:1])[0]
 
 
 def test_a_joining_brain_with_a_part_the_lives_do_not_cover_is_refused_by_name():

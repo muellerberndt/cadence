@@ -1307,7 +1307,8 @@ class Brain:
         levels = np.asarray(levels, float)
         if not np.isfinite(levels).all():
             raise ValueError("stimulus levels must be finite")
-        return levels * self.neuron_model.stimulus_amplitude
+        scaled: np.ndarray = levels * self.neuron_model.stimulus_amplitude
+        return scaled
 
     # -- settling
 
@@ -3519,7 +3520,7 @@ class _NudgeBuffers:
         self.temperatures = (
             None if groups is None else torch.zeros(len(groups), 1, 1, dtype=dtype, device=device)
         )
-        self.tiled = None if tiled is None else (
+        self.tiled: Any = None if tiled is None else (
             *tiled[:3], self.temperatures, tiled[3]
         )  # equal contiguous groups: one softmax over a (groups, size) view
         self.target = torch.zeros(m, batch, dtype=dtype, device=device)

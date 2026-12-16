@@ -11,8 +11,9 @@ holds (``panel.earlier_actor``); a brain composed with this version's own actor,
 taken about the usual (``centred``, 0.110.0), is refused by each of them: its critic reads more
 regions than theirs. An episodic vote is the plain mean every release up to 0.110.0 holds
 (``panel.earlier_vote``); one with a learned trust in its reads (``memory_trust``, 0.110.1) is
-refused by each of them by feature name. CI also reads the 0.110.0, 0.109.0, 0.108.1, 0.108.0,
-0.107.1, 0.107.0, 0.106.1, 0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with the current wheel.
+refused by each of them by feature name. CI also reads the 0.110.1, 0.110.0, 0.109.0, 0.108.1,
+0.108.0, 0.107.1, 0.107.0, 0.106.1, 0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with the current
+wheel, 0.110.1's with its brains at other values than the constants of 1.0.0rc1 (``panel.MOVED``).
 0.104.1 to 0.104.4 read the two features introduced in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
 by checkpoint format, and a brain with a sensory projection beside a learned code by its
 connectome. Every 0.104 release refuses a brain with held returns (``returns``) and a brain
@@ -117,10 +118,17 @@ def trusts_reads() -> bool:
     return "memory_trust" in generic.FEATURES
 
 
+def sets_constants() -> bool:
+    """Whether this version is 0.110.1, which takes by name the settings 1.0.0rc1 holds fixed."""
+    from cadence import _configuration
+
+    return cd.__version__ == panel.LAST_TO_SET and "recall_kept" not in _configuration.RETIRED
+
+
 def save(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     table = {"version": cd.__version__, "brains": {}}
-    for name in sorted(panel.PANEL):
+    for name in sorted([*panel.PANEL, *(panel.MOVED if sets_constants() else ())]):
         path = directory / f"{name}.npz"
         brain = panel.earlier_vote(panel.compose(name, **ACTOR))
         panel.life(brain, name)

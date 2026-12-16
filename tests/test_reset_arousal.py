@@ -22,6 +22,7 @@ from checkpoints import metadata
 
 import cadence as cd
 from cadence import brain as cadence_brain
+from cadence.arousal import Arousal
 
 # The acts and the array contents below were recorded on the NumPy solver; the compiled dense
 # kernel (numba) orders the arithmetic otherwise and gives other bits, so those pins are read
@@ -184,7 +185,7 @@ def test_keeping_the_arousal_continues_as_the_documented_restore(tmp_path: Path)
     state = restored.arousal.to_dict()
     brain.reset(keep=("arousal",))
     restored.reset()
-    restored.arousal = cd.Arousal.from_dict(state)
+    restored.arousal = Arousal.from_dict(state)
     lives = []
     for b in (brain, restored):
         acts = [int(b.live(OBS)[0])]
@@ -240,7 +241,7 @@ def test_keeping_the_slots_and_the_arousal_keeps_both(tmp_path: Path) -> None:
     forgotten = twin(brain, tmp_path / "forgotten")
     brain.reset(keep=("slots", "arousal"))
     restored.reset(keep=("slots",))
-    restored.arousal = cd.Arousal.from_dict(state)
+    restored.arousal = Arousal.from_dict(state)
     forgotten.reset(keep=("slots",))
     np.testing.assert_array_equal(brain.recall.keys, keys)
     assert brain.recall.ended.all()
@@ -618,7 +619,7 @@ def test_keeping_the_arousal_continues_as_the_documented_restore_with_every_stor
     state = restored.arousal.to_dict()
     brain.reset(keep=("arousal",))
     restored.reset()
-    restored.arousal = cd.Arousal.from_dict(state)
+    restored.arousal = Arousal.from_dict(state)
     lives = []
     for b in (brain, restored):
         acts = [int(b.live(GO)[0])]

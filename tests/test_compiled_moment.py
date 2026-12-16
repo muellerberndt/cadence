@@ -15,6 +15,7 @@ import pytest
 
 import cadence as cd
 from cadence import brain as brain_module
+from cadence._configuration import apart
 
 pytest.importorskip("numba")
 pytestmark = pytest.mark.skipif(
@@ -308,7 +309,7 @@ CROSS: dict[str, dict] = {
     "fade+maturity": {"memory_fade": 1.2e-4, "maturity": True},
     "cortex_norm+fade": {"recall_cortex_norm": True, "memory_fade": 1.2e-4},
     "gains": {"recall_cortex_norm": True, "recall_gain": 1.0, "recall_tokens": [0, 1, 2, 3],
-              "recall_gain_after": 5, "recall_gain_next": 2.0},
+              "recall_gain_after": 5},
     "rate_zero": {},
     "history": {"history_decays": (0.0,)},
     "history+fade+maturity": {"history_decays": (0.3, 0.8), "memory_fade": 1.2e-4, "maturity": True},
@@ -406,8 +407,8 @@ LESSONS: dict[str, dict] = {
     "no_momentum": {"config": {"momentum": 0.0}},
     "plain_steps": {"config": {"momentum": 0.0, "normalize": 0.0, "normalize_relative": 0.0}},
     "share": {"learning_surprise_share": True},
-    "one_route": {"recall_drive_gain": False},
-    "no_gains": {"carried_gain": 0.0, "recall_drive_gain": False},
+    "one_route": apart({"recall_drive_gain": False}),  # as a brain saved without the read's
+    "no_gains": {"carried_gain": 0.0},
     "position": {"recall_position": 2},
     "history": {"history_decays": (0.0,)},
     "two_blocks": {"history_decays": (0.3, 0.8)},

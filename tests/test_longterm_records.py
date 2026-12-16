@@ -5,11 +5,14 @@ them across episodes. Without it a brain is the brain without the option."""
 
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 import pytest
 
 import cadence as cd
-from cadence.longterm import LongTermRecords
+from cadence._configuration import apart
+from cadence.longterm import LongTermMemory, LongTermRecords
 
 INPUTS = 15  # agents 0-5, verbs 6-9, patients 10-13, the turn 14
 TURN = 14
@@ -22,9 +25,10 @@ def moment(*on: int, streams: int = 1) -> np.ndarray:
 
 
 def brain(**settings):
+    """The brain of these tests; a constant among ``settings`` as a saved brain holds it."""
     return cd.Brain.compose(
         INPUTS, 4, modules=(32,), seed=0, backend="cpu", message=70, message_boundary=TURN,
-        message_boundary_holds=True, **settings,
+        message_boundary_holds=True, **apart(settings),
     )
 
 
@@ -252,6 +256,33 @@ def test_a_saved_brain_with_records_continues_as_the_one_it_was_saved_from(tmp_p
             np.testing.assert_array_equal(value, b.arrays()[name], err_msg=name)
 
 
+@pytest.mark.parametrize("options", [
+    {}, {"longterm_fade": False}, {"longterm_strength": True}, {"longterm_heads": 2},
+    {"longterm_pairs": 4, "longterm_fade": False},
+], ids=["fading", "written once", "strength", "two heads", "pairs"])
+def test_a_deep_copy_lives_on_as_its_original_and_as_the_loaded_brain(options, tmp_path):
+    """Full stores that go on replacing records: the copy's fading and reads reach its own stores,
+    which pick the record to replace, and the original's none of them."""
+    b = brain(longterm=4, **options)
+    rng = np.random.default_rng(0)
+    facts = rng.integers([6, 4, 4], size=(24, 3)).tolist()
+    for fact in facts[:8]:
+        tell(b, *fact)
+    twin, loaded = copy.deepcopy(b), cd.Brain.load(b.save(tmp_path / "told.npz"))
+    ours, theirs = b.longterm, twin.longterm
+    for name in ("deep", "recent", "faded"):
+        assert np.shares_memory(getattr(theirs.stores[0], name), getattr(theirs, f"_{name}"))
+        assert not np.shares_memory(getattr(theirs, f"_{name}"), getattr(ours, f"_{name}"))
+    for fact in facts[8:]:
+        for one in (b, twin, loaded):
+            tell(one, *fact)
+    for other in (twin.longterm, loaded.longterm):
+        assert other.counts == ours.counts and ours.counts["writes"] > 8
+        for name in LongTermMemory.ARRAYS:
+            np.testing.assert_array_equal(getattr(other.stores[0], name),
+                                          getattr(ours.stores[0], name), err_msg=name)
+
+
 def test_a_brain_without_records_keeps_its_format_and_a_named_file_needs_its_records(tmp_path):
     import json
 
@@ -408,7 +439,7 @@ def test_the_records_read_a_contained_key_s_own_record_as_a_bank_and_one_by_one(
 
 def turns_brain(**settings):
     return cd.Brain.compose(INPUTS, 4, modules=(32,), seed=0, backend="cpu", message=70,
-                            longterm=16, longterm_turn=TURN, **settings)
+                            longterm=16, longterm_turn=TURN, **apart(settings))
 
 
 def say(b, *moments):

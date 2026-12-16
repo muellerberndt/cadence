@@ -167,7 +167,7 @@ FOUNDERS: dict[str, dict] = {
         "format": "cadence-brain/1",
         "names": "a6ed98291d45f649c6219e13872602f99280ae1a942a27fc4f7cf4e1c548c253",
         "checkpoint": "8586bd8f9716fc2ecebe80b8e8cc2d7614ad1d41d633dc0cdafd4c99caaaf1c4",
-        "describe": "ced38153f15228a2aa09aaabac7b705813b461b8ca85f8c14f4ba642dd81355b",
+        "describe": "3fc0e1a98c4f2f4926f0cacce2eb74d07fd2c233b24a56ef7dd10618571cb3ce",
     },
     "episodic": {
         "build": (4, 2, {"modules": (8,), "seed": 7, "memory_choice": True, "arousal": True}),
@@ -177,7 +177,7 @@ FOUNDERS: dict[str, dict] = {
         "format": "cadence-brain/5",
         "names": "89477160a35b03cc546803666fe8a1809d2f83eec9c053be18012a2f41c19306",
         "checkpoint": "1b36042a812b699179c030ad9bf194fa50f7f180b936116df513cfc2e60b65ec",
-        "describe": "5f7382f4f22391dc77711f909a3c83e5e5ad36c2a52a8447df54817b9df595ad",
+        "describe": "66734283b2ed94ad2e7d087189c04ed5c9ce2b8003dd7b910e06cc4bef97f4bf",
     },
     # recall without the position term of 0.89.0: the acts and parameters predate it; the
     # description and the checkpoint name recall_position=0, which differs from its founder
@@ -191,7 +191,7 @@ FOUNDERS: dict[str, dict] = {
         "format": "cadence-brain/5",
         "names": "db118bb4f43e210792ce2224b489d0c49aa43152bfb97b5d7c471de7d7b92bbb",
         "checkpoint": "5ff4e8213308a348a9a1f72cf45fd4c67de86d21f2918e1f1c462ee5d419c4af",
-        "describe": "6fa88f1eddec4653ad255d58f0d6c833af9113c0309f9a1c0c5ff86c477f5b40",
+        "describe": "92d2483f647c98586bf9c0356fe04b98554699e128f0fcaf3de00b1db945d4c2",
     },
     "taught": {
         "build": (16, 8, {"modules": (64,), "lateral": 0.0, "seed": 1,
@@ -202,7 +202,7 @@ FOUNDERS: dict[str, dict] = {
         "format": "cadence-brain/1",
         "names": "0aab0d179b44428d742d358f48b22b0571e9fd78c4cefa76ad52551d9920c16e",
         "checkpoint": "3ba78c50a694cda5a51c6bf576d759f754d5d66cbebe9246d5e5e2fea2bbd910",
-        "describe": "de2e09620877915d1e02ab295531f19a6056f63b8f6aae71d9c23e74aeac2d07",
+        "describe": "8dfaf80c7a97aa2337fdac8d454746a34002d17690da824a5263ce86dc479452",
     },
     "wide": {
         "build": (2_000, 3, {"modules": (8,), "seed": 13, "memory_choice": True,
@@ -213,7 +213,7 @@ FOUNDERS: dict[str, dict] = {
         "format": "cadence-brain/5",
         "names": "89477160a35b03cc546803666fe8a1809d2f83eec9c053be18012a2f41c19306",
         "checkpoint": "137341dca6dc079cd925158d5cc2a4fce6e90e12ce20cd9bc409a2fef2c3626b",
-        "describe": "63e1ebe5d8ed95f11bd10826fc18eb44c11d431249c49d466fa13bca897b7f52",
+        "describe": "d60bdc77c4ddcb39826087602c5375b2479486c69e0296d3dc67180742ed3199",
     },
 }
 
@@ -623,7 +623,7 @@ def test_a_large_batch_of_continuing_brains_keeps_its_predictor_bounded():
 
 
 def test_routine_live_and_wait_keep_the_code_tables_still_until_aroused(tmp_path):
-    brain = composed(arousal=True, arousal_youth=0, arousal_decay=0.0, arousal_need=1.0)
+    brain = composed(arousal=cd.ArousalConfig(decay=0.0, youth=0, need=1.0))
     code = brain.learned_code
     tables = {name: value.copy() for name, value in code.arrays().items()}
     efficacy, bias = brain.brain.efficacy.copy(), brain.brain.bias.copy()

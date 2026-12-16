@@ -603,12 +603,12 @@ if njit is not None:
             y = x[j + 7]
             r7 += y * y
             i += 8
-        res = ((r0 + r1) + (r2 + r3)) + ((r4 + r5) + (r6 + r7))
+        total: float = ((r0 + r1) + (r2 + r3)) + ((r4 + r5) + (r6 + r7))
         while i < count:
             y = x[lo + i]
-            res += y * y
+            total += y * y
             i += 1
-        return res
+        return total
 
     @_compiled
     def _square_sum(

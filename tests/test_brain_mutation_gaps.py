@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.neuron import Adaptation
 
 
 def ring(n: int = 6) -> cd.Connectome:
@@ -40,7 +41,7 @@ def test_settle_default_runs_sixty_steps() -> None:
 
 def test_torch_float64_kernel_leaves_the_host_warm_state_unchanged() -> None:
     pytest.importorskip("torch")
-    model = cd.NeuronModel(gain=0.03, adaptation=cd.Adaptation(tau_steps=5.0, strength=0.5))
+    model = cd.NeuronModel(gain=0.03, adaptation=Adaptation(tau_steps=5.0, strength=0.5))
     drive = np.zeros((2, 6))
     drive[:, 0] = 3.0
     warm = cd.NeuralGraph(ring(), model).settle_batch(drive, steps=30)

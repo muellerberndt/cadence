@@ -117,7 +117,7 @@ def test_api_signatures_match_the_public_calls():
     from cadence.blocks import block_contrast
     from cadence.space.map import Map
     from cadence.space.physics import Physics
-    from cadence.stream import Message
+    from cadence.stream import Message, Recall
 
     page = (ROOT / "docs/api.md").read_text()
 
@@ -131,7 +131,7 @@ def test_api_signatures_match_the_public_calls():
         signature = inspect.Signature(params)
         assert parameters(text) == parameters(str(signature)[1:-1]), call.__qualname__
 
-    for call in (cd.Brain, Message, cd.Recall, cd.SynapticMemory, Map, Physics,
+    for call in (cd.Brain, Message, Recall, cd.SynapticMemory, Map, Physics,
                  cd.LearnerConfig, cd.ActorCriticConfig, block_contrast):
         match = re.search(rf"^{call.__name__}\((.*?)\)(?: -> [^\n]+)?$", page, re.M | re.S)
         assert match, call.__name__
@@ -139,7 +139,7 @@ def test_api_signatures_match_the_public_calls():
 
     for owner, start, end in [
         (cd.Brain, "### Methods", "### Attributes"),
-        (cd.Recall, 'Recall(connectome,', 'FastSynapses(pre,'),
+        (Recall, 'Recall(connectome,', 'FastSynapses(pre,'),
         (Map, "## The map of things", "### Learned physics"),
         (cd.Learner, "| `Learner` member", "Construction refuses duplicate"),
     ]:

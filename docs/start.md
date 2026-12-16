@@ -33,8 +33,8 @@ what it heard a moment ago, a recall memory of the stream's recent moments and a
 store of what paid where ([the default brain](modules.md#the-default-brain) lists each part).
 
 All of these settle together into one state, and that state is the brain's answer. This default
-brain is called **System 1**. Optional **System 2** observer regions can be added to the same
-brain ([observers](life.md#add-optional-observers)). `arousal=True` gives the brain the arousal that
+brain is called **System 1**. Optional **System 2** observer regions, an experimental part, can be
+added to the same brain ([observers](life.md#add-optional-observers)). `arousal=True` gives the brain the arousal that
 `live` needs: it decides from moment to moment whether the brain learns.
 
 | Setting | What it sets |

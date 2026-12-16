@@ -5,6 +5,8 @@ import pytest
 
 import cadence as cd
 from cadence.brain import Nudge
+from cadence.learning import embedded
+from cadence.neuron import Adaptation
 
 torch = pytest.importorskip("torch")
 
@@ -16,7 +18,7 @@ def _mps() -> bool:
 
 def _problem() -> tuple[cd.Connectome, np.ndarray, Nudge, np.ndarray]:
     rng = np.random.default_rng(0)
-    c, _ = cd.embedded(12, 3, 6, 24, 7, seed=0)
+    c, _ = embedded(12, 3, 6, 24, 7, seed=0)
     d = np.zeros((8, c.n))
     for p in range(3):
         d[np.arange(8), p * 12 + rng.integers(0, 12, 8)] = 1.0
@@ -52,9 +54,9 @@ def _brains(c: cd.Connectome, model: cd.NeuronModel) -> dict[str, cd.NeuralGraph
     return brains
 
 
-@pytest.mark.parametrize("adaptation", [None, cd.Adaptation(tau_steps=5.0, strength=0.3)])
+@pytest.mark.parametrize("adaptation", [None, Adaptation(tau_steps=5.0, strength=0.3)])
 def test_residual_on_device_matches_host_residual_of_the_same_state(
-    adaptation: cd.Adaptation | None,
+    adaptation: Adaptation | None,
 ) -> None:
     c, d, nudge, keep = _problem()
     model = cd.learning_neuron_model(dt=0.5).replace(adaptation=adaptation)

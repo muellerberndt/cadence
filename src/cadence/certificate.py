@@ -210,9 +210,9 @@ def ep_structure(
         or len(np.unique(indices)) != len(indices)
     ):
         raise ValueError("fixed_inputs must contain distinct valid neuron indices")
-    indices = indices.astype(np.int64)
+    held: np.ndarray = indices.astype(np.int64)
     fixed = np.zeros(n, dtype=bool)
-    fixed[indices] = True
+    fixed[held] = True
     key, inverse = np.unique(graph.pre * n + graph.post, return_inverse=True)
     weights = np.bincount(inverse, weights=brain.weights, minlength=len(key))
     pre, post = key // n, key % n

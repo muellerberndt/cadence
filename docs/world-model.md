@@ -10,8 +10,8 @@ another model.
 Start with `Brain.compose`. The default **System 1** has reciprocal processing regions, local
 plasticity, a working trace, a heard history, a recall memory and fast and persistent associative
 memory ([the default brain](modules.md#the-default-brain)), and it can be deep.
-Optional **System 2** adds observing regions with returning feedback inside the same neural
-settlement. Biological names describe software roles.
+Optional **System 2**, an experimental part, adds observing regions with returning feedback inside
+the same neural settlement. Biological names describe software roles.
 
 **Simple first; animal brains are the reference.** Local agreement repair between patches into
 one coupled global equilibrium is the fixed foundation. Try the existing System 1 before adding

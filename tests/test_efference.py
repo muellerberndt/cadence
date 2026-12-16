@@ -10,6 +10,7 @@ from checkpoints import flat, metadata, write
 import cadence as cd
 from cadence.genome import Genome, Projection, develop
 from cadence.regions import Region, motor_cortex
+from cadence.stream import Efference
 
 DRIVE = np.array([[1.0, 0.0, 0.0, 0.0]])
 
@@ -263,7 +264,7 @@ def test_a_saved_copy_continues_identically(tmp_path):
             data.files
         )
     twin = cd.Brain.load(path)
-    assert isinstance(twin.efference, cd.Efference)
+    assert isinstance(twin.efference, Efference)
     assert twin.efference.to_dict() == brain.efference.to_dict()
     for name in ("trace", "last", "cold"):
         np.testing.assert_array_equal(getattr(twin.efference, name), getattr(brain.efference, name))

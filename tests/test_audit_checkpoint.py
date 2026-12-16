@@ -7,6 +7,8 @@ import pytest
 
 import cadence as cd
 from cadence.checkpoint import _known_config
+from cadence.learning import embedded
+from cadence.neuron import Adaptation
 
 
 def _same(a: cd.Learner, b: cd.Learner) -> None:
@@ -41,7 +43,7 @@ def test_learner_round_trip_keeps_every_array_and_count(backend: str, tmp_path) 
     if backend == "torch":
         pytest.importorskip("torch")
     rng = np.random.default_rng(0)
-    c, tie = cd.embedded(12, 3, 6, 24, 6, seed=0)
+    c, tie = embedded(12, 3, 6, 24, 6, seed=0)
     mask = np.ones(c.synapses, dtype=bool)
     mask[::5] = False
     neurons = np.ones(c.n, dtype=bool)
@@ -52,7 +54,7 @@ def test_learner_round_trip_keeps_every_array_and_count(backend: str, tmp_path) 
     labels = np.stack([rng.integers(0, 2, 8), rng.integers(0, 4, 8)], axis=1)
     brain = cd.NeuralGraph(
         c,
-        cd.learning_neuron_model(dt=1.0).replace(adaptation=cd.Adaptation(20.0, 0.1)),
+        cd.learning_neuron_model(dt=1.0).replace(adaptation=Adaptation(20.0, 0.1)),
         backend=backend,
         device="cpu" if backend == "torch" else None,
         log_gain=rng.normal(size=c.n) * 0.1,

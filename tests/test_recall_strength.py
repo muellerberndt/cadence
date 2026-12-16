@@ -17,6 +17,8 @@ import pytest
 from checkpoints import flat, metadata, write
 
 import cadence as cd
+from cadence import _configuration
+from cadence.stream import Recall
 
 WIDTH = 6
 E = np.eye(WIDTH)
@@ -25,8 +27,9 @@ AB = (E[[0]] + E[[1]])  # holds A and more: at cosine .71 to it, which tells not
 
 
 def compose(**options):
+    """The brain of these tests; a constant among ``options`` as a saved brain holds it."""
     return cd.Brain.compose(WIDTH, 3, modules=(8,), seed=3, backend="cpu", episodic=False,
-                            **options)
+                            **_configuration.apart(options))
 
 
 def strong(capacity: int = 8, **options):
@@ -65,7 +68,7 @@ def law(events, capacity, protected, *, boundary=False, recency=0.0, surprise=No
     the recency's alone: the keys held and their depths after ``events``, oldest first."""
     keys = [np.zeros(WIDTH)] if boundary else []
     depth = [1.0] if boundary else []
-    stay = 1.0 - 1.0 / (cd.Recall.HOLD * capacity)
+    stay = 1.0 - 1.0 / (Recall.HOLD * capacity)
     for t, x in enumerate(events):
         x = np.asarray(x, dtype=float).reshape(-1)
         if keys:
@@ -140,7 +143,7 @@ def test_unset_a_brain_is_the_plain_brain_to_the_bit(tmp_path, compiled):
     plain = cd.Brain.compose(WIDTH, 3, seed=2, backend="cpu", arousal=True, recall_capacity=8,
                              **options)
     off = cd.Brain.compose(WIDTH, 3, seed=2, backend="cpu", arousal=True, recall_capacity=8,
-                           recall_strength=False, recall_again=0.95, recall_kept=8.0, **options)
+                           recall_strength=False, recall_again=0.95, **options)
     assert not off.recall.strength and plain.recall.depth is None and off.recall.depth is None
     assert life(plain) == life(off)
     assert stepped(plain) == stepped(off)
@@ -207,7 +210,7 @@ def test_the_bank_is_the_law_written_out_moment_for_moment(founder):
     options = {"recall_founder": True} if founder else {}
     brain = strong(capacity=8, **options)
     recall = brain.recall
-    assert recall.protected == 4 and cd.Recall.HOLD == 8.0 and cd.Recall.PROTECT == 0.5
+    assert recall.protected == 4 and Recall.HOLD == 8.0 and Recall.PROTECT == 0.5
     assert (recall.again, recall.kept) == (0.95, 8.0)
     rng = np.random.default_rng(5)
     alphabet = [A, B, C, D, AB, *others(6, seed=1)]
@@ -290,7 +293,7 @@ def test_a_read_renews_the_slots_it_attends_toward_one_telling_and_no_further():
     told(brain, A)  # the name alone, at cosine .71 to the fact: no telling, and a read of it
     p = recall.attended_heads[0][0]  # the attention that read gave the six slots it found
     assert p.shape == (6,) and p[0] == p[1] > 0.1
-    faded = before * (1.0 - 1.0 / (cd.Recall.HOLD * 8))
+    faded = before * (1.0 - 1.0 / (Recall.HOLD * 8))
     np.testing.assert_allclose(
         recall.depth[0, :6], faded + p * np.maximum(1.0 - faded, 0.0), rtol=1e-12
     )
@@ -563,7 +566,8 @@ def test_imagination_reads_a_full_bank_and_leaves_it_as_it_was(tmp_path):
 def test_a_saved_brain_continues_with_the_same_slots_and_depths(tmp_path):
     brain = cd.Brain.compose(WIDTH, 3, seed=5, backend="cpu", arousal=True, surprise=True,
                              recall_strength=True, recall_capacity=8, recall_again=0.9,
-                             recall_kept=6.0)
+                             # as 0.110.1 could be told
+                             **_configuration.apart({"recall_kept": 6.0}))
     life(brain, 30)
     told(brain, A, A, A)
     recall = brain.recall
@@ -656,8 +660,8 @@ def test_a_reader_without_the_feature_refuses_the_file_by_its_name(tmp_path, mon
     ({"recall_strength": True, "recall_window": 2}, "strength and window"),
     ({"recall_strength": True, "recall_action": True}, "strength and action"),
     ({"recall_strength": True, "recall_when": True}, "strength and when"),
-    ({"recall_again": 0.9}, "need strength"),
-    ({"recall_kept": 4.0}, "need strength"),
+    ({"recall_again": 0.9}, "^again is a number .* needs strength"),
+    ({"recall_kept": 4.0}, "^kept is a number .* needs strength"),
     ({"recall_strength": True, "recall_again": 1.5}, "again"),
     ({"recall_strength": True, "recall_again": True}, "again"),
     ({"recall_strength": True, "recall_kept": 0.0}, "kept must be positive"),
@@ -669,21 +673,22 @@ def test_compose_refuses_what_the_law_does_not_hold_with(options, match):
         compose(**options)
 
 
-def test_the_law_s_numbers_retune_and_the_option_is_a_construction_setting():
+def test_the_law_s_cosine_retunes_and_the_option_is_a_construction_setting():
     brain = strong(capacity=8)
-    brain.retune(recall_again=0.8, recall_kept=4.0)
-    assert (brain.recall.again, brain.recall.kept) == (0.8, 4.0)
-    assert brain.describe()["genes"]["recall_kept"] == 4.0
-    told(brain, *[AB] * 5)  # told past the retuned kept depth
-    assert brain.recall.depth[0, held(brain.recall, AB)[0]] >= 4.0
+    brain.retune(recall_again=0.8)
+    assert (brain.recall.again, brain.recall.kept) == (0.8, 8.0)
+    assert "recall_kept" not in brain.describe()["genes"]
+    with pytest.raises(ValueError, match="recall_kept was retired in 1.0.0rc1"):
+        brain.retune(recall_kept=4.0)
+    told(brain, *[AB] * 9)  # told past the kept depth
+    assert brain.recall.depth[0, held(brain.recall, AB)[0]] >= 8.0
     with pytest.raises(ValueError, match="construction setting"):
         brain.retune(recall_strength=False)
     plain = compose()
     with pytest.raises(ValueError, match="construction setting"):
         plain.retune(recall_strength=True)
-    for genes in ({"recall_again": 0.8}, {"recall_kept": 4.0}):
-        with pytest.raises(ValueError, match="need strength"):
-            plain.retune(**genes)
+    with pytest.raises(ValueError, match="needs strength"):
+        plain.retune(recall_again=0.8)
     assert (plain.recall.again, plain.recall.kept) == (0.95, 8.0)
     with pytest.raises(ValueError, match="again"):
         brain.retune(recall_again=-0.1)

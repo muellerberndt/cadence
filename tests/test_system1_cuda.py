@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 
 @pytest.fixture(
@@ -83,7 +85,7 @@ def test_actual_device_transport_matches_independent_projected_equations(
         execution,
         dense_limit=1 if sparse else 2048,
         model=cd.learning_neuron_model(dt=0.3).replace(
-            adaptation=cd.Adaptation(tau_steps=7, strength=0.2)
+            adaptation=Adaptation(tau_steps=7, strength=0.2)
         ),
     )
     rng = np.random.default_rng(12)
@@ -109,7 +111,7 @@ def test_actual_device_transport_matches_independent_projected_equations(
     nudge = (
         None
         if nudge_kind is None
-        else cd.Nudge(
+        else Nudge(
             target,
             mask,
             0.13,

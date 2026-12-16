@@ -12,6 +12,8 @@ import numpy as np
 import pytest
 
 import cadence as cd
+from cadence.brain import Nudge
+from cadence.neuron import Adaptation
 
 torch = pytest.importorskip("torch")
 
@@ -38,7 +40,7 @@ def composed(apical: bool, seed: int = 1, adaptation: bool = False) -> cd.Brain:
         graph = brain.learner.brain
         brain.learner.brain = cd.NeuralGraph(
             graph.connectome,
-            graph.neuron_model.replace(adaptation=cd.Adaptation(tau_steps=6, strength=0.3)),
+            graph.neuron_model.replace(adaptation=Adaptation(tau_steps=6, strength=0.3)),
             efficacy=graph.efficacy, bias=graph.bias, log_gain=graph.log_gain, apical=graph.apical,
         )
     return brain
@@ -121,7 +123,7 @@ def test_nudge_kinds_and_row_weights_match_the_host(device, kind):
         options.update(anchor=rng.uniform(0, 1, (4, n)), anchor_gain=np.where(
             np.arange(n) % 3 == 0, 0.05, 0.0))
     held = host.apical_gain(drive, free_host)
-    nudge = cd.Nudge(target, mask, 0.2, apical_gain=held, **options)  # type: ignore[arg-type]
+    nudge = Nudge(target, mask, 0.2, apical_gain=held, **options)  # type: ignore[arg-type]
     ap = host.settle_batch(drive, steps=25, state=free_host, nudge=nudge)
     bp = dev.settle_batch(drive, steps=25, state=free_dev, nudge=nudge)
     same(ap, bp)
@@ -155,7 +157,7 @@ def test_a_leakless_rule_with_row_masks_matches_the_host(device, adaptation):
     graph = cd.layered(3, 24, 4, density=0.6, seed=2)
     model = cd.NeuronModel(slope=4.0, threshold=1.0, gain=0.3)  # leak 0: a hard rectifier
     if adaptation:
-        model = model.replace(adaptation=cd.Adaptation(tau_steps=5, strength=0.4))
+        model = model.replace(adaptation=Adaptation(tau_steps=5, strength=0.4))
     host = cd.NeuralGraph(graph, model)
     dev = on(host, device)
     rng = np.random.default_rng(13)
@@ -232,7 +234,7 @@ def test_a_mask_or_a_nudge_on_a_source_makes_every_product(device, steps):
     assert not kernel._workspace(3).configs[("shared", None, False, None)].quiet
     mask = np.zeros(n)
     mask[source[:2]] = 1.0
-    nudge = cd.Nudge(rng.uniform(0, 1, (3, n)), mask, 0.2)
+    nudge = Nudge(rng.uniform(0, 1, (3, n)), mask, 0.2)
     a2, b2 = host.settle_batch(drive, steps=steps, nudge=nudge), dev.settle_batch(
         drive, steps=steps, nudge=nudge)
     same(a2, b2)
@@ -577,7 +579,7 @@ def test_the_nudge_launch_matches_the_host(precision, batch, weighted):
     options: dict[str, object] = {"weight": rng.uniform(-1.0, 2.0, batch)} if weighted else {}
     groups = np.full(n, -1)
     groups[outputs[:3]], groups[outputs[3:]] = 0, 1
-    nudge = cd.Nudge(target, mask, 0.2, softmax_temperature=0.3, groups=groups, **options)  # type: ignore[arg-type]
+    nudge = Nudge(target, mask, 0.2, softmax_temperature=0.3, groups=groups, **options)  # type: ignore[arg-type]
     a, b = host.settle_batch(drive, steps=20), dev.settle_batch(drive, steps=20)
     ap, bp = host.settle_batch(drive, steps=20, state=a, nudge=nudge), dev.settle_batch(
         drive, steps=20, state=b, nudge=nudge)
