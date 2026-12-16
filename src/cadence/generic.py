@@ -8927,11 +8927,13 @@ class Brain:
                 # under the synapses that settle starts from, before the outcome moves them
                 read = self._residual_read(following, next_drive, carried, ~done)
             agent = self.basal_ganglia
-            rate = agent.config.eta * float(agent._pace())  # before this outcome adds to its use
+            pace = None if episodic is None else agent._pace()  # before the outcome adds to its use
             report = agent.learn(reward, done, next_drive, bootstrap, warm=warm)
             if episodic is not None:  # the dopamine that stepped the actor steps the trust too
-                assert agent.dopamine is not None
-                episodic.learn_trust(agent.dopamine, done, rate=rate, decay=agent.config.decay)
+                assert agent.dopamine is not None and pace is not None
+                episodic.learn_trust(
+                    agent.dopamine, done, rate=agent.config.eta * pace, decay=agent.config.decay
+                )
         except Exception:
             if memory is not None:
                 memory.take_values(memory_values)
