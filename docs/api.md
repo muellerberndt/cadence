@@ -634,10 +634,13 @@ code). Per stream it holds
 `context` (the temporal context after the last decision), `decision` (that decision's key)
 and `paths` (the recent decisions, one per situation left). `vote(code, key)` is what joins the
 motor readout: the place read and the context read (`reads`), each times its `trust`
-(`weigh`). A composed brain is born with the trust (.5, .5), or (1.0,) with place records
-alone; `chose(reads, action, p)` keeps a sampled act's scores and `learn_trust(delta, done,
-rate=, decay=)` steps the trust on their eligibility, none below 0 and at most 1 in all
-([how it works](memory.md#how-it-works)). With `trust=None`, as in a brain saved before
+(`weigh`); `expected(reads)` is their mean under the trust, what the extinction rule and the
+surprise of a reward compare. A composed brain is born with the trust (.5, .5), or (1.0,) with
+place records alone; `chose(reads, action, p, weight=None)` keeps a sampled act's scores (each
+motor slot at its `weight`), `learn_trust(delta, done, rate=, decay=)` steps the trust on their
+eligibility, none below 0 and at most 1 in all ([how it works](memory.md#how-it-works)), and
+`fade(decay, done)` passes a moment without an outcome. `trust` can be assigned: numbers that
+break that rule raise `ValueError`. With `trust=None`, as in a brain saved before
 0.110.1, the vote is the mean of the reads. `key(code)` is the key of a
 decision taken now, in the context `held_context(code)` gives (the hold applied), and
 `issue(key, action, code)` the bookkeeping of a decision the stream or an imagined branch takes; `outcome(...)` records a known outcome and replays a reward along the
@@ -1263,7 +1266,7 @@ lasts](reward.md#a-choice-that-lasts-opt-in)) and `actor_consolidation`
 | `probabilities(state, temperature=None, *, bias=None)`, `value(state)`, `value_of(drive)`, `settle(drive)` | Policy, critic value, a cold settle. |
 | `reset()`, `parameters()`, `to_dict()` | Clears cache, eligibility and salience; keeps learned parameters. |
 | `state`, `salience`, `memory`, `trace`, `trace_memory` | The latest free phase; per-sender salience weights; a memory with learned parameters (`Recall`) and its eligibility. |
-| `dopamine` | The latest outcome's dopamine, one per stream; `None` before the first. |
+| `dopamine` | The latest outcome's dopamine, one per stream; `None` before the first since the brain was composed or loaded. |
 | `maturity` | The brain's `Maturity` with `maturity=True` ([reward](reward.md#maturity-opt-in)), else `None`: `learn` multiplies the synapse and bias steps by its `factor()` and adds the step applied to its `use`. |
 
 `Maturity` is the slow variable of a mature brain: `scale` and `recovery` (the `retune` settings

@@ -194,8 +194,9 @@ class EpisodicRecords:
     With an extinction threshold (``memory_extinction``, above zero) a third store, ``paid``,
     keeps which actions were paid directly in which places: a known outcome with a reward,
     never a replayed or demonstrated credit. A zero outcome then writes a learned zero for
-    the chosen action where the records' vote for it and its direct payment in this place
-    both reach the threshold, so a paid record is extinguished when failures pay nothing.
+    the chosen action where what the records expect of it (``expected``) and its direct
+    payment in this place both reach the threshold, so a paid record is extinguished when
+    failures pay nothing.
     The rule is Sean McClane's (cadence#210).
 
     With a hold (``memory_context_hold``) some decisions stay out of the temporal context:

@@ -236,7 +236,7 @@ a training setting ([curriculum and rehearsal](teach.md#curriculum-and-rehearsal
 | Efference copy | no | `efference_amplitude=1.0` | a fading one-hot of the commands issued | none | after each issued act | no | [below](#efference-copy) |
 | Heard history | yes, one block of decay 0 | `history_decays=()` removes it; `history_decays=(0.2, 0.8)` | the observations as heard, one fading block per decay | none | after each act and each moment `wait` senses | no | [below](#heard-history) |
 | Associative store | yes | `episodic=False` removes it | one value per action per situation, in reward units | observation code | each outcome of the chosen action | yes | [below](#associative-store-the-hippocampus) |
-| Episodic memory | no | `memory_choice=True` | place and context records that vote in the choice | observation code, and code with the temporal context | known outcomes, demonstrations, replay of the path to a reward | records yes, context no | [below](#episodic-memory-what-happened-in-this-situation-before) |
+| Episodic memory | no | `memory_choice=True` | place and context records that vote in the choice | observation code, and code with the temporal context | known outcomes, demonstrations, replay of the path to a reward | records and trust yes, context no | [below](#episodic-memory-what-happened-in-this-situation-before) |
 | Recall memory | yes | `recall=False` removes it; `attention=True` selects its learned-code contextual recipe | the stream's recent moments as slots, and a learned address map | observation code | a slot per moment; the map at lessons | map yes, slots no | [below](#the-recall-memory-in-full) |
 | Learned code | no | `learned_code=units` | a dictionary, a predictor and thresholds: the code region's synapses and biases | none | every accepted moment, by local rules | yes | [the learned code](senses.md#the-learned-code) |
 | Learned weights | yes | learning rates of zero freeze them | synapse scales and biases, actor and critic | none | lessons, and outcomes (aroused ones under `live`) | yes | [the free/nudged rule](settling.md#learning-the-freenudged-rule) |
@@ -271,7 +271,8 @@ Memories have three lifetimes:
 
 - **Per stream**, cleared by `reset()` and by an ended episode: the working trace, efference
   copy, heard history, recall slots and actor eligibility.
-- **Across resets**: the associative and episodic records and the recall address map.
+- **Across resets**: the associative and episodic records, the trust in each read of the
+  episodic vote and the recall address map.
 - **Permanent until learning changes them**: the learned weights.
 
 The per-stream traces advance at every moment. Under
@@ -3092,7 +3093,8 @@ observation now ─► settle ─► motor readout ─────────�
   other actions, and the brain finds out when their pay has changed. Only sampled acts move the
   trust: lessons and greedy acts leave it as it is. Read it at
   `brain.memories["episodic"].trust` (place, context). A brain saved by 0.110.0 or earlier has
-  `None` there and keeps the plain mean; assign `np.array([0.5, 0.5])` and it learns from then on.
+  `None` there and keeps the plain mean; assign `np.array([0.5, 0.5])` (`np.array([1.0])` where
+  `memory_context=0` keeps the place records alone) and it learns from then on.
 - **Two speeds.** Each store is a [`SynapticMemory`](#associative-store-the-hippocampus).
   A write corrects the stream's record halfway at once (`memory_rate` 0.5), a correction that
   fades by 0.9 per later write. The record all streams share, which `reset` keeps, moves by
@@ -3198,11 +3200,12 @@ through `live` whose paying arm moves ([extinction](../benchmarks/extinction/REA
 learn the new arm with the vote, and 24 of 24 with `memory_extinction=0.5` beside it, after a median of
 31 trials; when the first arm pays again they are back in 1.
 
-With the setting, a zero outcome writes a learned zero for the chosen action where the
-records' vote for it and its direct payment in this place both reach the setting. Only a known
-outcome with a reward is a direct payment; replayed and demonstrated credit is never
-extinguished. The rule reads the place: where one observation stands for several situations,
-an action paid in one of them meets zeros in the others and is extinguished there as well.
+With the setting, a zero outcome writes a learned zero for the chosen action where what the
+records expect of it (the mean of the two reads, each by its trust) and its direct payment in
+this place both reach the setting. Only a known outcome with a reward is a direct payment;
+replayed and demonstrated credit is never extinguished. The rule reads the place: where one
+observation stands for several situations, an action paid in one of them meets zeros in the
+others and is extinguished there as well.
 
 Other remedies and their limits:
 

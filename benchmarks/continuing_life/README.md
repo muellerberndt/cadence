@@ -63,6 +63,21 @@ On `lookup` the context of a moment says nothing about its answer. The trust lea
 `step`, where it ends at the place read alone; through `live` a calm brain learns from few outcomes,
 the trust stays near the newborn's halves, and the vote costs.
 
+The vote's other readings on the same two releases, the first two rows on 24 fresh seeds (61 to 84), the
+rest on the founders and seeds of each chamber:
+
+| Reading | The plain mean (0.110.0) | The learned trust (0.110.1) |
+| --- | --- | --- |
+| the lookup of [#432](https://github.com/muellerberndt/cadence/issues/432), 11 situations, misses pay 0: right answers in the last 1,000 moments of 4,000 (0.60 without the vote) | 0.40 | 0.70 |
+| a chain of four steps paid at its end, no attempt marked, through `step`: completions in 1,000 moments | 179 | 188 |
+| [odour nursery](../reversal/README.md) through `live`: lives passing every check, of 24 | 19 | 21 |
+| the same, every outcome learned | 16 | 21 |
+| [two cues](../credit/README.md), one answer, 0, 1 and 2 events between: founders at .90, of 12 | 12, 7, 0 | 12, 12, 2 |
+| [key-door nursery](../keydoor/README.md) through `live`: lives, of 24 | 24 | 24 |
+| [delayed credit](../delayed_credit/README.md), the key-door and the T-maze 10 moments late: founders, of 12 | 12, 12 | 12, 12 |
+
+The extinction and the chains of the context key are in the table below.
+
 ## Every reward chamber on 0.110.0
 
 The composed reward step of 0.110.0 is taken about each neuron's usual activity and over the energy

@@ -581,7 +581,7 @@ def test_a_choosing_memory_is_not_read_into_the_drive(monkeypatch):
     "tamper",
     ["no_context_store", "wide_place_key", "long_path", "no_guess", "odd_guess", "wide_trust",
      "heavy_trust", "one_trust", "lost_trust", "unnamed_trust", "eligibility_without_trust",
-     "narrow_eligibility", "eligibility_of_two", "scores_of_two"],
+     "narrow_eligibility", "eligibility_of_two", "scores_of_two", "wrapping_trust"],
 )
 def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     brain = episodic(3, 2, seed=15)
@@ -603,6 +603,8 @@ def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
         data["episode/trust"] = np.array([1.5, -0.5])
     elif tamper == "heavy_trust":
         data["episode/trust"] = np.array([0.75, 0.75])
+    elif tamper == "wrapping_trust":  # whole numbers whose sum passes the largest one
+        data["episode/trust"] = np.full(2, np.iinfo(np.int64).max)
     elif tamper == "one_trust":
         data["episode/trust"] = data["episode/trust"][:1]
     elif tamper == "lost_trust":

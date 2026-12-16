@@ -2491,7 +2491,7 @@ def _validate_episodic_state(
 
     reads = 1 if temporal is None else 2
     if learned:  # one number for each kind of record, one at most in all
-        trust = array("episode/trust")
+        trust = array("episode/trust").astype(float)
         if trust.shape != (reads,) or (trust < 0).any() or trust.sum() > 1.0 + 1e-9:
             raise ValueError("invalid saved trust in the reads of an episodic memory")
     for name, columns in (
