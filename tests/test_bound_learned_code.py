@@ -259,3 +259,31 @@ def test_two_events_of_one_meaning_keep_records_of_their_own():
     brain.act({"eyes": eyes(APPLE), "ear": sound("red", rng, noise=0.0)}, greedy=True)
     assert brain.bound.store.count == held + 1  # the apple told again revises its record
     assert brain.bound.by_content
+
+
+def test_a_look_alike_refused_leaves_the_pay_of_the_thing_it_looks_like():
+    # under a learned code two things of one meaning share a key: "red" said of an orange ball
+    # and refused is an event of its own, and the red ball's paid record keeps its pay and what
+    # it holds; the red ball seen again, a little differently, is still the same event
+    named = {"eyes": {"colour": (0, 4), "shape": (4, 8)}, "ear": (8, 12), "voice": (12, 16)}
+    red, orange, red_again = (np.array(hue) for hue in (
+        [1.0, 0, 0, 0], [0.9, 0.436, 0, 0], [0.995, 0.1, 0, 0]))
+    assert BoundRecords.AGREE <= float(orange @ red) < BoundRecords.REVISE <= float(red_again @ red)
+    records = BoundRecords(named, 8, 16, 16, voice="voice", heard="ear")
+    records.by_content = True
+    one_meaning = np.eye(8)[:1]  # the learned code's key of both things
+
+    def said_red(hue, reward):
+        row = np.zeros((1, 16))
+        row[0, 0:4], row[0, 4:8], row[0, 12:16] = hue, np.eye(4)[2], np.eye(4)[0]
+        records.hear(row, one_meaning)
+        records.pay([reward])
+        return int(records.written[0])
+
+    ball = said_red(red, 1.0)
+    held = np.array(records.store.values[ball])
+    assert said_red(orange, 0.0) != ball and records.store.count == 2
+    assert records.paid[ball] > 0 and not records.refused[ball]
+    np.testing.assert_array_equal(records.store.values[ball], held)
+    assert said_red(red_again, 1.0) == ball and records.store.count == 2
+

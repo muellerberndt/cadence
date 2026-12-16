@@ -2554,8 +2554,10 @@ of: whenever the code has moved, the brain keys every record again from what it 
 reads or writes them, and a record a moment moved is keyed by what it now holds. Every record is
 found by the present code of what it holds. Under such a code two events of one meaning lie
 together, so a moment told again is the same event only where the record also holds each of its
-fields alike (cosine .8) and none that the moment leaves silent: a red apple and a red cup named
-"red" keep a record each, and two takes of one apple are one record told twice. The code reads the
+fields as the moment does (a sound or the question alike, cosine .8; any other field the same
+again, cosine .95) and none that the moment leaves silent: a red apple and a red cup named
+"red" keep a record each, and so do a red ball and an orange one, so "red" said of the orange
+ball and refused leaves the red ball's pay; two takes of one apple are one record told twice. The code reads the
 senses at the scale they are given in: a sense given as a unit row beside a population code whose
 cells reach one weighs little in it, so give the senses at comparable lengths. A code that learns
 its thresholds moves at every moment it learns, and each such moment keys every record again, at
@@ -2582,8 +2584,12 @@ stands for what its moments share: the fields every one of its records holds ali
 they differ (a place) left out. The group whose shared fields lie nearest the moment's (a mean
 cosine of .5 or more, above every other group's) answers (`"said"`); a record of the group's
 sound said and not paid refuses the group at a moment that holds each of the fields the group
-shares as that record does (cosine .8): "red" said of a yellow cup and refused still answers for
-a red ball of the cup's size asked the same question, since the colour differs. Where no group
+shares as that record does (cosine .8) and lies at least as near that record as the nearest of
+the group's own paid records (the sum of the cosines of those fields, each at the weight the
+question gives it): "red" said of a yellow cup and refused still answers for
+a red ball of the cup's size asked the same question, since the colour differs, and "red" said
+of an orange ball and refused still answers for the red things it was paid at, which lie nearer
+their own records than the orange one's. Where no group
 answers and the moment holds no sound, the heard sound the nearest records hold alike is said
 (`"heard"`), passing over sounds said at moments like this one and not paid: where the sound
 they hold alike was refused here, the sound the rest of them hold alike is said, so a word heard
