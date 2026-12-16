@@ -132,6 +132,9 @@ def lived(brain: cd.Brain) -> list[int]:
 # Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
 # credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
 # value reads as recorded before.
+# The voting founders were re-recorded at 0.110.1, whose vote learns a trust in each of its reads
+# (#432): the acts as recorded, the trust in the file; with the trust None, the plain mean of
+# 0.110.0, every value reads as recorded before.
 FOUNDERS: dict[str, dict] = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -148,9 +151,9 @@ FOUNDERS: dict[str, dict] = {
         "life": lived,
         "parameters": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
-        "format": "cadence-brain/1",
-        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
-        "checkpoint": "881302fad4dc7220930122e9ab056de95487357e0e5c4317dfacffc983cd28e6",
+        "format": "cadence-brain/5",
+        "names": "89477160a35b03cc546803666fe8a1809d2f83eec9c053be18012a2f41c19306",
+        "checkpoint": "1b36042a812b699179c030ad9bf194fa50f7f180b936116df513cfc2e60b65ec",
     },
     "recalled": {  # recall without the position term of 0.89.0: these records predate it
         "build": (4, 2, {"modules": (8,), "seed": 5, "arousal": True, "recall": True, "recall_founder": True,
@@ -159,8 +162,8 @@ FOUNDERS: dict[str, dict] = {
         "life": lived,
         "parameters": "bf4d075047bb0d0713d3ab20312bd17853820de818de29e228b2edaf5bcdd26c",
         "acts": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1],
-        "format": "cadence-brain/1",
-        "names": "a890f55547e590d1d61f295f1fc9fecf6813146d4f68a53011327c092d7dd4c5",
+        "format": "cadence-brain/5",
+        "names": "db118bb4f43e210792ce2224b489d0c49aa43152bfb97b5d7c471de7d7b92bbb",
         "checkpoint": None,
     },
     "boundary": {
@@ -171,8 +174,8 @@ FOUNDERS: dict[str, dict] = {
         "life": lived,
         "parameters": "2682044117eb96655f6d3e084c547a516c88d0987409bde96cf07d7074f5c49f",
         "acts": [2, 1, 2, 2, 0, 2, 2, 2, 0, 1, 2, 0, 0, 1, 0, 0, 0],
-        "format": "cadence-brain/1",
-        "names": "cb245f50898f77dfffded280aa0508657090095a821762d270563ceda0dc096d",
+        "format": "cadence-brain/5",
+        "names": "e8b63f78226775a5a5444c5b3ea563ad5cf3828b53219781894e82bf98e2b073",
         "checkpoint": None,
     },
     "wide": {
@@ -183,9 +186,9 @@ FOUNDERS: dict[str, dict] = {
         "life": lived,
         "parameters": "1eac71c04400948031c90dc1b00bd09f3cc5068037a88e69e6d3af225e0b89ae",
         "acts": [2, 2, 2, 1, 0, 2, 2, 0, 2, 2, 0, 2, 0, 1, 2, 2, 2],
-        "format": "cadence-brain/1",
-        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
-        "checkpoint": "8f5b1af47c444b0762563db1645219cfc67256491c1cf520c016dfcfb0c04344",
+        "format": "cadence-brain/5",
+        "names": "89477160a35b03cc546803666fe8a1809d2f83eec9c053be18012a2f41c19306",
+        "checkpoint": "137341dca6dc079cd925158d5cc2a4fce6e90e12ce20cd9bc409a2fef2c3626b",
     },
     "image": {
         # the single-region image brain of earlier releases, wired by hand: the hippocampus
@@ -302,6 +305,7 @@ def test_the_saved_recall_brain_loads_continues_and_saves_the_same(tmp_path):
                 eligibility_steps=12, centred=False,
             ),
         )
+        relived.memories["episodic"].trust = None  # and its vote the plain mean of 0.110.0 and earlier
         FOUNDERS["recalled"]["life"](relived)
         assert checkpoint_digest(relived.save(tmp_path / "relived.npz")) == (
             "8c0ce56a4110ecf48537a5126da9e4d7ff707a8f447191fd4546ce00f8863666"
@@ -665,7 +669,7 @@ def test_a_coded_checkpoint_carries_its_code_and_a_mismatch_is_refused(tmp_path)
     with np.load(path, allow_pickle=False) as data:
         arrays = flat({name: data[name].copy() for name in data.files})
     meta = metadata(arrays)
-    assert meta["format"] == "cadence-brain/1"
+    assert meta["format"] == "cadence-brain/5" and meta["features"] == ["memory_trust"]
     assert meta["code"] == {**brain.sparse_code.to_dict(), "cortex": True}
     assert arrays["code/index"].shape == arrays["code/weight"].shape == (1024, 32)
     assert meta["hippocampus"]["pre"] == 1024 and meta["episodic"]["context_memory"]["pre"] == 1027

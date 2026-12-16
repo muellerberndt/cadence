@@ -373,7 +373,7 @@ metadata) and `bound_question` where a question selects their answers (`question
 `bound`), `paid_keys` for a journal of paid acts keyed on the recall memory's key of each moment
 (`recall_consolidation`: `rest_keyed` and `rest_acts` in the metadata, the arrays under `rest/`),
 `memory_trust` for an episodic vote with a learned trust in each read (`memory_choice`, #432:
-`trust` under the memory's settings), and
+`trust` `"learned"` under the memory's settings, the numbers in its array `trust`), and
 `cortex_reads` for a cortex that reads the observation beside or in place of its fixed code
 (`cortex_reads` in the metadata and the composition, 0.102.0). `Brain.load` refuses a file that names a feature
 this version does not hold, by that name, and a file whose features and contents disagree. A
@@ -430,7 +430,7 @@ value a neuron and a load on another backend than the CPU are refused with `Valu
 | `memories/longterm/` | with `longterm` (`cadence-brain/4`): the streams' turns (`since`, `read_slots`) and every stream's records (`store/<s>/...`) |
 | `memories/recall/` | the slots, `held`, `previous`, the address map, and where set the actor's `trace` and `pending` contrast of the map, `ended` and the window's `past`; the per-stream `told` and `focus` and the anchored, relative and slope maps of the options that have them |
 | `memories/hippocampus/` | the associative store's ports, strengths, masses, consolidated records and separator; with maturity its noise scales (`gate_noise`); with `memory_fade` its depths and recent traces (`fade_depth`, `fade_recent`) |
-| `memories/episodic/` | the episodic choice (`memory_choice`): the context store (`context_memory/`), the stream's `context` and `decision`, the reads' eligibility (`trace`) and a pending act's scores (`pending`), the replay `path/`, with the hold the context and code of the last decision (`before`, `seen`), and with extinction the direct payments (`paid_memory/`, sharing the place records' separator) |
+| `memories/episodic/` | the episodic choice (`memory_choice`): the context store (`context_memory/`), the `trust` in each read, the stream's `context` and `decision`, the reads' eligibility (`trace`) and a pending act's scores (`pending`), the replay `path/`, with the hold the context and code of the last decision (`before`, `seen`), and with extinction the direct payments (`paid_memory/`, sharing the place records' separator) |
 
 `Brain.load` reads `cadence-brain/1` to `/5`, the formats of 0.85.0 on (`/5`, from 0.100.0,
 names the features its file needs, and a feature this version does not hold is refused by its

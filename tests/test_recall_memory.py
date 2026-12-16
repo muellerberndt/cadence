@@ -210,6 +210,9 @@ def _taught(brain):
 # Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
 # credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
 # value reads as recorded before.
+# The voting founder was re-recorded at 0.110.1, whose vote learns a trust in each of its reads
+# (#432): the acts as recorded, the trust in the file; with the trust None, the plain mean of
+# 0.110.0, every value reads as recorded before.
 FOUNDERS = {
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3, "recall": False}),
@@ -237,9 +240,9 @@ FOUNDERS = {
         "life": _lived,
         "digest": "dcbc0983cda21c93c39ec2e5f75b9deebe3af815e53bdd9e9af7befbc7afac53",
         "acts": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
-        "format": "cadence-brain/1",
-        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
-        "checkpoint": "d8918ec5c81dfb9a2ecd7e5d68bab1512a3b2e1767397ff4d543fb0313125277",
+        "format": "cadence-brain/5",
+        "names": "89477160a35b03cc546803666fe8a1809d2f83eec9c053be18012a2f41c19306",
+        "checkpoint": "3c0872ed66fbed4591799c46600ef9762a16cd83a748ce331d0363cfe26a9f80",
     },
     "taught": {
         "build": (16, 8, {"modules": (64,), "lateral": 0.0, "seed": 1,

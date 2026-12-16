@@ -216,7 +216,6 @@ class EpisodicRecords:
     # context, the decision's key, and with the hold the context before it and its code; the
     # reads' eligibility and the scores of the sampled act that awaits its outcome
     _STATE = ("context", "decision", "before", "seen", "trace", "pending")
-    READS = ("place", "context")  # the kinds of record, in the order of ``trust``
 
     def __init__(
         self,
@@ -343,11 +342,7 @@ class EpisodicRecords:
             "replay": int(self.steps),
             "demonstrations": float(self.demonstrations),
             "context_memory": None if self.temporal is None else self.temporal.to_dict(),
-            **(
-                {}
-                if self.trust is None
-                else {"trust": dict(zip(self.READS, self.trust.tolist(), strict=False))}
-            ),
+            **({} if self.trust is None else {"trust": "learned"}),  # the numbers are an array
             **(
                 {}
                 if self.paid is None
@@ -363,10 +358,10 @@ class EpisodicRecords:
         }
 
     def arrays(self) -> dict[str, np.ndarray]:
-        """The context records' arrays, the temporal contexts, the decisions' keys and the
-        replay paths as padded arrays with each stream's length; the place records are the
-        associative store's."""
-        out: dict[str, np.ndarray] = {}
+        """The trust in each read, the context records' arrays, the temporal contexts, the
+        decisions' keys and the replay paths as padded arrays with each stream's length; the
+        place records are the associative store's."""
+        out: dict[str, np.ndarray] = {} if self.trust is None else {"trust": self.trust}
         if self.paid is not None:
             out.update({
                 "paid_memory/" + k: v

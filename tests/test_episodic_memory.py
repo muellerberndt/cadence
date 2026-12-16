@@ -429,6 +429,7 @@ def test_a_saved_episodic_brain_continues_exactly(tmp_path):
             getattr(copy.memories["episodic"], name), getattr(brain.memories["episodic"], name)
         )
     assert (brain.memories["episodic"].trust != 0.5).any()
+    assert brain.describe()["memories"]["episodic"]["trust"] == "learned"  # the rule, no number
     meta = metadata(np.load(path))
     assert meta["format"] == "cadence-brain/5" and meta["features"] == ["memory_trust"]
     places = episodic(3, 2, seed=10, memory_context=0.0)
@@ -463,6 +464,7 @@ def test_a_brain_saved_before_the_trust_keeps_the_plain_mean(tmp_path):
         mean = 0.5 * (later.hippocampus.recall(x) + later.context_memory.recall(key))
         np.testing.assert_array_equal(records.vote(x, key), mean)
     assert "trust" not in metadata(np.load(path))["episodic"]
+    assert not any(name.endswith("/trust") for name in np.load(path).files)
 
 
 def test_a_brain_that_grows_keeps_what_it_learned_of_its_reads():
@@ -521,7 +523,8 @@ def test_a_choosing_memory_is_not_read_into_the_drive(monkeypatch):
 @pytest.mark.parametrize(
     "tamper",
     ["no_context_store", "wide_place_key", "long_path", "no_guess", "odd_guess", "wide_trust",
-     "heavy_trust", "one_trust", "eligibility_without_trust", "narrow_eligibility"],
+     "heavy_trust", "one_trust", "lost_trust", "unnamed_trust", "eligibility_without_trust",
+     "narrow_eligibility"],
 )
 def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     brain = episodic(3, 2, seed=15)
@@ -540,14 +543,18 @@ def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     elif tamper == "odd_guess":
         data["episode/path/guess"] = data["episode/path/guess"] + 2.0
     elif tamper == "wide_trust":
-        meta["episodic"]["trust"] = {"place": 1.5, "context": -0.5}
+        data["episode/trust"] = np.array([1.5, -0.5])
     elif tamper == "heavy_trust":
-        meta["episodic"]["trust"] = {"place": 0.75, "context": 0.75}
+        data["episode/trust"] = np.array([0.75, 0.75])
     elif tamper == "one_trust":
-        del meta["episodic"]["trust"]["context"]
-    elif tamper == "eligibility_without_trust":
+        data["episode/trust"] = data["episode/trust"][:1]
+    elif tamper == "lost_trust":
+        del data["episode/trust"]
+    elif tamper in ("unnamed_trust", "eligibility_without_trust"):
         del meta["episodic"]["trust"], meta["features"]
         meta["format"] = "cadence-brain/1"
+        if tamper == "eligibility_without_trust":
+            del data["episode/trust"]
     elif tamper == "narrow_eligibility":
         data["episode/trace"] = data["episode/trace"][:, :1]
     else:

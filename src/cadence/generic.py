@@ -2401,7 +2401,7 @@ def _flat_layout(
             arrays["temporal/" + rest[len("context_memory/"):]] = data[name]
         elif rest.startswith("paid_memory/"):
             arrays["paid/" + rest[len("paid_memory/"):]] = data[name]
-        elif rest in EpisodicRecords._STATE or rest.startswith("path/"):
+        elif rest in ("trust", *EpisodicRecords._STATE) or rest.startswith("path/"):
             arrays["episode/" + rest] = data[name]
         else:
             raise ValueError("unexpected saved episodic array")
@@ -2472,16 +2472,10 @@ def _validate_episodic_state(
             "an episodic memory's context records are keyed by the observation code and the "
             f"motor neurons: {width} coordinates"
         )
-    if "trust" in episodic:
-        trust = episodic["trust"]
-        kinds = EpisodicRecords.READS[: 1 if temporal is None else 2]
-        if not isinstance(trust, dict) or set(trust) != set(kinds):
-            raise ValueError("a saved trust names each kind of record the memory holds")
-        for kind in kinds:
-            real(f"saved trust in the {kind} records", trust[kind], low=0, high=1)
-        if sum(trust.values()) > 1.0 + 1e-9:
-            raise ValueError("a saved trust adds up to one at most")
-    elif any("episode/" + name in data for name in ("trace", "pending")):
+    learned = "trust" in episodic  # named in the settings, its numbers an array
+    if (learned and episodic["trust"] != "learned") or learned != ("episode/trust" in data):
+        raise ValueError("a saved trust in the reads is named as learned and saved as an array")
+    if not learned and any("episode/" + name in data for name in ("trace", "pending")):
         raise ValueError("a saved eligibility of the reads requires their learned trust")
     holds = ("episode/before", "episode/seen")
     if temporal is None and any(name in data for name in names[:2] + (names[2],) + holds):
@@ -2495,10 +2489,14 @@ def _validate_episodic_state(
             raise ValueError(f"invalid saved state: {name}")
         return value
 
+    reads = 1 if temporal is None else 2
+    if learned:  # one number for each kind of record, one at most in all
+        trust = array("episode/trust")
+        if trust.shape != (reads,) or (trust < 0).any() or trust.sum() > 1.0 + 1e-9:
+            raise ValueError("invalid saved trust in the reads of an episodic memory")
     for name, columns in (
         ("episode/context", width), ("episode/decision", width), ("episode/before", width),
-        ("episode/seen", sensory), ("episode/trace", 1 if temporal is None else 2),
-        ("episode/pending", 1 if temporal is None else 2),
+        ("episode/seen", sensory), ("episode/trace", reads), ("episode/pending", reads),
     ):
         if name in data:
             value = array(name)
@@ -9940,10 +9938,7 @@ class Brain:
                     paid=paid,
                     extinction=float(episodic.get("extinction", 0.0)),
                     hold=episodic.get("hold"),
-                    trust=None if "trust" not in episodic else [
-                        episodic["trust"][kind] for kind in EpisodicRecords.READS
-                        if kind in episodic["trust"]
-                    ],
+                    trust=data["episode/trust"] if "trust" in episodic else None,
                 )
                 result._episodic = records
                 for name in EpisodicRecords._STATE:
@@ -10567,6 +10562,7 @@ def _grown_checkpoint(
     voted = life_old["memories"].get("episodic")
     if voted is not None and "trust" not in voted:  # saved before 0.110.1: its vote stays the mean
         life["memories"]["episodic"].pop("trust", None)
+        data.pop("memories/episodic/trust", None)
     # the reservoir of episodes starts afresh, as the rows' does, and the paid acts of a rest;
     # so does each neuron's usual activity, which the new neurons have none of, with the usual
     # outcome counted beside it: the critic's constant keeps what that one is worth

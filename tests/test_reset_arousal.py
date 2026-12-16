@@ -470,6 +470,9 @@ def _compact(state: dict[str, Any]) -> list[float]:
 # Re-recorded at 0.110.0, whose composed actor steps about the usual and over the energy of its
 # credit: under the rule of 0.109.0 (``centred=False, dopamine_cap=1.0`` in ``reward=``) every
 # value reads as recorded before.
+# The voting founder was re-recorded at 0.110.1, whose vote learns a trust in each of its reads
+# (#432): the acts as recorded, the trust in the file; with the trust None, the plain mean of
+# 0.110.0, every value reads as recorded before.
 FOUNDERS: dict[str, dict[str, Any]] = {
     "adult": {
         "build": (1, 2, {"modules": (16,), "seed": 0, "arousal": True}),
@@ -513,9 +516,9 @@ FOUNDERS: dict[str, dict[str, Any]] = {
             [0.3128538272342008, 10, 13, 13, 0.011089548956681777, 0.15307902426660647, 0.019458901389501283, 0.019968912924146744, 14, 0, 14, 0, 160, 415],
             [0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 22, 0, 22, 0, 320, 650],
         ],
-        "format": "cadence-brain/1",
-        "names": "c5c9cb09f5750c30bc548719df44cce6b298b93e71468e14f1a23e5911f3507a",
-        "checkpoint": "516e1be8f9ae0f5f51db37d19cdf311cfb414cad010b81a65317604f0a5d0844",
+        "format": "cadence-brain/5",
+        "names": "89477160a35b03cc546803666fe8a1809d2f83eec9c053be18012a2f41c19306",
+        "checkpoint": "d8bab0f8a2de336f1065446b802d570202643154b058b0f02832fead32df7e4e",
     },
     "stepped": {
         "build": (4, 2, {"modules": (8,), "seed": 3}),
