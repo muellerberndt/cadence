@@ -916,12 +916,10 @@ class HeldMessage(Message):
             self.previous = np.zeros((len(self.trace), len(self.association)))
 
     def streams(self) -> dict[str, np.ndarray]:
-        """What the streams hold, the learned maps apart."""
-        out = {"trace": self.trace, "told": self.told, "held": self.held,
-               "previous": self.previous}
-        if self.roles:
-            out["counts"] = self.counts
-        return out
+        """What the streams hold, the learned maps apart: what a replay or a refused outcome puts
+        back, every array with its row per stream."""
+        return {"trace": self.trace, "told": self.told, "held": self.held,
+                "previous": self.previous, "counts": self.counts}
 
     # -- the read
 
@@ -1044,8 +1042,11 @@ class HeldMessage(Message):
         return branch
 
     def arrays(self) -> dict[str, np.ndarray]:
-        """The arrays a checkpoint keeps: the streams and the read's maps."""
-        out = dict(self.streams())
+        """The arrays a checkpoint keeps: the streams and the read's maps. Without roles every
+        count is zero, and none is kept."""
+        out = self.streams()
+        if not self.roles:
+            del out["counts"]
         for kind, maps in zip(("content", "turn"), self.maps, strict=False):
             for name, value in zip(("x", "c", "b"), maps, strict=True):
                 out[f"{kind}_{name}"] = np.asarray(value)

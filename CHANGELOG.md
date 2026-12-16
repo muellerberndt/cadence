@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A brain with a held message and rehearsed lessons ends a life.** With `message` (without
+  `message_roles`) and `learning_rehearsal`, an outcome with `done=True` after a replayed lesson
+  raised `IndexError`: the replay left the message's count of moments at its own number of rows.
+
 ## 0.110.1 - 2026-12-16
 
 ### Changed
