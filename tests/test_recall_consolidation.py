@@ -23,6 +23,7 @@ The brains here take no reward step (``actor_eta=0``, ``actor_eta_bias=0``) and 
 from __future__ import annotations
 
 import copy
+import json
 
 import numpy as np
 import pytest
@@ -631,6 +632,28 @@ def test_a_whole_act_share_saved_earlier_loads_per_slot(tmp_path):
     np.savez(tmp_path / "earlier.npz", **arrays)
     earlier = cd.Brain.load(tmp_path / "earlier.npz")
     assert earlier.paid_shares == pytest.approx(np.full((1, 4), 0.02 ** 0.25))
+
+
+@pytest.mark.parametrize("keyed", [True, False], ids=["saved keys", "an earlier save"])
+def test_loading_the_journal_counts_no_settle_of_the_learned_code(tmp_path, keyed):
+    """A load reads a key of the journal's moments through the learned code, or every key of a
+    file from before they were saved. The code's count of its work stays the saved one."""
+    brain = compose(learned_code=16, learning_damping=1)
+    x, n = fact(np.random.default_rng(3), 1), brain.connectome.n
+    brain.step(x)
+    brain._noted(x, np.array([2]), np.zeros((1, n)), np.array([0.5]), np.array([0.5]))
+    path = brain.save(tmp_path / "coded.npz")
+    if not keyed:
+        arrays = dict(np.load(path, allow_pickle=False))
+        record = json.loads(str(arrays["brain"]))
+        record.pop("rest_keyed")
+        record["features"].remove("paid_keys")
+        arrays["brain"] = np.array(json.dumps(record))
+        del arrays["rest/keys"]
+        np.savez(path, **arrays)
+    loaded = cd.Brain.load(path)
+    assert loaded.learned_code.work == brain.learned_code.work
+    assert np.array_equal(loaded.paid_keys, brain.paid_keys)
 
 
 def test_the_journal_reads_a_moment_by_the_memorys_key():

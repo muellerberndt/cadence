@@ -100,7 +100,7 @@ from .learning import (
     _reservoir_slot,
     learning_neuron_model,
 )
-from .longterm import LongTermRecords
+from .longterm import LongTermMemory, LongTermRecords
 from .memories import EpisodicRecords, Memories, Moment, command, record_action
 from .memory import SynapticMemory
 from .plasticity import ActorCritic, ActorCriticConfig, Maturity, _batch_of
@@ -669,9 +669,11 @@ def _recall_genes(recall: Any, genes: dict[str, Any]) -> dict[str, Any]:
         if settings:
             raise ValueError("recall settings need recall=True")
         return {}
-    if settings.get("gain_after"):  # released late, the next ports' gains start at the constant
-        settings.setdefault("gain_next", RETIRED["recall_gain_next"][1])
-    return {**founders, **Recall.options(), **settings}
+    held = {**founders, **Recall.options(), **settings}
+    if held["gain_after"] and held["next"] and "gain_next" not in settings:
+        # released late, the next ports' gains start at the constant
+        held["gain_next"] = RETIRED["recall_gain_next"][1]
+    return held
 
 
 def _learned_code_units(value: Any) -> int:
@@ -2663,25 +2665,32 @@ def _load_paid_acts(brain: Brain, meta: dict[str, Any], data: Mapping[str, Any])
         ))
     ):
         raise ValueError("invalid saved paid acts")
-    if keys is not None:
-        try:
-            width = brain._journal_keys(moments[:1].astype(float)).shape[1]
-        except RuntimeError:  # a key's settle refused: the saved keys stand
-            width = keys.shape[1]
-        if keys.shape[1] != width:
-            raise ValueError("invalid saved paid acts")
-    else:
-        try:
-            keys = brain._journal_keys(moments.astype(float))
-        except RuntimeError:
-            warnings.warn(
-                "the journal of paid acts of an earlier release is keyed on load, and the "
-                "learned code's settle of its moments was refused: the brain loads without "
-                "it, and its rest consolidates no act paid before the save",
-                RuntimeWarning,
-                stacklevel=3,
-            )
-            return
+    region = brain.learned_code
+    counted = None if region is None else dict(region.work)
+    try:
+        if keys is not None:
+            try:
+                width = brain._journal_keys(moments[:1].astype(float)).shape[1]
+            except RuntimeError:  # a key's settle refused: the saved keys stand
+                width = keys.shape[1]
+            if keys.shape[1] != width:
+                raise ValueError("invalid saved paid acts")
+        else:
+            try:
+                keys = brain._journal_keys(moments.astype(float))
+            except RuntimeError:
+                warnings.warn(
+                    "the journal of paid acts of an earlier release is keyed on load, and the "
+                    "learned code's settle of its moments was refused: the brain loads without "
+                    "it, and its rest consolidates no act paid before the save",
+                    RuntimeWarning,
+                    stacklevel=3,
+                )
+                return
+    finally:  # the load's settles are no work of the life: the count stays the saved one
+        if region is not None and counted is not None:
+            region.work.clear()
+            region.work.update(counted)
     brain.paid_drives = drives.astype(float)
     brain.paid_heats = heats.astype(float)
     brain.paid_shares = _slot_shares(shares.astype(float), slots)
@@ -5098,13 +5107,16 @@ class Brain:
         if self.recall is not None:
             rows.append(("recall", self.recall, ("drive_gain", "gain_next", "kept",
                                                  "importance_most")))
-            # the read is a route where the brain carries gains, and its next ports' gains start
-            # at the constant where they are released late
+            # the read is a route where the brain carries gains, and the gains of its next ports,
+            # where it has them, start at the constant when they are released late
             now["recall_drive_gain"] = self.hearing is not None
-            if not self.recall.gain_after:
+            if not (self.recall.gain_after and self.recall.next):
                 now["recall_gain_next"] = 0.0
-        return {f"{prefix}_{name}": getattr(part, name) for prefix, part, names in rows
+        held = {f"{prefix}_{name}": getattr(part, name) for prefix, part, names in rows
                 for name in names if getattr(part, name) != now[f"{prefix}_{name}"]}
+        # a saved brain that names no size of its address holds the store's own
+        return {name: getattr(LongTermMemory, name.removeprefix("longterm_"))
+                if value is None else value for name, value in held.items()}
 
     def _tied_description(self) -> list[dict[str, Any]]:
         """Each tied projection: its two populations, its blocks and the synapses it holds, each

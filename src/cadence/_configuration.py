@@ -129,8 +129,9 @@ RETIRED: Mapping[str, tuple[str, Any, str]] = MappingProxyType({
     # the constants of the composed brain's memories, which have no expert route: a saved brain
     # alone holds another value
     "recall_drive_gain": (_RC1, True, "the read is one of the routes carried_gain learns a gain "
-                          "for, wherever a new brain holds the memory, and carried_gain=0.0 "
-                          "learns none; cadence 0.110.1 takes it"),
+                          "for in a new brain's memory; recall_founder=True and attention=True "
+                          "leave it out, and carried_gain=0.0 learns no gain; cadence 0.110.1 "
+                          "takes it"),
     "recall_gain_next": (_RC1, 10.0, "the gains of recall_gain start at zero, and where "
                          "recall_gain_after releases them late every next port's starts at 10, "
                          "a constant; cadence 0.110.1 takes it"),

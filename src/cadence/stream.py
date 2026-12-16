@@ -1884,8 +1884,9 @@ class Recall:
         tokens, whose coordinates lie in the value; ``gain_after`` and ``gain_next`` are
         settings of those gains."""
         if not self.gain:
-            if self.gain_after or self.gain_next:
-                raise ValueError("gain_after and gain_next are settings of gain: they need gain")
+            for name in ("gain_after", "gain_next"):
+                if getattr(self, name):
+                    raise ValueError(f"{name} is a setting of gain: it needs gain")
             return
         if self.gain_next and not self.next:
             raise ValueError("gain_next starts the next ports' gains: it needs next")
@@ -1924,10 +1925,9 @@ class Recall:
         takes from the slots alike the moment from ``match`` to below ``again``, so ``match``
         lies below ``again``. Refused at construction and by ``Brain.retune``."""
         founders = Recall.options()
-        if not strength and (again != founders["again"] or kept != founders["kept"]):
-            raise ValueError(
-                "again and kept are the numbers of a slot's strength: they need strength"
-            )
+        for name, value in (("again", again), ("kept", kept)):
+            if not strength and value != founders[name]:
+                raise ValueError(f"{name} is a number of a slot's strength: it needs strength")
         if importance and not strength:
             raise ValueError(
                 "importance writes a moment deeper by what the memory learned matters, and a "

@@ -651,7 +651,7 @@ Observers attach to any module count and use the same `act`, `live` and `step` c
 What is measured so far is one chamber, a brain that [may pass a question instead of answering
 it](../benchmarks/system2/README.md). An observer that reads the memory's match learns by lessons
 which questions to pass, and a fixed threshold on the same match pays as much (.684 against .686 a
-question). Four of the six declared bars hold. Cutting the match it reads, or what it returns, takes
+question). That observer speaks to the passing slot alone: its return into System 1 was held at zero. Four of the six declared bars hold. Cutting the match it reads, or what it returns, takes
 more than half of the gain away on 8 founders of 12, where the bar asks for 10. Taught by reward
 alone, no useful pass came about. Whether recursive feedback does more than such a threshold is
 open; to test it on a task, cut the observer's return on a copy of the same trained brain and run the

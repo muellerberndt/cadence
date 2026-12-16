@@ -2279,7 +2279,8 @@ key.
 **A stream of a million records.** A stream of more than 16,384 records reads through an
 address. `longterm_pairs=16, longterm_fade=False` gives each stream's store the address of pairs, at
 the sizes it was read at (16,384 units, 256 winners a cue, 4,096 slots scored by a read), so
-a read's cost grows far slower than the records. The read before the settle is the write's
+a read's cost grows far slower than the records. At these sizes a stream of up to 32,768 records is
+read whole, without the address. The read before the settle is the write's
 recognition, as in the bank.
 
 `brain.longterm` is a `LongTermRecords`: `stores` (one `cd.LongTermMemory` per stream),
@@ -2294,7 +2295,7 @@ index of the slots that hold each unit, and a read sums the index rows of the cu
 every stream at once; the read before the settle is the write's recognition, so a write reads
 nothing itself; the streams' depths, recent uses and fadings fade in one pass. The bank holds to
 the stores read one by one to the bit. A key of values other than zeros and ones, or a store of
-more than `direct` slots (16,384), reads the stores one by one.
+more than `direct` slots (16,384; with `longterm_pairs` 32,768), reads the stores one by one.
 
 **What it reads** ([memory-scale benchmark](../benchmarks/memory_scale/README.md#the-third-declaration-a-brain-that-writes-and-reads-its-own-records),
 #288; declared on six fresh founders). A brain with a 280-unit message hears facts of a lexicon of
@@ -2762,7 +2763,7 @@ drive is one more route of `carried_gain`: one learned gain over every port the 
 `next`, every head's and every `recall_when` region, as one number. The gain starts at 1, so a newborn
 settles as one without the route. It multiplies the amplitude and reaches no higher than 1, so the read
 can quiet and stays at or below `recall_amplitude`. `carried_gain=0.0` builds a memory without the
-route, as `recall_founder=True` does.
+route, as `recall_founder=True` and `attention=True` do.
 
 ```python
 routed = Brain.compose(inputs=3, actions=2, seed=0)

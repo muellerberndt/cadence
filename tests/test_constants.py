@@ -122,6 +122,39 @@ def test_a_new_brain_holds_every_constant_and_describes_none():
     assert RETIRED["learning_scale_cap"][1] == CONSTANTS["learning"]["scale_cap"] == 8.0
 
 
+@pytest.mark.parametrize("named, start", [
+    ({}, 10.0), ({"recall_founder": True}, 10.0), ({"recall_next": False}, 0.0),
+    ({"recall_founder": True, "recall_next": False}, 0.0),
+], ids=["new", "founder", "no next port", "founder without one"])
+def test_gains_released_late_start_at_the_constant_where_the_memory_has_next_ports(named, start):
+    brain = cd.Brain.compose(
+        INPUTS, 4, modules=(16,), seed=3, backend="cpu", recall=True, recall_gain=1.0,
+        recall_tokens=[0, 1, 2, 3], recall_gain_after=3, **named,
+    )
+    assert brain.recall.gain_next == start
+    assert "recall_gain_next" not in brain.describe()["genes"]
+    lived(brain)
+    gains = brain.recall.gains
+    assert len(gains) == 1 + brain.recall.next and (gains[1:] > 5.0).all()
+
+
+@pytest.mark.parametrize("named", [
+    {"recall_founder": True}, {"attention": True, "learned_code": 16, "recall_window": 2},
+], ids=["founder", "attention"])
+def test_a_memory_whose_read_is_no_route_says_so(named):
+    composed = {"modules": (16,), "seed": 3, "backend": "cpu", **named}
+    brain = cd.Brain.compose(INPUTS, 4, recall=True, carried_gain=0.01, **composed)
+    assert "read" not in brain.hearing.gains()
+    genes = brain.describe()["genes"]
+    assert genes.pop("recall_drive_gain") is False
+    assert not set(OTHERS) & set(genes)
+    again = cd.Brain.compose(INPUTS, 4, recall=True, **{**composed, **genes})
+    assert again.describe() == brain.describe()
+    assert "recall_founder=True and attention=True leave it out" in removed("recall_drive_gain")
+    quiet = cd.Brain.compose(INPUTS, 4, recall=True, **composed)  # no carried gains, no route
+    assert quiet.hearing is None and not set(OTHERS) & set(quiet.describe()["genes"])
+
+
 def test_without_pairs_a_stream_s_store_keeps_its_own_sizes():
     plain, zero = told(), told(longterm_pairs=0)
     for brain in (plain, zero):
@@ -199,5 +232,7 @@ def test_a_file_that_leaves_a_constant_out_keeps_what_it_meant(tmp_path):
     assert saved["pairs"] == 8 and not {"expansion", "winners", "candidates"} & set(saved)
     twin = cd.Brain.load(path)
     assert twin.longterm.address() == {"pairs": 8}
-    genes = twin.describe()["genes"]
-    assert all(name in genes and genes[name] is None for name in PAIRS)
+    store, genes = twin.longterm._store(), twin.describe()["genes"]
+    for name in PAIRS:  # described at the sizes its stores hold
+        assert genes[name] == getattr(store, name[len("longterm_"):]) != RETIRED[name][1]
+    assert [genes[name] for name in PAIRS] == [8192, 64, 256]

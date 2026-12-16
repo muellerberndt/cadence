@@ -201,7 +201,7 @@ assert settings["layout"]["composition"]["sensory_scale"] == 2.0
 key on; `composition`, the construction choices, not current weights; `projection_rates` where
 the brain steps some synapses at other rates), `genes` (every setting by the name `compose` and
 `retune` take, `teaching` among them; a brain that holds [a constant](#defaults-and-expert-overrides) at
-another value, from an expert configuration or an older version, states it by its old name), `memories` (each member of `brain.memories` with its
+another value, from an expert configuration, an older version, `recall_founder=True` or `attention=True`, states it by its old name), `memories` (each member of `brain.memories` with its
 settings and counts), `pending` (whether an issued action owns the next outcome) and
 `placement` (where the brain runs and why), which a brain placed on the CPU by name leaves out. For an expert `LearnerConfig` outside the named teaching points,
 `genes["teaching"]` is `"custom"` and `genes["learning"]` gives its effective `eta`, `eta_bias`,
@@ -282,8 +282,8 @@ with a sentence that gives the value, and `describe()` names one only where a br
 | Learner | the nudge `beta` 0.1, `momentum` 0.9, the efficacies' bound `scale_cap` 8.0, the rehearsal's reservoir of 512 lesson rows | `learning=LearnerConfig(...)` |
 | Actor | the dopamine cap 10, eligibility phases of 12 sweeps, the step about the usual activity (`centred`) | `reward=ActorCriticConfig(...)` |
 | Arousal | `decay` 0.9, `tolerance` 2.0, `floor` 0.1, `fast` 0.05, `slow` 0.005, `value_surprise` 1.0, `need_scale` 0.1 | `arousal=ArousalConfig(...)` |
-| Recall memory | the read among the learned gains; with `recall_gain_after` the next ports' gains from 10; a slot kept whole from a depth of 8; importance worth 6 tellings at most | none |
-| Associative and episodic memory | decay 0.9, replay of 8 decisions, demonstration strength 1.0, 24 winners per key | none |
+| Recall memory | the read among the learned gains (`recall_founder=True` and `attention=True` leave it out); with `recall_gain_after` the next ports' gains from 10; a slot kept whole from a depth of 8; importance worth 6 tellings at most | none |
+| Associative and episodic memory | decay 0.9, replay of 8 decisions, demonstration strength 1.0, an episodic separation of 1,024 cells with 24 winners per key | none |
 | Held message | its read's drive 3.0, rate 0.01 and temperature 0.25 | none |
 | Long-term records | drive 3.0, a record told again from a cosine of .999, a rare unit on in at most 3% of the moments; with `longterm_pairs` 16,384 units, 256 winners and 4,096 candidates | none |
 | Projections | `history` and `recall` at scale 1.2 | none |

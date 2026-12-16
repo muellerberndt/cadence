@@ -72,7 +72,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Mapping
-from copy import copy
+from copy import copy, deepcopy
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
@@ -1398,6 +1398,16 @@ class LongTermRecords:
         self.questions = 0
         if attention is not None:
             self.attended = RecordHeads(self, connectome, attention)
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> LongTermRecords:
+        """An independent copy: its stores' sums are rows of its own bank, as these stores' are of
+        this one (``_bank``)."""
+        twin = type(self).__new__(type(self))
+        memo[id(self)] = twin
+        for name, value in vars(self).items():
+            setattr(twin, name, deepcopy(value, memo))
+        twin._bank()
+        return twin
 
     @staticmethod
     def ports(heads: int) -> tuple[str, ...]:

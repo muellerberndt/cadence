@@ -69,7 +69,7 @@ def test_the_count_is_saved_and_the_release_continues_after_a_load(tmp_path):
 
 
 @pytest.mark.parametrize("options, match", [
-    ({"recall_gain": 0.0, "recall_gain_after": 3}, "need gain"),
+    ({"recall_gain": 0.0, "recall_gain_after": 3}, "gain_after is a setting of gain: it needs"),
     ({"recall_gain_after": -1}, "nonnegative integer"),
     ({"recall_gain_after": 2.5}, "nonnegative integer"),
     ({"recall_gain_next": -1.0}, "gain_next"),

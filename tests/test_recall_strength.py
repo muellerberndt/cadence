@@ -660,8 +660,8 @@ def test_a_reader_without_the_feature_refuses_the_file_by_its_name(tmp_path, mon
     ({"recall_strength": True, "recall_window": 2}, "strength and window"),
     ({"recall_strength": True, "recall_action": True}, "strength and action"),
     ({"recall_strength": True, "recall_when": True}, "strength and when"),
-    ({"recall_again": 0.9}, "need strength"),
-    ({"recall_kept": 4.0}, "need strength"),
+    ({"recall_again": 0.9}, "^again is a number .* needs strength"),
+    ({"recall_kept": 4.0}, "^kept is a number .* needs strength"),
     ({"recall_strength": True, "recall_again": 1.5}, "again"),
     ({"recall_strength": True, "recall_again": True}, "again"),
     ({"recall_strength": True, "recall_kept": 0.0}, "kept must be positive"),
@@ -687,7 +687,7 @@ def test_the_law_s_cosine_retunes_and_the_option_is_a_construction_setting():
     plain = compose()
     with pytest.raises(ValueError, match="construction setting"):
         plain.retune(recall_strength=True)
-    with pytest.raises(ValueError, match="need strength"):
+    with pytest.raises(ValueError, match="needs strength"):
         plain.retune(recall_again=0.8)
     assert (plain.recall.again, plain.recall.kept) == (0.95, 8.0)
     with pytest.raises(ValueError, match="again"):

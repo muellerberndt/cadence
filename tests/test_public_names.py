@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import importlib
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -27,6 +30,21 @@ def test_a_part_of_a_module_alone_says_where_it_is(name):
     with pytest.raises(AttributeError, match=re.escape(f"from {module} import {name}")):
         getattr(cd, name)
     assert callable(getattr(importlib.import_module(module), name))
+
+
+def test_the_modules_of_the_parts_come_with_the_package():
+    """After ``import cadence`` alone; ``cadence.certificate`` is the function of that name."""
+    modules = sorted(set(cd._MOVED.values()) - {"certificate"})
+    code = (
+        "import sys, cadence\n"
+        f"for name in {modules!r}:\n"
+        "    assert getattr(cadence, name) is sys.modules[f'cadence.{name}'], name\n"
+    )
+    source = str(Path(cd.__file__).resolve().parents[1])
+    paths = os.pathsep.join([source, *filter(None, [os.environ.get("PYTHONPATH")])])
+    done = subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": paths},
+                          capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr
 
 
 def test_an_unknown_name_is_refused_as_any_module_refuses_it():

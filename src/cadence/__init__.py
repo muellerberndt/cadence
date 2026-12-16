@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from . import checkpoint as checkpoint  # ``cadence.checkpoint`` after ``import cadence``
 from . import regions
 from .arousal import ArousalConfig
 from .brain import Brain as NeuralGraph
