@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.110.1 - 2026-12-16
+
+### Changed
+
+- **The episodic vote learns how far to trust each of its two reads** (`memory_choice=True`, #432).
+  The vote was the plain mean of what the place records and the context records hold. In a life
+  whose moments do not depend on each other the context read is noise, and it outvoted the place
+  read: a lookup of 11 situations whose misses pay 0 was answered right at .40 with the vote and at
+  .60 without it. Each read now counts by a trust that the outcomes move, with the actor's own
+  dopamine, rate and eligibility: it rises when the read held more for an action that paid than for
+  the policy's other choices. A newborn trusts both by half, which is the mean as before, and the two
+  add up to one at most, so a vote that has long been right still leaves the other actions a chance.
+  The same lookup is now answered right at .70; a chain whose steps show only in what came before is
+  completed 188 times in 1,000 moments (179 before). No chamber of the vote reads lower beyond chance,
+  and several read higher: look-alike chains with the context hold pass 89 of 96 lives (47 before), a
+  cue followed by one event is learned by 12 founders of 12 (7 before), and the odour nursery with
+  every outcome learned holds on 21 lives of 24 (16 before). There is nothing to name;
+  `brain.memories["episodic"].trust` reads it.
+  The rule, its limits and where to leave the vote off are in
+  [docs/memory.md](docs/memory.md#episodic-memory-what-happened-in-this-situation-before).
+- **A saved voting brain goes on as it was saved.** A file of 0.110.0 or earlier keeps the plain mean,
+  to the bit, and its format when it is saved again. A voting brain composed by this release names
+  the feature `memory_trust` in its file, which 0.110.0 refuses; every other brain's file is
+  unchanged.
+
+### Added
+
+- **`ActorCritic.dopamine`**: the latest outcome's dopamine, one number per stream, None before
+  the first.
+
 ## 0.110.0 - 2026-12-16
 
 ### Changed

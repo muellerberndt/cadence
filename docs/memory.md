@@ -3170,7 +3170,19 @@ show](reward.md#a-cue-the-answer-does-not-show) the recall memory is enough. It 
 cells by the actions, so a brain holds about twice the parameters of one without, and a life takes 1.3 to
 1.5 times as long.
 
-TABLE_HERE
+In a life that is never cut into episodes ([the chamber](../benchmarks/continuing_life/README.md#with-the-episodic-vote),
+ten founders), the mean payment of the last 1,000 moments:
+
+| World | Through | Without the vote | With it |
+| --- | --- | --- | --- |
+| a chain of five steps paid at its end | `step` | .058 | .080 |
+| | `live` | .115 | .154 |
+| two acts in turn | `step` | .442 | .488 |
+| | `live` | .464 | .445 |
+| a lookup, every moment on its own | `step` | .732 | .814 |
+| | `live` | .974 | .875 |
+
+Leave the vote off in a `live` brain whose moments stand on their own.
 
 Compare against the composition without it on the task. The mechanism contracts are in
 [`tests/test_episodic_memory.py`](../tests/test_episodic_memory.py) (writes, replay, the trust
@@ -3226,7 +3238,7 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
 | stages look alike, a miss changes nothing | `"unchanged"` against none | 89 of 96 against 46 | .97 against .85 |
 | every stage observed | `"unchanged"` against none | 96 of 96 against 96 | 1.00 against 1.00 |
 | the right action changes nothing visible | `"unchanged"` against none | 2 of 96 against 9 | .52 against .69 |
-| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 22 of 48 against 17 | .66 against .62 |
+| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 26 of 48 against 18 | .70 against .68 |
 
 ### Episodic limits
 
