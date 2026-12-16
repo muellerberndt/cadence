@@ -3042,10 +3042,10 @@ cortex ([when to turn it on](#when-to-turn-it-on)).
 ### How it works
 
 ```text
-observation now ─────────────────────► place records ───┐
-seen and done before ─┐                                  ├─► mean ─► vote ─┐
-observation now ──────┴─► temporal context ─► context records ─┘           ├─► softmax ─► action
-observation now ─► settle ─► motor readout ─────────────────────────────────┘
+observation now ─────────────────────► place records × trust ──────────┐
+seen and done before ─┐                                                ├─► vote ─┐
+observation now ──────┴─► temporal context ─► context records × trust ─┘         ├─► softmax ─► action
+observation now ─► settle ─► motor readout ──────────────────────────────────────┘
 ```
 
 - **Two keys.** Each record is kept twice. `brain.hippocampus` holds the place records, keyed
@@ -3078,10 +3078,17 @@ observation now ─► settle ─► motor readout ─────────�
     what the memory expected of the paid decision): into each decision's context record, and
     into its place record only as far as the decision was an exploration rather than the
     brain's best guess. An expected reward replays nothing.
-- **The vote.** At every choice, greedy or sampled, the mean of the place and the context reads
-  is added to the motor readout before the softmax. The vote never enters the drive, so the
-  settle is unchanged. The cortex learns from the actions taken, so what the memory chose and
-  what paid consolidates into its synapses over time.
+- **The vote.** At every choice, greedy or sampled, the place read and the context read, each
+  times the trust the brain has learned in it, are added to the motor readout before the softmax.
+  The vote never enters the drive, so the settle is unchanged. The cortex learns from the actions
+  taken, so what the memory chose and what paid consolidates into its synapses over time.
+- **The trust in each read is learned from reward.** A newborn trusts both reads by half, their
+  plain mean. An outcome moves the trust in a read by the dopamine on how much more that read
+  held for the chosen action than for the policy's choices on average, with the actor's rate and
+  eligibility trace (`actor_eta`), between 0 and 8. So the brain finds out which kind of record
+  its world rewards: where every moment stands alone it comes to vote by the place, and where the
+  right action lies in what came before, by the context. Only sampled acts move it: lessons and
+  greedy acts leave it as it is. Read it at `brain.memories["episodic"].trust` (place, context).
 - **Two speeds.** Each store is a [`SynapticMemory`](#associative-store-the-hippocampus).
   A write corrects the stream's record halfway at once (`memory_rate` 0.5), a correction that
   fades by 0.9 per later write. The record all streams share, which `reset` keeps, moves by
@@ -3113,7 +3120,7 @@ All of these are construction settings; `retune` refuses them.
 | Setting | With `memory_choice=True` | Change it when |
 | --- | --- | --- |
 | `memory_choice` | `True` (founder `False`) | `False` keeps the [associative store](#associative-store-the-hippocampus), keyed by the senses and read into the motor drive |
-| `memory_context` | `0.5` | Raise toward 1 (exclusive) when the answer depends on what came long before; lower when history does not matter; 0 keeps the place records alone and builds no `context_memory` |
+| `memory_context` | `0.5` | Raise toward 1 (exclusive) when the answer depends on what came long before, lower when on the last moment alone; 0 keeps the place records alone and builds no `context_memory` |
 | `memory_context_hold` | `None` | `"unchanged"` for stages that look alike where a miss leaves the observation as it was; `"punished"` where the world charges for misses ([the context hold](#stages-that-look-alike-the-context-hold)) |
 | `memory_extinction` | `0` (off) | Set it (0.5) when a paid action can stop paying without a punishment, a reversal whose failures pay 0 ([extinction](#a-paid-action-that-stops-paying-extinction)). The rule is Sean McClane's |
 
@@ -3160,10 +3167,11 @@ show](reward.md#a-cue-the-answer-does-not-show) the recall memory is enough. It 
 cells by the actions, so a brain holds about twice the parameters of one without, and a life takes 1.3 to
 1.5 times as long.
 
-Leave it off where the history does not matter, and compare against the composition without it
-on the task. The mechanism contracts are in
-[`tests/test_episodic_memory.py`](../tests/test_episodic_memory.py) (writes, replay, the
-temporal context recalling a cue that is gone) and
+TABLE_HERE
+
+Compare against the composition without it on the task. The mechanism contracts are in
+[`tests/test_episodic_memory.py`](../tests/test_episodic_memory.py) (writes, replay, the trust
+in each read, the temporal context recalling a cue that is gone) and
 [`tests/test_episodic_policy.py`](../tests/test_episodic_policy.py) (the one-choice rule).
 
 ### A paid action that stops paying: extinction

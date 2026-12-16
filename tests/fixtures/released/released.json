@@ -4015,6 +4015,164 @@
   "tag": "v0.105.0",
   "written_by": "cadence-net 0.105.0 from the tag's src, on the NumPy solver (CADENCE_FUSED=0), one thread"
  },
+ "0.110.0": {
+  "brains": {
+   "arousal": {
+    "acts": {
+     "fused": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ],
+     "numpy": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ]
+    },
+    "features": [],
+    "format": "cadence-brain/1",
+    "learned": {
+     "fused": "31a4d8b494cf503d0a019113db9a6c2f953a890b054def9d78f959fa9d5a9f1a",
+     "numpy": "700d704c9f5abe51db450a142d1745eed5712830e27d58a6a665c491597bd296"
+    }
+   },
+   "bound": {
+    "acts": {
+     "fused": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "numpy": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "features": [
+     "bound"
+    ],
+    "format": "cadence-brain/5",
+    "learned": {
+     "fused": "5d2bb87b2b5a84c1ae6caa3893d610a9c5afa0765acec613c8c621fc248aa099",
+     "numpy": "e998cc3443d959f4acf4bb07585d6d0bd7316e314e21a075ff449ce6d4dbed4f"
+    }
+   },
+   "choice": {
+    "acts": {
+     "fused": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ],
+     "numpy": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ]
+    },
+    "features": [],
+    "format": "cadence-brain/1",
+    "learned": {
+     "fused": "b95f674f5a7e33ed506103a3063e03043e5ea13ab2157fbf69bd769b8ffb23cc",
+     "numpy": "3956ea45546a6aa4e4c84958fe31e422d08b2ce79e472f6a7d444eccc4c1be53"
+    }
+   },
+   "default": {
+    "acts": {
+     "fused": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ],
+     "numpy": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ]
+    },
+    "features": [],
+    "format": "cadence-brain/1",
+    "learned": {
+     "fused": "4012e19ee8c6bd32bdd340d7a88e1bdf81cd03ea1f723403e9f4ddbacbcb5f25",
+     "numpy": "4e11b265b8679e783e6eeef1b93b175cf866a61b057faf2d29fefd4dc9d29091"
+    }
+   },
+   "maturity": {
+    "acts": {
+     "fused": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ],
+     "numpy": [
+      0,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      2
+     ]
+    },
+    "features": [],
+    "format": "cadence-brain/3",
+    "learned": {
+     "fused": "d884f519da66774dafaff7addaff466bca7217b014b12a2cd8e7c01c0556aabe",
+     "numpy": "b78656613f8b64ae488610f16044ded21a470c70101e69a7f636065be42daab1"
+    }
+   }
+  },
+  "tag": "v0.110.0",
+  "written_by": "cadence-net 0.110.0 from the tag's src, on the NumPy solver (CADENCE_FUSED=0), one thread"
+ },
  "0.99.0": {
   "brains": {
    "arousal": {

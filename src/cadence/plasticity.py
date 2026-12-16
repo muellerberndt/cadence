@@ -289,6 +289,8 @@ class ActorCritic:
         self.hearing: Any = None
         self.trace_hearing: np.ndarray | None = None
         self._pending_hearing: np.ndarray | None = None
+        # the latest outcome's dopamine, one per stream
+        self.dopamine: np.ndarray | None = None
         # with ``entropy``: each row's -log p(action) - H of the sampled act that awaits its
         # outcome (summed over the motor slots), and its entropy H
         self._pending_entropy: tuple[np.ndarray, np.ndarray] | None = None
@@ -1191,6 +1193,7 @@ class ActorCritic:
         self._pending_memory = None
         self._pending_hearing = None
         self._pending_entropy = None
+        self.dopamine = delta
         report["delta"] = float(np.abs(delta).mean())
         report["dopamine"] = float(delta.mean())
         report["td_error"] = float(np.abs(td_error[observed]).mean())
@@ -1528,6 +1531,7 @@ class ActorCritic:
         self._pending = None
         self._pending_memory = None
         self._pending_hearing = None
+        self.dopamine = delta
         report["delta"] = float(np.abs(delta).mean())
         report["dopamine"] = float(delta.mean())
         report["td_error"] = float(np.abs(td_error[observed]).mean())
@@ -1699,6 +1703,7 @@ class ActorCritic:
         self._pending = None
         self._pending_memory = None
         self._pending_hearing = None
+        self.dopamine = delta
         report["delta"] = float(np.abs(delta).mean())
         report["dopamine"] = float(delta.mean())
         report["td_error"] = float(np.abs(td_error[observed]).mean())

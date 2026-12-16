@@ -103,10 +103,12 @@ def test_replayed_credit_is_not_extinguished():
 
 
 def test_the_reversal_is_acquired_when_failures_pay_nothing():
-    """The issue's bandit: arm 0 pays for 120 trials, then arm 1; the unpaid arm pays 0."""
+    """The issue's bandit: arm 0 pays for 120 trials, then arm 1; the unpaid arm pays 0. Every
+    brain with the rule follows the pay, and sooner than one without it, whose record of the
+    first arm goes on voting while the trust in it falls."""
     observation = np.array([[1.0]])
 
-    def late(seed: int, extinction: float) -> float:
+    def after_the_reversal(seed: int, extinction: float) -> tuple[float, float]:
         brain = cd.Brain.compose(1, 2, modules=(16,), seed=seed, arousal=True,
                                  memory_choice=True, memory_extinction=extinction, recall=False)
         action, hits = int(brain.live(observation)[0]), []
@@ -114,15 +116,14 @@ def test_the_reversal_is_acquired_when_failures_pay_nothing():
             target = int(t >= 120)
             hits.append(action == target)
             action = int(brain.live(observation, reward=[float(action == target)])[0])
-        return float(np.mean(hits[-40:]))
+        return float(np.mean(hits[120:])), float(np.mean(hits[-40:]))
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        off = [late(seed, 0.0) for seed in range(8)]
-        on = [late(seed, 0.5) for seed in range(8)]
-    acquired = sum(b >= 0.8 for b in on), sum(b >= 0.8 for b in off)
-    assert acquired[0] >= 6 and acquired[1] <= 5, (on, off)
-    assert np.mean(on) - np.mean(off) >= 0.2, (on, off)
+        off = np.array([after_the_reversal(seed, 0.0) for seed in range(8)])
+        on = np.array([after_the_reversal(seed, 0.5) for seed in range(8)])
+    assert (on[:, 1] >= 0.8).sum() >= 7, (on, off)
+    assert on[:, 0].mean() - off[:, 0].mean() >= 0.1, (on, off)
 
 
 def test_an_extinguishing_brain_saves_and_continues_exactly(tmp_path):

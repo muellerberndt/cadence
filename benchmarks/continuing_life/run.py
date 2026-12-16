@@ -18,9 +18,10 @@ optimum on lookup and below it where a random move breaks a sequence).
 python benchmarks/continuing_life/run.py <world> <arm> <seed>
 arms: composed (the composed actor, actor_eta 0.1 and bias 0.01) | quiet (with apical=0.1) |
 quiet_fast (with apical=0.1 at actor_eta 0.3, bias 0.03) | composed_step1 (actor_eta 1.0, bias 0.05)
-| live (the composed brain with arousal, through ``live`` with a need of 0.8 of the world's optimum,
-twice the moments) | linear | qtable; prints the mean payment of the last 1,000 moments and the
-curve by 500.
+| vote (the composed brain with its episodic records' vote, memory_choice) | live (the composed
+brain with arousal, through ``live`` with a need of 0.8 of the world's optimum, twice the moments)
+| live_vote (the same with the vote) | linear | qtable; prints the mean payment of the last 1,000
+moments and the curve by 500.
 """
 
 from __future__ import annotations
@@ -37,7 +38,9 @@ ARMS = {  # the brains, as settings over the composed one
     "quiet": dict(apical=0.1),
     "quiet_fast": dict(apical=0.1, actor_eta=0.3, actor_eta_bias=0.03),
     "composed_step1": dict(actor_eta=1.0, actor_eta_bias=0.05),
+    "vote": dict(memory_choice=True),
     "live": dict(arousal=True),
+    "live_vote": dict(arousal=True, memory_choice=True),
 }
 
 
@@ -67,7 +70,8 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
             return 1.0
         return 0.0
 
-    paid = np.zeros(STEPS[world] * (2 if arm == "live" else 1))
+    living = arm.startswith("live")
+    paid = np.zeros(STEPS[world] * (2 if living else 1))
     if arm == "qtable":  # a table over the situation the observation shows
         q = np.zeros((K, K))
         _, k = observe()
@@ -99,9 +103,9 @@ def main(world: str, arm: str, seed: int) -> np.ndarray:
         return paid
     from cadence import Brain
 
-    settings = {**ARMS[arm], **({"arousal_need": NEED[world]} if arm == "live" else {})}
+    settings = {**ARMS[arm], **({"arousal_need": NEED[world]} if living else {})}
     brain = Brain.compose(N, K, modules=(32, 16), seed=seed, backend="cpu", **settings)
-    move = brain.live if arm == "live" else brain.step
+    move = brain.live if living else brain.step
     reward = None
     for t in range(len(paid)):
         x, k = observe()

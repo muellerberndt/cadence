@@ -80,8 +80,12 @@ PANEL: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
-# a patch release writes the files of its minor release: a few of them, one a format
-PATCH = {"0.99.1": ("default", "arousal", "maturity", "records", "map_by_hand")}
+# a release whose files differ little from the one before writes a few of them: a patch release one
+# a format, and 0.110.0 those its composed actor reaches (the one about the usual, ``centred``)
+PATCH = {
+    "0.99.1": ("default", "arousal", "maturity", "records", "map_by_hand"),
+    "0.110.0": ("default", "arousal", "choice", "maturity", "bound"),
+}
 
 
 def names(release: str) -> list[str]:
@@ -97,6 +101,15 @@ def earlier_actor() -> dict[str, Any]:
         return {}
     return {"reward": config(gamma=0.9, lam=0.8, eta=0.1, eta_bias=0.01, eta_critic=0.3,
                              dopamine_cap=1.0, eligibility_steps=12, centred=False)}
+
+
+def earlier_vote(brain: Any) -> Any:
+    """``brain`` with the episodic vote every release up to 0.110.0 holds: the plain mean of its
+    two reads, without the trust an outcome moves. A brain without the vote is as it was."""
+    episodic = dict(brain.memories).get("episodic")
+    if getattr(episodic, "trust", None) is not None:
+        episodic.trust = None
+    return brain
 
 
 def compose(name: str, **actor: Any) -> Any:
