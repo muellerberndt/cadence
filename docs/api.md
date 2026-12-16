@@ -286,7 +286,7 @@ projections start at 1.2, a constant (`scales["history"]` and `scales["recall"]`
 | `complete(observations) -> dict` | With `bound`: what the records bring back for the senses given by name, sense by sense (a sense with fields as a mapping of field to rows), zeros where nothing comes back. A pure read. Refuses a brain without records and rows that are not named. | [records of bound moments](memory.md#records-of-bound-moments-opt-in) |
 | `say(observations) -> (batch, width)` | With `bound` and `voice`: what the brain says, in the voice's format, one row a stream: the records' said sound, else their heard sound where the moment holds none, else a sound drawn from those the records hold, the last two passing over sounds said at moments like this one and not paid; `bound.said_from` names each choice. Refuses a brain without a voice. | [records of bound moments](memory.md#records-of-bound-moments-opt-in) |
 | `stimulus(observations, *, memory=True) -> drive` | The drive of a batch; with `memory` the trace, copy, history, recall and hippocampal reads are added, and the recall address is fixed for the moment. | [memory](memory.md) |
-| `parameters() -> int` | Actor and critic parameters, the consolidated matrices of the place and context records and of the direct payments, the recall memory's address and position maps, its options' maps (anchor, relative, slope, grid) and gains, one per carried route, a learned code's tables, and with `maturity` its use (one) and the place records' noise scales (`gate_noise`, one per consolidated entry). | |
+| `parameters() -> int` | Actor and critic parameters, the consolidated matrices of the place and context records and of the direct payments, the episodic vote's trust in each read (one per kind of record), the recall memory's address and position maps, its options' maps (anchor, relative, slope, grid) and gains, one per carried route, a learned code's tables, and with `maturity` its use (one) and the place records' noise scales (`gate_noise`, one per consolidated entry). | |
 | `copy.deepcopy(brain)` | An independent copy: every array, store, state and random generator copied, the immutable connectomes shared. |
 | `save(path, *, compressed=True) -> Path`, `Brain.load(path, *, backend=None, device=None, precision=None)` | The whole continuation, written atomically ([the format](#checkpoint-format)); `compressed=False` writes a plain archive, faster for a large brain. `Brain.load` refuses a learner-only file; `Learner.load` reads either. | [reset and save](life.md#reset-and-save) |
 
@@ -323,7 +323,7 @@ and a `brain.space` that holds no map or a map of another read.
 | `learned_code`, `code_index`, `prefrontal_index` | the `LearnedCode` of `learned_code=units` or `None`; neuron indices of the `code` and `prefrontal` populations (empty without them) |
 | `attention` | whether `compose` applied the opt-in learned-code contextual-memory recipe; its effective mechanism is recorded by the learned-code and Recall settings |
 | `sensory_index`, `association_index`, `motor_index` | neuron indices of those populations |
-| `memory_choice` | whether the episodic records vote; `memories["episodic"]` holds their settings (`share`, `extinction`, `hold`) |
+| `memory_choice` | whether the episodic records vote; `memories["episodic"]` holds their settings (`share`, `extinction`, `hold`) and the `trust` learned in each read |
 | `arousal` | the stream's `Arousal`, or `None` |
 | `surprise`, `orienting` | with `surprise`: the `Surprise` over the brain's neurons (`last`, `moment`, `usual`) and the `Orienting` that draws the focus; each `None` without it |
 | `focus`, `places` | with `surprise`: the `Focus` drawn at the latest moment, or `None` (read-only); the place of each sensory neuron in the focus's frame, `(sensory neurons, d)`, set by the caller, `None` unless set |
@@ -372,7 +372,8 @@ settings under `bound` in the metadata and the store's arrays under `bound/`), w
 metadata) and `bound_question` where a question selects their answers (`question` under
 `bound`), `paid_keys` for a journal of paid acts keyed on the recall memory's key of each moment
 (`recall_consolidation`: `rest_keyed` and `rest_acts` in the metadata, the arrays under `rest/`),
-and
+`memory_trust` for an episodic vote with a learned trust in each read (`memory_choice`, #432:
+`trust` under the memory's settings), and
 `cortex_reads` for a cortex that reads the observation beside or in place of its fixed code
 (`cortex_reads` in the metadata and the composition, 0.102.0). `Brain.load` refuses a file that names a feature
 this version does not hold, by that name, and a file whose features and contents disagree. A
@@ -429,7 +430,7 @@ value a neuron and a load on another backend than the CPU are refused with `Valu
 | `memories/longterm/` | with `longterm` (`cadence-brain/4`): the streams' turns (`since`, `read_slots`) and every stream's records (`store/<s>/...`) |
 | `memories/recall/` | the slots, `held`, `previous`, the address map, and where set the actor's `trace` and `pending` contrast of the map, `ended` and the window's `past`; the per-stream `told` and `focus` and the anchored, relative and slope maps of the options that have them |
 | `memories/hippocampus/` | the associative store's ports, strengths, masses, consolidated records and separator; with maturity its noise scales (`gate_noise`); with `memory_fade` its depths and recent traces (`fade_depth`, `fade_recent`) |
-| `memories/episodic/` | the episodic choice (`memory_choice`): the context store (`context_memory/`), the stream's `context` and `decision`, the replay `path/`, with the hold the context and code of the last decision (`before`, `seen`), and with extinction the direct payments (`paid_memory/`, sharing the place records' separator) |
+| `memories/episodic/` | the episodic choice (`memory_choice`): the context store (`context_memory/`), the stream's `context` and `decision`, the reads' eligibility (`trace`) and a pending act's scores (`pending`), the replay `path/`, with the hold the context and code of the last decision (`before`, `seen`), and with extinction the direct payments (`paid_memory/`, sharing the place records' separator) |
 
 `Brain.load` reads `cadence-brain/1` to `/5`, the formats of 0.85.0 on (`/5`, from 0.100.0,
 names the features its file needs, and a feature this version does not hold is refused by its
@@ -604,7 +605,8 @@ surprise.
 ```text
 Memories(members)
 Moment(observations, code, place, stores=True)
-EpisodicRecords(place, temporal, *, width, offsets, share, paid=None, extinction=0.0, hold=None)
+EpisodicRecords(place, temporal, *, width, offsets, share, paid=None, extinction=0.0, hold=None,
+                trust=None)
 ```
 
 `brain.memories` is a `Memories`: a read-only mapping from a memory's name to the memory, the
@@ -630,8 +632,13 @@ None without it; `hold` is `memory_context_hold`, and with it the streams also k
 `before` (the context before the last decision) and `seen` (that decision's observation
 code). Per stream it holds
 `context` (the temporal context after the last decision), `decision` (that decision's key)
-and `paths` (the recent decisions, one per situation left). `vote(code, key)` is the mean of
-the place read and the context read that joins the motor readout; `key(code)` is the key of a
+and `paths` (the recent decisions, one per situation left). `vote(code, key)` is what joins the
+motor readout: the place read and the context read (`reads`), each times its `trust`
+(`weigh`). A composed brain is born with the trust (.5, .5), or (1.0,) with place records
+alone; `chose(reads, action, p)` keeps a sampled act's scores and `learn_trust(delta, done,
+rate=, decay=)` steps the trust on their eligibility, none below 0 and at most 1 in all
+([how it works](memory.md#how-it-works)). With `trust=None`, as in a brain saved before
+0.110.1, the vote is the mean of the reads. `key(code)` is the key of a
 decision taken now, in the context `held_context(code)` gives (the hold applied), and
 `issue(key, action, code)` the bookkeeping of a decision the stream or an imagined branch takes; `outcome(...)` records a known outcome and replays a reward along the
 path; `remember(...)` writes both kinds of record; `reset(batch, rows)` begins the next
@@ -1256,6 +1263,7 @@ lasts](reward.md#a-choice-that-lasts-opt-in)) and `actor_consolidation`
 | `probabilities(state, temperature=None, *, bias=None)`, `value(state)`, `value_of(drive)`, `settle(drive)` | Policy, critic value, a cold settle. |
 | `reset()`, `parameters()`, `to_dict()` | Clears cache, eligibility and salience; keeps learned parameters. |
 | `state`, `salience`, `memory`, `trace`, `trace_memory` | The latest free phase; per-sender salience weights; a memory with learned parameters (`Recall`) and its eligibility. |
+| `dopamine` | The latest outcome's dopamine, one per stream; `None` before the first. |
 | `maturity` | The brain's `Maturity` with `maturity=True` ([reward](reward.md#maturity-opt-in)), else `None`: `learn` multiplies the synapse and bias steps by its `factor()` and adds the step applied to its `use`. |
 
 `Maturity` is the slow variable of a mature brain: `scale` and `recovery` (the `retune` settings

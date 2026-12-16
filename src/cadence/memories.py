@@ -187,8 +187,9 @@ class EpisodicRecords:
     scores decay into an eligibility (``trace``) as a synapse's contrasts do, and the outcome's
     dopamine steps the trust on it (``learn_trust``). So a brain whose moments do not depend on
     each other comes to read the place, and one whose right answer lies in what came before
-    comes to read the context (cadence#432). ``trust`` None is the plain mean, the vote of a
-    brain saved before 0.110.1.
+    comes to read the context (cadence#432). The trust adds up to one at most: a vote that grew
+    with every success would end the tries that find out what has changed. ``trust`` None is the
+    plain mean, the vote of a brain saved before 0.110.1.
 
     With an extinction threshold (``memory_extinction``, above zero) a third store, ``paid``,
     keeps which actions were paid directly in which places: a known outcome with a reward,
@@ -211,8 +212,6 @@ class EpisodicRecords:
     # founders every reading used
     REPLAY = 8
     DEMONSTRATIONS = 1.0
-    # the most a read is trusted, as a carried route's gain is bounded (``Hearing.BOUND``)
-    TRUSTED = 8.0
     # every stream's state beside its path, each None before its first decision: the temporal
     # context, the decision's key, and with the hold the context before it and its code; the
     # reads' eligibility and the scores of the sampled act that awaits its outcome
@@ -472,8 +471,9 @@ class EpisodicRecords:
     ) -> None:
         """The trust in each read after an outcome: the act's scores join the eligibility ``z``,
         and the dopamine ``delta`` steps the trust by ``rate * delta * z / (1 + |z|^2)``, the
-        step the actor's synapses and gains take, the mean over the streams. It stays within
-        ``[0, TRUSTED]``. A stream whose episode ended (``done``) forgets its eligibility."""
+        step the actor's synapses and gains take, the mean over the streams. No trust falls
+        below zero, and a step past one in all ends at the nearest trust that adds up to one. A
+        stream whose episode ended (``done``) forgets its eligibility."""
         scores, self.pending = self.pending, None
         if self.trust is None or scores is None:
             self.trace = None
@@ -481,7 +481,9 @@ class EpisodicRecords:
         kept = self.trace
         trace = scores if kept is None or kept.shape != scores.shape else decay * kept + scores
         step = delta[:, None] * trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True))
-        self.trust = np.clip(self.trust + rate * step.mean(axis=0), 0.0, self.TRUSTED)
+        trust = self.trust + rate * step.mean(axis=0)
+        over = max(float(trust.sum()) - 1.0, 0.0)
+        self.trust = np.clip(trust - over / len(trust), 0.0, 1.0)
         self.trace = np.where(np.asarray(done, bool)[:, None], 0.0, trace)
 
     def fade(self, decay: float, done: np.ndarray) -> None:

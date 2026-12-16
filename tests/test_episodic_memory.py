@@ -121,11 +121,11 @@ def test_a_newborns_vote_is_the_mean_of_the_place_and_the_context_records():
     place_read, context_read = brain.hippocampus.recall(x), brain.context_memory.recall(key)
     np.testing.assert_array_equal(records.trust, [0.5, 0.5])
     np.testing.assert_allclose(records.vote(x, key), 0.5 * (place_read + context_read))
-    records.trust = np.array([2.0, 0.25])  # what the brain learned of each read scales its vote
-    np.testing.assert_allclose(records.vote(x, key), 2.0 * place_read + 0.25 * context_read)
+    records.trust = np.array([0.5, 0.125])  # what the brain learned of each read weighs its vote
+    np.testing.assert_allclose(records.vote(x, key), 0.5 * place_read + 0.125 * context_read)
     # what the memory expects stays in the units of one read
     np.testing.assert_allclose(
-        records.expected(records.reads(x, key)), (2.0 * place_read + 0.25 * context_read) / 2.25
+        records.expected(records.reads(x, key)), 0.8 * place_read + 0.2 * context_read
     )
     places = episodic(3, 2, seed=3, memory_context=0.0)
     places.step(x, teacher=[1])
@@ -154,7 +154,7 @@ def test_an_outcome_moves_the_trust_in_the_read_that_spoke_for_the_act():
     config = brain.basal_ganglia.config
     delta = brain.basal_ganglia.dopamine
     expected = 0.5 + config.eta * delta[0] * score / (1.0 + score @ score)
-    np.testing.assert_allclose(records.trust, expected)
+    np.testing.assert_allclose(records.trust, expected - max(expected.sum() - 1.0, 0.0) / 2)
     assert records.pending is None
     np.testing.assert_allclose(records.trace, score[None])  # the eligibility of the next outcomes
     brain.act(x)
@@ -165,10 +165,12 @@ def test_an_outcome_moves_the_trust_in_the_read_that_spoke_for_the_act():
     brain.act(x, greedy=True)  # a best guess explores nothing
     assert records.pending is None
     np.testing.assert_array_equal(records.trust, trust)
-    for _ in range(200):  # it stays within its bounds
-        records.chose(reads, np.array([1]), np.array([[0.5, 0.0, 0.5]]))
-        records.learn_trust(np.array([-9.0]), np.array([False]), rate=1.0, decay=0.0)
-    assert (records.trust >= 0.0).all() and records.trust[0] == 0.0
+    for dopamine, total in ((-9.0, 0.0), (9.0, 1.0)):  # it falls to nothing and adds up to one
+        for _ in range(200):
+            records.chose(reads, np.array([1]), np.array([[0.5, 0.0, 0.5]]))
+            records.learn_trust(np.array([dopamine]), np.array([False]), rate=1.0, decay=0.0)
+            assert (records.trust >= 0.0).all() and records.trust.sum() <= 1.0 + 1e-12
+        assert records.trust.sum() == pytest.approx(total)
 
 
 def test_the_trust_of_several_slots_and_streams_is_one_mean_step():
@@ -179,7 +181,9 @@ def test_the_trust_of_several_slots_and_streams_is_one_mean_step():
     records.chose(reads, np.array([[0, 1], [1, 0]]), p, np.array([1.0, 0.5]))
     np.testing.assert_allclose(records.pending, [[0.5 + 0.5 * 1.0, 0.0], [0.0, 0.0]])
     records.learn_trust(np.array([2.0, 5.0]), np.zeros(2, bool), rate=0.1, decay=0.5)
-    np.testing.assert_allclose(records.trust, [0.5 + 0.1 * (2.0 * 1.0 / 2.0) / 2, 0.5])
+    step = 0.1 * (2.0 * 1.0 / 2.0) / 2  # the second stream's reads told it nothing
+    # a step past one in all ends at the nearest trust that adds up to one
+    np.testing.assert_allclose(records.trust, [0.5 + step / 2, 0.5 - step / 2])
     records.fade(0.5, np.array([False, True]))
     np.testing.assert_allclose(records.trace, [[0.5, 0.0], [0.0, 0.0]])
 
@@ -209,7 +213,7 @@ def test_a_brain_whose_moments_stand_alone_comes_to_read_the_place():
     learned, brain = lived(True)
     plain, _ = lived(False)
     place_trust, context_trust = brain.memories["episodic"].trust
-    assert place_trust > 1.0 and context_trust < 0.5, (place_trust, context_trust)
+    assert place_trust > 0.8 and context_trust < 0.2, (place_trust, context_trust)
     assert learned > plain + 0.15, (learned, plain)
 
 
@@ -463,9 +467,9 @@ def test_a_brain_saved_before_the_trust_keeps_the_plain_mean(tmp_path):
 
 def test_a_brain_that_grows_keeps_what_it_learned_of_its_reads():
     brain = episodic(3, 2, seed=12)
-    brain.memories["episodic"].trust = np.array([1.75, 0.125])
+    brain.memories["episodic"].trust = np.array([0.75, 0.125])
     grown = brain.grow(recall=True)
-    np.testing.assert_array_equal(grown.memories["episodic"].trust, [1.75, 0.125])
+    np.testing.assert_array_equal(grown.memories["episodic"].trust, [0.75, 0.125])
 
 
 def test_a_calm_brain_records_the_outcome_that_woke_it():
@@ -517,7 +521,7 @@ def test_a_choosing_memory_is_not_read_into_the_drive(monkeypatch):
 @pytest.mark.parametrize(
     "tamper",
     ["no_context_store", "wide_place_key", "long_path", "no_guess", "odd_guess", "wide_trust",
-     "one_trust", "eligibility_without_trust", "narrow_eligibility"],
+     "heavy_trust", "one_trust", "eligibility_without_trust", "narrow_eligibility"],
 )
 def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     brain = episodic(3, 2, seed=15)
@@ -536,7 +540,9 @@ def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     elif tamper == "odd_guess":
         data["episode/path/guess"] = data["episode/path/guess"] + 2.0
     elif tamper == "wide_trust":
-        meta["episodic"]["trust"]["place"] = 9.0
+        meta["episodic"]["trust"] = {"place": 1.5, "context": -0.5}
+    elif tamper == "heavy_trust":
+        meta["episodic"]["trust"] = {"place": 0.75, "context": 0.75}
     elif tamper == "one_trust":
         del meta["episodic"]["trust"]["context"]
     elif tamper == "eligibility_without_trust":

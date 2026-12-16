@@ -3085,10 +3085,13 @@ observation now ─► settle ─► motor readout ─────────�
 - **The trust in each read is learned from reward.** A newborn trusts both reads by half, their
   plain mean. An outcome moves the trust in a read by the dopamine on how much more that read
   held for the chosen action than for the policy's choices on average, with the actor's rate and
-  eligibility trace (`actor_eta`), between 0 and 8. So the brain finds out which kind of record
-  its world rewards: where every moment stands alone it comes to vote by the place, and where the
-  right action lies in what came before, by the context. Only sampled acts move it: lessons and
-  greedy acts leave it as it is. Read it at `brain.memories["episodic"].trust` (place, context).
+  eligibility trace (`actor_eta`). So the brain finds out which kind of record its world rewards:
+  where every moment stands alone it comes to vote by the place, where the right action lies in
+  what came before, by the context, and where the records mislead it leans on both less. The two
+  add up to 1 at most, so a vote that has been right for long still leaves a chance to the
+  other actions, and the brain finds out when their pay has changed. Only sampled acts move the
+  trust: lessons and greedy acts leave it as it is. Read it at
+  `brain.memories["episodic"].trust` (place, context).
 - **Two speeds.** Each store is a [`SynapticMemory`](#associative-store-the-hippocampus).
   A write corrects the stream's record halfway at once (`memory_rate` 0.5), a correction that
   fades by 0.9 per later write. The record all streams share, which `reset` keeps, moves by
@@ -3178,9 +3181,9 @@ in each read, the temporal context recalling a cue that is gone) and
 
 The vote holds an old action after it stops paying, where its failures pay 0: an unmarked zero
 outcome in the middle of an attempt writes nothing, and replay only adds credit. In a two-armed bandit
-through `live` whose paying arm moves ([extinction](../benchmarks/extinction/README.md)), 11 lives of 24
+through `live` whose paying arm moves ([extinction](../benchmarks/extinction/README.md)), 12 lives of 24
 learn the new arm with the vote, and 24 of 24 with `memory_extinction=0.5` beside it, after a median of
-31 trials; when the first arm pays again they are back in 2.
+31 trials; when the first arm pays again they are back in 1.
 
 With the setting, a zero outcome writes a learned zero for the chosen action where the
 records' vote for it and its direct payment in this place both reach the setting. Only a known
@@ -3220,10 +3223,10 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
 
 | Chain | Arm | Clean greedy passes | Sampled success |
 | --- | --- | --- | --- |
-| stages look alike, a miss changes nothing | `"unchanged"` against none | 47 of 96 against 19 | .86 against .74 |
+| stages look alike, a miss changes nothing | `"unchanged"` against none | 89 of 96 against 46 | .97 against .85 |
 | every stage observed | `"unchanged"` against none | 96 of 96 against 96 | 1.00 against 1.00 |
-| the right action changes nothing visible | `"unchanged"` against none | 2 of 96 against 10 | .36 against .71 |
-| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 20 of 48 against 13 | .54 against .56 |
+| the right action changes nothing visible | `"unchanged"` against none | 2 of 96 against 9 | .52 against .69 |
+| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 22 of 48 against 17 | .66 against .62 |
 
 ### Episodic limits
 
@@ -3231,8 +3234,10 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
   correlated keys interfere, as in every delta-rule store.
 - The keys are not learned: the memory recalls the same place and the same context, and does
   not discover which part of a history matters.
-- Where history matters, the place records of aliased moments average over histories and
-  halve the context records' share of the vote.
+- Where history matters, the place records of aliased moments average over histories, and the
+  trust in them falls only as outcomes are learned from. A calm `live` brain learns from few, and
+  its trust stays near the newborn's halves.
+- Each kind of record has one trust for the whole brain: tasks that need different reads share it.
 - Records are in reward units: rewards of a very different size weigh the vote more or less
   against the readout. `memory_amplitude` scales the read.
 - A record that paid is not extinguished by failures that pay nothing unless

@@ -2478,8 +2478,9 @@ def _validate_episodic_state(
         if not isinstance(trust, dict) or set(trust) != set(kinds):
             raise ValueError("a saved trust names each kind of record the memory holds")
         for kind in kinds:
-            real(f"saved trust in the {kind} records", trust[kind], low=0,
-                 high=EpisodicRecords.TRUSTED)
+            real(f"saved trust in the {kind} records", trust[kind], low=0, high=1)
+        if sum(trust.values()) > 1.0 + 1e-9:
+            raise ValueError("a saved trust adds up to one at most")
     elif any("episode/" + name in data for name in ("trace", "pending")):
         raise ValueError("a saved eligibility of the reads requires their learned trust")
     holds = ("episode/before", "episode/seen")
