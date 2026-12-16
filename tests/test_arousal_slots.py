@@ -19,12 +19,35 @@ def needy_brain(slots=5, seed=3):
     )
 
 
-def test_want_heats_one_slot_while_other_slots_keep_their_policy():
+def fallen_brain(slots=5, seed=3):
+    """A needy brain whose reward fell: paid for twenty moments, then not. A need alone rouses
+    the brain at its base temperature; the drop of its reward heats one slot."""
+    brain = needy_brain(slots, seed)
+    x = np.array([[0.2, 0.8]])
+    brain.live(x)
+    for _ in range(20):
+        brain.live(x, reward=[1.0])
+    brain.live(x, reward=[0.0])
+    assert brain.arousal.drop > 0.0 and brain.arousal.heat > 1.0
+    return brain
+
+
+def test_a_need_alone_rouses_the_brain_without_heating_a_slot():
     brain = needy_brain()
     x = np.array([[0.2, 0.8]])
-    heated = set()
-    for moment in range(30):
+    for moment in range(5):
         brain.live(x, **({"reward": [0.0]} if moment else {}))
+        reading = brain.last_arousal
+        assert reading["heated_slot"] is None and brain.arousal.want == 1.0
+        assert set(reading["temperatures"]) == {brain.learner.config.temperature}
+
+
+def test_want_heats_one_slot_while_other_slots_keep_their_policy():
+    brain = fallen_brain()
+    x = np.array([[0.2, 0.8]])
+    heated = set()
+    for _ in range(30):
+        brain.live(x, reward=[0.0])
         reading = brain.last_arousal
         temperatures = np.array(reading["temperatures"])
         slot = reading["heated_slot"]
@@ -44,12 +67,15 @@ def test_want_heats_one_slot_while_other_slots_keep_their_policy():
 def test_heating_one_slot_preserves_coordinated_choices_under_bounded_motor_margins():
     """An isolated motor-boundary control, not an acquisition or robot-skill claim."""
     base_weights = np.exp(np.array([1.0, 0.0, 0.0]) / 0.5)
-    hot_weights = np.exp(np.array([1.0, 0.0, 0.0]) / 1.5)
-    base, hot = base_weights / base_weights.sum(), hot_weights / hot_weights.sum()
+    base = base_weights / base_weights.sum()
     for slots in (3, 5, 8):
-        brain = needy_brain(slots)
+        brain = fallen_brain(slots)
         brain.learner.config = replace(brain.learner.config, temperature=0.5)
-        brain.live([[0.2, 0.8]])
+        brain.live([[0.2, 0.8]], reward=[0.0])
+        heated = brain.last_arousal["temperature"]
+        assert heated > 0.5
+        hot_weights = np.exp(np.array([1.0, 0.0, 0.0]) / heated)
+        hot = hot_weights / hot_weights.sum()
         agent = brain.basal_ganglia
         free = agent.state
         activity = free.activation.copy()
@@ -125,16 +151,16 @@ def test_accepted_feedback_then_refused_answer_keeps_no_extra_slot_draw(tmp_path
 
 @pytest.mark.parametrize("slots, heat", [(1, 0.0), (5, 0.0), (1, 2.0)])
 def test_no_extra_heat_draw_without_extra_heat_or_with_only_one_slot(slots, heat):
-    brain = needy_brain(slots)
+    brain = fallen_brain(slots)
     brain.arousal.config = replace(brain.arousal.config, heat=heat)
     x = np.array([[0.2, 0.8]])
     before = brain.basal_ganglia.rng.bit_generator.state
-    brain.live(x)
+    brain.live(x, reward=[0.0])
     expected = np.random.default_rng()
     expected.bit_generator.state = before
     expected.random((1,) if slots == 1 else (1, slots))
     assert brain.basal_ganglia.rng.bit_generator.state == expected.bit_generator.state
     assert brain.last_arousal["heated_slot"] == (None if heat == 0 else 0)
     assert set(brain.last_arousal["temperatures"]) == {
-        brain.learner.config.temperature * (1 + heat)
+        brain.learner.config.temperature * (1 + heat * brain.arousal.drop)
     }

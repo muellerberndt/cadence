@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Changed
+
+- **The want heat reads the reward's drop alone.** An aroused brain samples one motor slot at
+  `1 + heat * drop` times its base temperature, `drop` the recent reward's shortfall below the
+  long-run reward in reward scales (`Arousal.drop`, the want's first term), where 0.109.0 read
+  the whole want with the need's and the scaled need's unmet shares. A need that stays unmet
+  still rouses the brain and keeps it learning, at its base temperature. On the
+  [continuing-life chamber](benchmarks/continuing_life/README.md)'s live arm (a need of 0.8 of
+  the optimum, ten founders) a five-step chain reads .116 (6 founders of 10 at half the
+  optimum) against .022 (none), a lookup of 11 situations .993 against .953 and the forage
+  alternation .498 against .484; the reversal bandit of the extinction test acquires the new arm
+  on 12 founders of 16, as before. The founder `heat` stays 2.0, and 0 still removes the
+  widening. The guide is [docs/life.md](docs/life.md#routine-and-repair-live).
+
 ### Fixed
 
 - **A word refused at a look-alike keeps its answer where it was paid**

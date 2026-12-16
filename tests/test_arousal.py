@@ -112,7 +112,8 @@ def test_a_need_is_a_want_of_its_own_that_a_sparse_reward_meets_and_that_never_h
     # the law without the scaled need (need_scale 0, the law of 0.84.3): the need alone
     content = cd.Arousal(cd.ArousalConfig(youth=0, need_scale=0.0))
     needy = cd.Arousal(cd.ArousalConfig(youth=0, need=0.04, need_scale=0.0))
-    assert needy.want == 1.0 and needy.heat == 3.0  # never paid: the whole need is unmet
+    # never paid: the whole need is unmet; no drop, so the need rouses the brain and heats nothing
+    assert needy.want == 1.0 and needy.drop == 0.0 and needy.heat == 1.0
     assert content.want == 0.0
     peaks = {}
     for arousal in (content, needy):
@@ -126,7 +127,9 @@ def test_a_need_is_a_want_of_its_own_that_a_sparse_reward_meets_and_that_never_h
             wants.append(arousal.want)
         peaks[arousal] = max(wants)
     assert peaks[content] < 1 / np.sqrt(14) and not content.aroused  # below the threshold
-    assert needy.want > 0.95 and needy.heat > 2.9 and needy.aroused
+    assert needy.want > 0.95 and needy.aroused
+    # the heat reads the drop below what the life paid, never the unmet need
+    assert needy.heat == 1.0 + 2.0 * needy.drop and needy.drop < needy.want
     for _ in range(3000):
         content.outcome(0.0, 0.0, learned=False)
         needy.outcome(0.0, 0.0, learned=False)

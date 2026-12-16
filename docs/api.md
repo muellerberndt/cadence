@@ -526,7 +526,7 @@ meaning of each gene are in [routine and repair](life.md#routine-and-repair-live
 | `reset()` | Begins another stream calm; clears the averages and their counts, the reward scale among them (so a scaled need is zero until outcomes enter it again), keeps `age` and the work counts. `Brain.reset()` leaves the state as it is; `Brain.reset(keep=())` calls this. |
 | `to_dict()`, `Arousal.from_dict(values)` | The complete state with every gene, marked `cadence-arousal/4`. |
 | `level`, `age`, `moments`, `sweeps`, `learning_sweeps`, `outcomes`, `rewards`, `spreads`, `config` | State and counters: `outcomes` counts own outcomes, `rewards` all outcomes. |
-| `aroused`, `mode`, `want`, `heat`, `usual`, `recent`, `longrun`, `scale` | Read-only: `aroused` while `level >= threshold` or within `youth`; `heat` is `1 + config.heat * want`. |
+| `aroused`, `mode`, `want`, `drop`, `heat`, `usual`, `recent`, `longrun`, `scale` | Read-only: `aroused` while `level >= threshold` or within `youth`; `drop` is the want's first term, the recent reward's shortfall below the long-run reward in scales; `heat` is `1 + config.heat * drop`. |
 
 `from_dict` reads `cadence-arousal/4` and refuses the earlier formats by name: cadence 0.94.0
 loads those. A retired gene loads at the one value this version keeps for it and is refused by
