@@ -35,7 +35,7 @@ around an outcome's write.
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, NamedTuple, Protocol
 
 import numpy as np
@@ -173,18 +173,30 @@ class EpisodicRecords:
     ``hippocampus``), keyed on the place key of a moment. With a temporal context
     (``memory_context`` above zero) its context records (``temporal``, ``brain.context_memory``)
     are keyed on the stream's temporal context, the fading code of what it sensed and did,
-    with the code of the decision's moment entered at the share ``1 - share``. The vote, the
-    mean of the two reads, joins the motor readout after the settle, so the memory adds
-    nothing to the drive. Per stream it keeps the temporal context after its last decision
-    (``context``), that decision's key (``decision``) and the recent path (``paths``), one
-    decision per situation the stream left, along which a reward is replayed (``REPLAY``
-    decisions back). A demonstration is recorded at the value ``DEMONSTRATIONS``.
+    with the code of the decision's moment entered at the share ``1 - share``. The vote joins
+    the motor readout after the settle, so the memory adds nothing to the drive. Per stream it
+    keeps the temporal context after its last decision (``context``), that decision's key
+    (``decision``) and the recent path (``paths``), one decision per situation the stream
+    left, along which a reward is replayed (``REPLAY`` decisions back). A demonstration is
+    recorded at the value ``DEMONSTRATIONS``.
+
+    The vote is the sum of the two reads, each times the trust the brain has learned in it
+    (``trust``, the place read's first). A newborn trusts both by half, which is their mean,
+    and place records alone by one. A sampled act leaves each read a score (``pending``), how
+    much more the read held for the chosen action than for the policy's choices on average; the
+    scores decay into an eligibility (``trace``) as a synapse's contrasts do, and the outcome's
+    dopamine steps the trust on it (``learn_trust``). So a brain whose moments do not depend on
+    each other comes to read the place, and one whose right answer lies in what came before
+    comes to read the context (cadence#432). The trust adds up to one at most: a vote that grew
+    with every success would end the tries that find out what has changed. ``trust`` None is the
+    plain mean, the vote of a brain saved before 0.110.1.
 
     With an extinction threshold (``memory_extinction``, above zero) a third store, ``paid``,
     keeps which actions were paid directly in which places: a known outcome with a reward,
     never a replayed or demonstrated credit. A zero outcome then writes a learned zero for
-    the chosen action where the records' vote for it and its direct payment in this place
-    both reach the threshold, so a paid record is extinguished when failures pay nothing.
+    the chosen action where what the records expect of it (``expected``) and its direct
+    payment in this place both reach the threshold, so a paid record is extinguished when
+    failures pay nothing.
     The rule is Sean McClane's (cadence#210).
 
     With a hold (``memory_context_hold``) some decisions stay out of the temporal context:
@@ -202,8 +214,9 @@ class EpisodicRecords:
     REPLAY = 8
     DEMONSTRATIONS = 1.0
     # every stream's state beside its path, each None before its first decision: the temporal
-    # context, the decision's key, and with the hold the context before it and its code
-    _STATE = ("context", "decision", "before", "seen")
+    # context, the decision's key, and with the hold the context before it and its code; the
+    # reads' eligibility and the scores of the sampled act that awaits its outcome
+    _STATE = ("context", "decision", "before", "seen", "trace", "pending")
 
     def __init__(
         self,
@@ -216,6 +229,7 @@ class EpisodicRecords:
         paid: SynapticMemory | None = None,
         extinction: float = 0.0,
         hold: str | None = None,
+        trust: Sequence[float] | None = None,
     ) -> None:
         if hold not in (None, "unchanged", "punished"):
             raise ValueError('memory_context_hold is None, "unchanged" or "punished"')
@@ -241,6 +255,29 @@ class EpisodicRecords:
         self.context: np.ndarray | None = None
         self.decision: np.ndarray | None = None
         self.paths: list[list[Entry]] = []
+        self.trace: np.ndarray | None = None
+        self.pending: np.ndarray | None = None
+        self._trust: np.ndarray | None = None
+        self.trust = None if trust is None else np.asarray(trust, dtype=float)
+
+    @property
+    def trust(self) -> np.ndarray | None:
+        """How far the vote counts each read, the place read's first; None is their plain mean,
+        without eligibility."""
+        return self._trust
+
+    @trust.setter
+    def trust(self, value: np.ndarray | None) -> None:
+        if value is None:
+            self._trust = self.trace = self.pending = None
+            return
+        trust, reads = np.array(value, dtype=float), 1 if self.temporal is None else 2
+        if trust.shape != (reads,) or not (trust >= 0).all() or not trust.sum() <= 1.0 + 1e-9:
+            raise ValueError(
+                f"a trust is one number for each kind of record the memory holds, {reads} here, "
+                "none below 0 and at most 1 in all"
+            )
+        self._trust = trust
 
     # -- the memory contract
 
@@ -261,7 +298,8 @@ class EpisodicRecords:
     def reset(self, batch: int, rows: np.ndarray | None = None) -> None:
         """The streams in ``rows`` begin their next attempt with no temporal context and no
         path (all streams afresh without ``rows``: no temporal context, no decision, no
-        path); the records stay."""
+        path, no eligibility); the records and the trust in them stay. The eligibility of
+        ``rows`` ends with the outcome that ended them (``learn_trust``, ``fade``)."""
         if rows is None:
             for name in self._STATE:
                 setattr(self, name, None)
@@ -323,6 +361,7 @@ class EpisodicRecords:
             "replay": int(self.steps),
             "demonstrations": float(self.demonstrations),
             "context_memory": None if self.temporal is None else self.temporal.to_dict(),
+            **({} if self.trust is None else {"trust": "learned"}),  # the numbers are an array
             **(
                 {}
                 if self.paid is None
@@ -338,10 +377,10 @@ class EpisodicRecords:
         }
 
     def arrays(self) -> dict[str, np.ndarray]:
-        """The context records' arrays, the temporal contexts, the decisions' keys and the
-        replay paths as padded arrays with each stream's length; the place records are the
-        associative store's."""
-        out: dict[str, np.ndarray] = {}
+        """The trust in each read, the context records' arrays, the temporal contexts, the
+        decisions' keys and the replay paths as padded arrays with each stream's length; the
+        place records are the associative store's."""
+        out: dict[str, np.ndarray] = {} if self.trust is None else {"trust": self.trust}
         if self.paid is not None:
             out.update({
                 "paid_memory/" + k: v
@@ -350,9 +389,9 @@ class EpisodicRecords:
             })
         if self.temporal is not None:
             out.update({"context_memory/" + k: v for k, v in self.temporal.arrays().items()})
-            for name in self._STATE:
-                if getattr(self, name) is not None:
-                    out[name] = getattr(self, name)
+        for name in self._STATE:  # without context records the eligibility alone
+            if getattr(self, name) is not None:
+                out[name] = getattr(self, name)
         if self.paths and any(self.paths):
             streams, longest = len(self.paths), max(len(path) for path in self.paths)
             slots = len(self.offsets)
@@ -388,13 +427,84 @@ class EpisodicRecords:
     # -- the vote
 
     def vote(self, code: np.ndarray, key: np.ndarray | None) -> np.ndarray:
-        """The records' vote for every motor neuron: the mean of the place read of the place
-        key ``code`` and the context read of the decision's ``key``."""
+        """The records' vote for every motor neuron on the place key ``code`` under the
+        decision's ``key``: both reads, each times its trust."""
+        return self.weigh(self.reads(code, key))
+
+    def reads(self, code: np.ndarray, key: np.ndarray | None) -> list[np.ndarray]:
+        """What each kind of record holds for every motor neuron: the place read of the place
+        key ``code`` and, with context records, the context read of the decision's ``key``."""
         place = np.asarray(self.place.recall(np.asarray(code, dtype=float)), dtype=float)
         if self.temporal is None or key is None:
-            return place
-        context = np.asarray(self.temporal.recall(key), dtype=float)
-        return np.asarray(0.5 * (place + context))
+            return [place]
+        return [place, np.asarray(self.temporal.recall(key), dtype=float)]
+
+    def weigh(self, reads: list[np.ndarray]) -> np.ndarray:
+        """The vote of the ``reads``: their sum, each times its trust; their mean without a
+        learned trust."""
+        if self.trust is None:
+            return reads[0] if len(reads) == 1 else np.asarray(0.5 * (reads[0] + reads[1]))
+        return np.asarray(sum(w * read for w, read in zip(self.trust, reads, strict=False)))
+
+    def expected(self, reads: list[np.ndarray]) -> np.ndarray:
+        """What the memory expects of every motor neuron: the mean of the ``reads`` under the
+        trust in each, so in the units of one read however far the vote counts them."""
+        total = 0.0 if self.trust is None else float(self.trust[: len(reads)].sum())
+        if total <= 0.0:
+            return reads[0] if len(reads) == 1 else np.asarray(0.5 * (reads[0] + reads[1]))
+        assert self.trust is not None
+        shares = self.trust[: len(reads)] / total
+        return np.asarray(sum(w * read for w, read in zip(shares, reads, strict=True)))
+
+    def chose(
+        self, reads: list[np.ndarray], action: np.ndarray, p: np.ndarray | None,
+        weight: np.ndarray | None = None,
+    ) -> None:
+        """A sampled act's scores, to await its outcome: per stream and read, how much more the
+        read held for the chosen action than for the policy's choices on average, ``p`` the
+        probabilities it was drawn from (shaped as ``ActorCritic.probabilities``). The motor
+        slots add up, each at its ``weight``: the actor's scale for an act drawn at another
+        temperature. A greedy act (``p`` None) has none."""
+        self.pending = None
+        if self.trust is None or p is None:
+            return
+        rows, acts = np.arange(len(action)), np.reshape(action, (len(action), -1))
+        p = p.reshape(len(p), len(self.offsets), -1)
+        scores = np.zeros((len(action), len(self.trust)))
+        for slot, start in enumerate(self.offsets):
+            stop = self.offsets[slot + 1] if slot + 1 < len(self.offsets) else self.motor
+            each = 1.0 if weight is None else float(weight[slot])
+            for k, read in enumerate(reads):
+                held = read[:, start:stop]
+                usual = (p[:, slot, : stop - start] * held).sum(axis=1)
+                scores[:, k] += each * (held[rows, acts[:, slot]] - usual)
+        self.pending = scores
+
+    def learn_trust(
+        self, delta: np.ndarray, done: np.ndarray, *, rate: float, decay: float
+    ) -> None:
+        """The trust in each read after an outcome: the act's scores join the eligibility ``z``,
+        and the dopamine ``delta`` steps the trust by ``rate * delta * z / (1 + |z|^2)``, the
+        step the actor's synapses and gains take, the mean over the streams. No trust falls
+        below zero, and a step past one in all ends at the nearest trust that adds up to one. A
+        stream whose episode ended (``done``) forgets its eligibility."""
+        scores, self.pending = self.pending, None
+        if self.trust is None or scores is None:
+            self.trace = None
+            return
+        kept = self.trace
+        trace = scores if kept is None or kept.shape != scores.shape else decay * kept + scores
+        step = delta[:, None] * trace / (1.0 + (trace * trace).sum(axis=1, keepdims=True))
+        trust = self.trust + rate * step.mean(axis=0)
+        over = max(float(trust.sum()) - 1.0, 0.0)
+        self._trust = np.clip(trust - over / len(trust), 0.0, 1.0)
+        self.trace = np.where(np.asarray(done, bool)[:, None], 0.0, trace)
+
+    def fade(self, decay: float, done: np.ndarray) -> None:
+        """A moment passed with nothing learned: the eligibility fades as the actor's does
+        (``ActorCritic.fade``); a stream whose episode ended forgets it."""
+        if self.trace is not None:
+            self.trace = np.where(np.asarray(done, bool)[:, None], 0.0, decay * self.trace)
 
     def key(self, code: np.ndarray) -> np.ndarray | None:
         """The temporal key of a decision taken now on this observation code, before the
@@ -579,16 +689,16 @@ class EpisodicRecords:
         action: np.ndarray,
         memory: FastSynapses | None = None,
     ) -> np.ndarray:
-        """Each stream's record of its chosen action in reward units: the records' vote for
-        the chosen motor neuron, or the read of ``memory`` alone, averaged over the slots of a
-        slotted readout."""
+        """Each stream's record of its chosen action in reward units: what the records expect of
+        the chosen motor neuron (``expected``), or the read of ``memory`` alone, averaged over
+        the slots of a slotted readout."""
         # in reward units: the read divided by the amplitude of the store that was read (the
         # vote's, the place store's), which a retune of memory_amplitude leaves the paid store
         scale = self.place.amplitude if memory is None else memory.amplitude
         if not scale:
             return np.zeros(len(action))
         if memory is None:
-            read = self.vote(observations, keys)
+            read = self.expected(self.reads(observations, keys))
         else:
             assert keys is not None  # one store is read under the keys it is keyed by
             read = memory.recall(keys)

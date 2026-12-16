@@ -165,13 +165,14 @@ LONGTERM_FORMAT = "cadence-brain/4"
 # question selects and weighs, ``compose(question=sense)``, which a reader without it would
 # answer from every question's words) and ``paid_keys`` (a journal of paid acts keyed on the
 # recall memory's key of each moment, ``recall_consolidation``, whose rows a reader that matches
-# moments bit for bit would read otherwise).
+# moments bit for bit would read otherwise) and ``memory_trust`` (an episodic vote whose reads
+# count by the trust the brain has learned in them, ``memory_choice``, #432).
 FEATURES_FORMAT = "cadence-brain/5"
 FEATURES = frozenset(
     {"strength", "heads", "recall_strength", "surprise", "map", "bound", "cortex_reads",
      "recall_key_norm", "learning_credit", "learning_surprise_slots", "returns", "map_read",
      "recall_importance", "recall_sense", "recall_cache", "bound_learned_code",
-     "bound_question", "paid_keys"}
+     "bound_question", "paid_keys", "memory_trust"}
 )
 # A memory's group in BRAIN_FORMAT and the prefix the reader validates its arrays under; the
 # episodic memory's arrays are the context store's and the stream's (``_flat_layout``).
@@ -2004,7 +2005,7 @@ def _validate_life_state(
                 array(f"message/{kind}_b", (outputs,))
     _validate_longterm_state(meta, data, learner, batch, sensory)
     _validate_recall_state(meta, data, learner, batch, sensory, code_width)
-    _validate_episodic_state(meta, data, learner, code_width)
+    _validate_episodic_state(meta, data, learner, batch, code_width)
 
 
 def _validate_longterm_state(
@@ -2307,8 +2308,8 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     ``longterm_motor``), ``recall_strength`` (the recall memory's ``strength``), ``surprise``
     (the brain's surprise), ``map`` (a held map with ``values`` or ``surprise``),
     ``bound_learned_code`` (bound records beside a learned code), ``bound_question`` (bound
-    records with a question), ``paid_keys`` (a keyed journal of paid acts) and the others of
-    ``FEATURES``."""
+    records with a question), ``paid_keys`` (a keyed journal of paid acts), ``memory_trust``
+    (an episodic vote with a learned trust in its reads) and the others of ``FEATURES``."""
     out = []
     if saved.get("rest_keyed") is True:
         out.append("paid_keys")
@@ -2337,7 +2338,9 @@ def _saved_features(saved: Mapping[str, Any]) -> list[str]:
     if not isinstance(memories, dict):
         return sorted(out)
     records, store = memories.get("longterm"), memories.get("hippocampus")
-    recalled = memories.get("recall")
+    recalled, voting = memories.get("recall"), memories.get("episodic")
+    if isinstance(voting, dict) and "trust" in voting:
+        out.append("memory_trust")
     if isinstance(records, dict) and (
             records.get("attention") is not None or records.get("motor")):
         out.append("heads")
@@ -2398,7 +2401,7 @@ def _flat_layout(
             arrays["temporal/" + rest[len("context_memory/"):]] = data[name]
         elif rest.startswith("paid_memory/"):
             arrays["paid/" + rest[len("paid_memory/"):]] = data[name]
-        elif rest in EpisodicRecords._STATE or rest.startswith("path/"):
+        elif rest in ("trust", *EpisodicRecords._STATE) or rest.startswith("path/"):
             arrays["episode/" + rest] = data[name]
         else:
             raise ValueError("unexpected saved episodic array")
@@ -2406,10 +2409,10 @@ def _flat_layout(
 
 
 def _validate_episodic_state(
-    meta: dict[str, Any], data: Mapping[str, Any], learner: Learner, sensory: int
+    meta: dict[str, Any], data: Mapping[str, Any], learner: Learner, batch: int, sensory: int
 ) -> None:
-    """The settings and stream state of an episodic memory's choice; ``sensory`` is the width of
-    the observation code the records are keyed on."""
+    """The settings and stream state of an episodic memory's choice; ``batch`` is the number of
+    streams and ``sensory`` the width of the observation code the records are keyed on."""
     names = ("episode/context", "episode/decision") + tuple(
         "episode/path/" + name
         for name in (
@@ -2426,7 +2429,7 @@ def _validate_episodic_state(
     if (
         not isinstance(episodic, dict)
         or not founders <= set(episodic)
-        or extra - {"extinction", "paid_memory", "hold"}
+        or extra - {"extinction", "paid_memory", "hold", "trust"}
         or ("extinction" in extra) != ("paid_memory" in extra)
         or episodic["choice"] is not True
     ):
@@ -2469,6 +2472,11 @@ def _validate_episodic_state(
             "an episodic memory's context records are keyed by the observation code and the "
             f"motor neurons: {width} coordinates"
         )
+    learned = "trust" in episodic  # named in the settings, its numbers an array
+    if (learned and episodic["trust"] != "learned") or learned != ("episode/trust" in data):
+        raise ValueError("a saved trust in the reads is named as learned and saved as an array")
+    if not learned and any("episode/" + name in data for name in ("trace", "pending")):
+        raise ValueError("a saved eligibility of the reads requires their learned trust")
     holds = ("episode/before", "episode/seen")
     if temporal is None and any(name in data for name in names[:2] + (names[2],) + holds):
         raise ValueError("saved temporal context state requires context records")
@@ -2481,6 +2489,11 @@ def _validate_episodic_state(
             raise ValueError(f"invalid saved state: {name}")
         return value
 
+    reads = 1 if temporal is None else 2
+    if learned:  # one number for each kind of record, one at most in all
+        trust = array("episode/trust").astype(float)
+        if trust.shape != (reads,) or (trust < 0).any() or trust.sum() > 1.0 + 1e-9:
+            raise ValueError("invalid saved trust in the reads of an episodic memory")
     for name, columns in (
         ("episode/context", width), ("episode/decision", width), ("episode/before", width),
         ("episode/seen", sensory),
@@ -2489,6 +2502,9 @@ def _validate_episodic_state(
             value = array(name)
             if value.ndim != 2 or not len(value) or value.shape[1] != columns:
                 raise ValueError(f"invalid saved state: {name}")
+    for name in ("episode/trace", "episode/pending"):  # one row for every stream
+        if name in data and array(name).shape != (batch, reads):
+            raise ValueError(f"invalid saved state: {name}")
     path = [name for name in names[3:] if name in data]
     if path and len(path) != 6:
         raise ValueError("incomplete saved replay paths")
@@ -3663,6 +3679,7 @@ class Brain:
                     paid=paid,
                     extinction=memory_extinction,
                     hold=memory_context_hold,
+                    trust=(0.5, 0.5) if memory_context else (1.0,),
                 )
         self.rng = np.random.default_rng(seed)
         self._settling = False  # a moment's own drive is being read: it stays where it rests
@@ -7379,6 +7396,8 @@ class Brain:
                 # a moment without eligibility has passed: the credit of earlier sampled
                 # actions fades as it does between two outcomes that are learned from
                 agent.fade(ended)
+                if self._episodic is not None:
+                    self._episodic.fade(agent.config.decay, ended)
             if routine and arousal.aroused and self.hippocampus is not None:
                 assert lived is not None
                 if not self.memory_choice:
@@ -8159,11 +8178,14 @@ class Brain:
         code = self._coded(x)  # the memories key on the observation code
         place = self._placed(x)  # the place stores on the place key
         episodic = self._episodic
-        key = bias = None
+        key = bias = reads = None
         if episodic is not None:
             key = episodic.key(code)
-            bias = episodic.vote(place, key)
+            reads = episodic.reads(place, key)
+            bias = episodic.weigh(reads)
         action = self.basal_ganglia.act(drive, greedy=greedy, temperature=temperature, bias=bias)
+        if episodic is not None and reads is not None:
+            self._scored(reads, action, bias, greedy, temperature)
         if self._heat is not None:  # how often the brain gives this act on this moment
             self._quiet_vote = bias
             self._gave = (self._whole(len(action)) if greedy
@@ -8232,6 +8254,27 @@ class Brain:
         if not self._surprise_private:
             self._surprise_seen = None  # the stream has moved on
         return action
+
+    def _scored(
+        self, reads: list[np.ndarray], action: np.ndarray, bias: np.ndarray | None,
+        greedy: bool, temperature: float | Sequence[float] | np.ndarray | None,
+    ) -> None:
+        """What the act just issued says of each read of the episodic memory
+        (``EpisodicRecords.chose``), under the policy that drew it and at the scale of the
+        actor's own eligibility (``ActorCritic._nudged_groups``): the learner's temperature, or
+        a colder one the act was drawn at, over the temperature of each slot."""
+        episodic, agent = self._episodic, self.basal_ganglia
+        assert episodic is not None
+        if greedy or episodic.trust is None:
+            episodic.chose(reads, action, None)
+            return
+        state = agent.state
+        assert state is not None
+        heat = self._drawn(False, temperature)
+        base = min(float(self.learner.config.temperature), float(heat.min()))
+        episodic.chose(
+            reads, action, agent.probabilities(state, temperature, bias=bias), base / heat
+        )
 
     def _greedy(self, state: BrainState, code: np.ndarray, key: np.ndarray | None) -> np.ndarray:
         """The brain's complete greedy choice on a settled state: the action a greedy act on it
@@ -8883,7 +8926,14 @@ class Brain:
             if self.surprise is not None and not self._surprise_private:
                 # under the synapses that settle starts from, before the outcome moves them
                 read = self._residual_read(following, next_drive, carried, ~done)
-            report = self.basal_ganglia.learn(reward, done, next_drive, bootstrap, warm=warm)
+            agent = self.basal_ganglia
+            pace = None if episodic is None else agent._pace()  # before the outcome adds to its use
+            report = agent.learn(reward, done, next_drive, bootstrap, warm=warm)
+            if episodic is not None:  # the dopamine that stepped the actor steps the trust too
+                assert agent.dopamine is not None and pace is not None
+                episodic.learn_trust(
+                    agent.dopamine, done, rate=agent.config.eta * pace, decay=agent.config.decay
+                )
         except Exception:
             if memory is not None:
                 memory.take_values(memory_values)
@@ -9004,11 +9054,11 @@ class Brain:
 
     def parameters(self) -> int:
         """Actor/critic and consolidated weights (the episodic records' paid store with
-        ``memory_extinction``), the recall memory's address and position maps and the maps of
-        its options (anchor, relative, slope, gain), a learned code's tables, the maps of a
-        message's read, and with ``maturity`` its use and the place records' noise scales, with
-        ``memory_fade`` the records' depths and recent traces; per-stream transient storage is
-        additional."""
+        ``memory_extinction`` and the trust in each read of their vote), the recall memory's
+        address and position maps and the maps of its options (anchor, relative, slope, gain), a
+        learned code's tables, the maps of a message's read, and with ``maturity`` its use and
+        the place records' noise scales, with ``memory_fade`` the records' depths and recent
+        traces; per-stream transient storage is additional."""
         recall = self.recall
         paid = None if self._episodic is None else self._episodic.paid
         return (
@@ -9022,6 +9072,10 @@ class Brain:
             )
             + (0 if self.context_memory is None else self.context_memory.consolidated.size)
             + (0 if paid is None else paid.consolidated.size)
+            + (
+                0 if self._episodic is None or self._episodic.trust is None
+                else self._episodic.trust.size
+            )
             + (
                 0 if recall is None
                 else sum(sum(a.size for a in recall.head_map(h)) for h in range(recall.heads))
@@ -9131,6 +9185,8 @@ class Brain:
             features.append("recall_cache")
         if len(self.paid_counts):
             features.append("paid_keys")
+        if self._episodic is not None and self._episodic.trust is not None:
+            features.append("memory_trust")
         if (self.longterm is not None and self.longterm.strength) or (
                 isinstance(store, SynapticMemory) and bool(store.fade_keep)):
             features.append("strength")
@@ -9885,6 +9941,7 @@ class Brain:
                     paid=paid,
                     extinction=float(episodic.get("extinction", 0.0)),
                     hold=episodic.get("hold"),
+                    trust=data["episode/trust"] if "trust" in episodic else None,
                 )
                 result._episodic = records
                 for name in EpisodicRecords._STATE:
@@ -10505,6 +10562,10 @@ def _grown_checkpoint(
         name: _grown_settings(life_old["memories"].get(name), settings)
         for name, settings in life_new["memories"].items()
     }
+    voted = life_old["memories"].get("episodic")
+    if voted is not None and "trust" not in voted:  # saved before 0.110.1: its vote stays the mean
+        life["memories"]["episodic"].pop("trust", None)
+        data.pop("memories/episodic/trust", None)
     # the reservoir of episodes starts afresh, as the rows' does, and the paid acts of a rest;
     # so does each neuron's usual activity, which the new neurons have none of, with the usual
     # outcome counted beside it: the critic's constant keeps what that one is worth

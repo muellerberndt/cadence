@@ -57,10 +57,11 @@ def test_the_fixtures_cover_every_released_version_from_0_99_0():
     # 0.104.3 have none: the panel saves in them as in 0.104.0 and 0.104.4. 0.105.0 saves the
     # panel in 0.104.4's formats and features, with its continuations; 0.106.0, 0.106.1,
     # 0.107.0, 0.107.1, 0.108.0, 0.108.1 and 0.109.0 have none: they save the panel as 0.105.0
-    # does, formats, features, continuations and weights
+    # does, formats, features, continuations and weights. 0.110.0 composes another actor: five
+    # of its brains, its episodic vote (the plain mean of two reads) among them
     assert set(RELEASED) == {
         "0.99.0", "0.99.1", "0.100.0", "0.101.0", "0.102.0", "0.103.0", "0.103.1", "0.104.0",
-        "0.104.4", PREVIOUS
+        "0.104.4", PREVIOUS, "0.110.0"
     }
     assert set(RELEASED[PREVIOUS]["brains"]) == set(panel.PANEL)
     size = sum(path.stat().st_size for path in HERE.rglob("*") if path.is_file())
@@ -132,7 +133,7 @@ def test_a_file_of_a_later_format_is_refused_by_its_name(tmp_path):
 
 @pytest.mark.parametrize("name", sorted(panel.PANEL))
 def test_a_brain_without_the_new_options_saves_what_the_previous_release_reads(name, tmp_path):
-    brain = panel.compose(name)
+    brain = panel.earlier_vote(panel.compose(name))
     panel.life(brain, name)
     saved = panel.record(brain.save(tmp_path / f"{name}.npz"))
     assert saved["format"] in PREVIOUS_FORMATS
@@ -151,6 +152,17 @@ def test_a_brain_whose_cortex_reads_the_senses_names_its_feature(tmp_path):
         brain.act(np.full((1, 40), 0.5), greedy=True)
         saved = panel.record(brain.save(tmp_path / f"{reads}.npz"))
         assert saved == {"format": "cadence-brain/5", "features": ["cortex_reads"]}
+
+
+def test_a_vote_with_a_learned_trust_names_its_feature(tmp_path):
+    """The feature 0.110.0 and earlier refuse by name: their vote is the plain mean."""
+    brain = panel.compose("choice")
+    assert panel.record(brain.save(tmp_path / "trust.npz")) == {
+        "format": "cadence-brain/5", "features": ["memory_trust"]
+    }
+    assert panel.record(panel.earlier_vote(brain).save(tmp_path / "mean.npz")) == {
+        "format": "cadence-brain/1", "features": []
+    }
 
 
 def test_held_returns_and_a_map_read_as_a_sense_name_their_features(tmp_path):

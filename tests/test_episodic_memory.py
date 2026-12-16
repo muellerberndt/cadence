@@ -112,13 +112,158 @@ def test_a_record_votes_in_greedy_and_sampled_choices():
     assert voted[0, 1] > plain[0, 1]
 
 
-def test_the_vote_is_the_mean_of_the_place_and_the_context_records():
+def test_a_newborns_vote_is_the_mean_of_the_place_and_the_context_records():
     brain = episodic(3, 2, seed=3)
     x = one_hot(0, 3)
     brain.step(x, teacher=[1])
-    key = brain.memories["episodic"].key(x)
-    expected = 0.5 * (brain.hippocampus.recall(x) + brain.context_memory.recall(key))
-    np.testing.assert_allclose(brain.memories["episodic"].vote(x, key), expected)
+    records = brain.memories["episodic"]
+    key = records.key(x)
+    place_read, context_read = brain.hippocampus.recall(x), brain.context_memory.recall(key)
+    np.testing.assert_array_equal(records.trust, [0.5, 0.5])
+    np.testing.assert_allclose(records.vote(x, key), 0.5 * (place_read + context_read))
+    records.trust = np.array([0.5, 0.125])  # what the brain learned of each read weighs its vote
+    np.testing.assert_allclose(records.vote(x, key), 0.5 * place_read + 0.125 * context_read)
+    # what the memory expects stays in the units of one read
+    np.testing.assert_allclose(
+        records.expected(records.reads(x, key)), 0.8 * place_read + 0.2 * context_read
+    )
+    places = episodic(3, 2, seed=3, memory_context=0.0)
+    places.step(x, teacher=[1])
+    np.testing.assert_array_equal(places.memories["episodic"].trust, [1.0])
+    np.testing.assert_array_equal(
+        places.memories["episodic"].vote(x, None), places.hippocampus.recall(x)
+    )
+
+
+def test_an_outcome_moves_the_trust_in_the_read_that_spoke_for_the_act():
+    """The trust in each read steps as the actor's synapses do: the dopamine on the read's own
+    eligibility, what it held for the chosen action beyond the policy's choices on average."""
+    brain = episodic(2, 3, seed=4)
+    records = brain.memories["episodic"]
+    x = one_hot(0, 2)
+    for _ in range(3):  # the place records hold something to tell the actions apart
+        brain.step(x, teacher=[1])
+    brain.reset()
+    action = int(brain.act(x)[0])
+    key = records.decision
+    reads = records.reads(x, key)
+    p = brain.basal_ganglia.probabilities(brain.basal_ganglia.state, bias=records.vote(x, key))
+    score = np.array([read[0, action] - float(p[0] @ read[0]) for read in reads])
+    np.testing.assert_allclose(records.pending, score[None])
+    brain.learn(np.ones(1), np.zeros(1, bool), x)
+    config = brain.basal_ganglia.config
+    delta = brain.basal_ganglia.dopamine
+    expected = 0.5 + config.eta * delta[0] * score / (1.0 + score @ score)
+    np.testing.assert_allclose(records.trust, expected - max(expected.sum() - 1.0, 0.0) / 2)
+    assert records.pending is None
+    np.testing.assert_allclose(records.trace, score[None])  # the eligibility of the next outcomes
+    brain.act(x)
+    later = records.pending.copy()
+    brain.learn(np.zeros(1), np.ones(1, bool), x)
+    assert not records.trace.any() and later.shape == (1, 2)  # a finished stream forgets it
+    trust = records.trust.copy()
+    brain.act(x, greedy=True)  # a best guess explores nothing
+    assert records.pending is None
+    np.testing.assert_array_equal(records.trust, trust)
+    for dopamine, total in ((-9.0, 0.0), (9.0, 1.0)):  # it falls to nothing and adds up to one
+        for _ in range(200):
+            records.chose(reads, np.array([1]), np.array([[0.5, 0.0, 0.5]]))
+            records.learn_trust(np.array([dopamine]), np.array([False]), rate=1.0, decay=0.0)
+            assert (records.trust >= 0.0).all() and records.trust.sum() <= 1.0 + 1e-12
+        assert records.trust.sum() == pytest.approx(total)
+
+
+def test_the_trust_of_several_slots_and_streams_is_one_mean_step():
+    records = episodic(2, 4, slots=2, seed=5).memories["episodic"]
+    reads = [np.array([[1.0, 0.0, 0.0, 2.0], [0.0, 0.0, 0.0, 0.0]]), np.zeros((2, 4))]
+    p = np.full((2, 2, 2), 0.5)
+    # two slots of two actions; the second is drawn at twice the temperature of the first
+    records.chose(reads, np.array([[0, 1], [1, 0]]), p, np.array([1.0, 0.5]))
+    np.testing.assert_allclose(records.pending, [[0.5 + 0.5 * 1.0, 0.0], [0.0, 0.0]])
+    records.learn_trust(np.array([2.0, 5.0]), np.zeros(2, bool), rate=0.1, decay=0.5)
+    step = 0.1 * (2.0 * 1.0 / 2.0) / 2  # the second stream's reads told it nothing
+    # a step past one in all ends at the nearest trust that adds up to one
+    np.testing.assert_allclose(records.trust, [0.5 + step / 2, 0.5 - step / 2])
+    records.fade(0.5, np.array([False, True]))
+    np.testing.assert_allclose(records.trace, [[0.5, 0.0], [0.0, 0.0]])
+
+
+def test_the_trust_steps_at_the_pace_the_actors_synapses_took(monkeypatch):
+    """With ``maturity`` every step shrinks with use: an outcome moves the trust at the pace it
+    moved the synapses at, not at the pace it leaves for the next one."""
+    brain = episodic(3, 2, seed=12, maturity=True, maturity_scale=1e-4)
+    agent, records, x = brain.basal_ganglia, brain.memories["episodic"], one_hot(0, 3)
+    actor_rates, learn_trust, taken, pairs = agent._rates, records.learn_trust, [], []
+
+    def rates():
+        taken.append(actor_rates())
+        return taken[-1]
+
+    def seen(*args, rate, decay):
+        pairs.append((rate, taken[-1][0]))
+        learn_trust(*args, rate=rate, decay=decay)
+
+    monkeypatch.setattr(agent, "_rates", rates)
+    monkeypatch.setattr(records, "learn_trust", seen)
+    brain.step(x)
+    for t in range(4):
+        brain.step(x, reward=[float(t % 2 == 0)])
+    assert len(pairs) == 4 and pairs[-1][0] < 0.5 * pairs[0][0]  # the brain matured
+    for of_the_trust, of_the_synapses in pairs:
+        assert of_the_trust == of_the_synapses
+
+
+def test_a_trust_set_by_hand_is_checked(tmp_path):
+    """The trust of a living brain can be set. Numbers a saved file could not hold are refused
+    and the old ones stay; None is the plain mean, with no eligibility left to save."""
+    brain, x = episodic(3, 2, seed=12), one_hot(0, 3)
+    brain.step(x)
+    brain.step(x, reward=[1.0])
+    records = brain.memories["episodic"]
+    kept = records.trust
+    for wrong in ([1.0], [0.5, 0.5, 0.0], [[0.5, 0.5]], 0.5, [0.75, 0.75], [1.5, -0.5],
+                  [np.nan, 0.5]):
+        with pytest.raises(ValueError, match="2 here"):
+            records.trust = wrong
+        assert records.trust is kept
+    with pytest.raises(ValueError, match="1 here"):
+        episodic(3, 2, seed=12, memory_context=0.0).memories["episodic"].trust = [0.5, 0.5]
+    records.trust = [0.25, 0.5]
+    np.testing.assert_array_equal(records.trust, [0.25, 0.5])
+    assert records.trace is not None and records.pending is not None
+    records.trust = None
+    assert records.trace is None and records.pending is None
+    resumed = cd.Brain.load(brain.save(tmp_path / "mean.npz"))
+    assert resumed.memories["episodic"].trust is None
+
+
+def test_a_brain_whose_moments_stand_alone_comes_to_read_the_place():
+    """cadence#432: in a world of independent moments the context records and the replay into
+    them speak for no action in particular. The plain mean of the two reads kept the brain below
+    one without a vote; a learned trust leaves the context and follows the place."""
+    actions = 6
+
+    def lived(trusted: bool) -> tuple[float, cd.Brain]:
+        brain = cd.Brain.compose(8, actions, modules=(16,), seed=1, recall=False,
+                                 memory_choice=True)
+        if not trusted:
+            brain.memories["episodic"].trust = None
+        rng = np.random.default_rng(1)
+        reward, hits = None, []
+        for _ in range(1200):
+            right = int(rng.integers(actions))
+            x = rng.uniform(0, 0.2, (1, 8))
+            x[0, right] = 1.0
+            action = brain.step(x) if reward is None else brain.step(x, reward=reward, done=[False])
+            hits.append(int(action[0]) == right)
+            reward = [float(hits[-1])]
+        return float(np.mean(hits[-400:])), brain
+
+    learned, brain = lived(True)
+    plain, _ = lived(False)
+    place_trust, context_trust = brain.memories["episodic"].trust
+    assert place_trust > 0.8 and context_trust < 0.2, (place_trust, context_trust)
+    assert learned > plain + 0.15, (learned, plain)
 
 
 def test_a_demonstration_outlives_a_zero_outcome_in_the_middle_of_an_attempt():
@@ -318,8 +463,8 @@ def test_a_saved_episodic_brain_continues_exactly(tmp_path):
     np.testing.assert_array_equal(copy.memories["episodic"].context, brain.memories["episodic"].context)
     np.testing.assert_array_equal(copy.memories["episodic"].decision, brain.memories["episodic"].decision)
     assert len(copy.memories["episodic"].paths[0]) == len(brain.memories["episodic"].paths[0])
-    for t in range(6):
-        reward, done = [float(t == 5)], [t == 5]
+    for t in range(12):
+        reward, done = [float(t % 3 == 2)], [t == 5]
         np.testing.assert_array_equal(
             brain.step(one_hot(t % 2, 3), reward=reward, done=done),
             copy.step(one_hot(t % 2, 3), reward=reward, done=done),
@@ -328,16 +473,62 @@ def test_a_saved_episodic_brain_continues_exactly(tmp_path):
         np.testing.assert_allclose(
             getattr(copy, name).consolidated, getattr(brain, name).consolidated
         )
+    for name in ("trust", "trace"):
+        np.testing.assert_array_equal(
+            getattr(copy.memories["episodic"], name), getattr(brain.memories["episodic"], name)
+        )
+    assert (brain.memories["episodic"].trust != 0.5).any()
+    assert brain.describe()["memories"]["episodic"]["trust"] == "learned"  # the rule, no number
     meta = metadata(np.load(path))
-    assert meta["format"] == "cadence-brain/1"
+    assert meta["format"] == "cadence-brain/5" and meta["features"] == ["memory_trust"]
     places = episodic(3, 2, seed=10, memory_context=0.0)
     places.step(one_hot(0, 3))
     resumed = cd.Brain.load(places.save(tmp_path / "places.npz"))
     assert resumed.context_memory is None and resumed.memory_choice
+    np.testing.assert_array_equal(resumed.memories["episodic"].trust, [1.0])
+    np.testing.assert_array_equal(
+        resumed.memories["episodic"].pending, places.memories["episodic"].pending
+    )
     released = cd.Brain.compose(3, 2, seed=10, recall=False)
     released.act(one_hot(0, 3))
     meta = metadata(np.load(released.save(tmp_path / "released.npz")))
     assert meta["format"] == "cadence-brain/1" and "episodic" not in meta
+
+
+def test_a_brain_saved_before_the_trust_keeps_the_plain_mean(tmp_path):
+    """A file of 0.110.0 or earlier names no trust: the brain it holds goes on voting by the mean
+    of its two reads, no outcome moves that, and it saves the file those releases read."""
+    brain = episodic(3, 2, seed=12)
+    brain.memories["episodic"].trust = None
+    x = one_hot(0, 3)
+    for t in range(6):
+        brain.step(x, reward=None if t == 0 else [1.0])
+    path = brain.save(tmp_path / "before.npz")
+    meta = metadata(np.load(path))
+    assert meta["format"] == "cadence-brain/1" and "features" not in meta
+    for later in (cd.Brain.load(path), brain.grow(recall=True)):
+        records = later.memories["episodic"]
+        assert records.trust is None and records.trace is None and records.pending is None
+        key = records.key(x)
+        mean = 0.5 * (later.hippocampus.recall(x) + later.context_memory.recall(key))
+        np.testing.assert_array_equal(records.vote(x, key), mean)
+    assert "trust" not in metadata(np.load(path))["episodic"]
+    assert not any(name.endswith("/trust") for name in np.load(path).files)
+    adopted = cd.Brain.load(path)  # given the newborn's trust, it learns from then on
+    adopted.memories["episodic"].trust = np.array([0.5, 0.5])
+    for t in range(6):
+        adopted.step(x, reward=[float(t % 2)])
+    learned = adopted.memories["episodic"].trust
+    assert (learned != 0.5).any()
+    again = cd.Brain.load(adopted.save(tmp_path / "adopted.npz"))
+    np.testing.assert_array_equal(again.memories["episodic"].trust, learned)
+
+
+def test_a_brain_that_grows_keeps_what_it_learned_of_its_reads():
+    brain = episodic(3, 2, seed=12)
+    brain.memories["episodic"].trust = np.array([0.75, 0.125])
+    grown = brain.grow(recall=True)
+    np.testing.assert_array_equal(grown.memories["episodic"].trust, [0.75, 0.125])
 
 
 def test_a_calm_brain_records_the_outcome_that_woke_it():
@@ -387,7 +578,10 @@ def test_a_choosing_memory_is_not_read_into_the_drive(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "tamper", ["no_context_store", "wide_place_key", "long_path", "no_guess", "odd_guess"]
+    "tamper",
+    ["no_context_store", "wide_place_key", "long_path", "no_guess", "odd_guess", "wide_trust",
+     "heavy_trust", "one_trust", "lost_trust", "unnamed_trust", "eligibility_without_trust",
+     "narrow_eligibility", "eligibility_of_two", "scores_of_two", "wrapping_trust"],
 )
 def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
     brain = episodic(3, 2, seed=15)
@@ -405,6 +599,26 @@ def test_a_corrupt_episodic_checkpoint_is_refused(tmp_path, tamper):
         del data["episode/path/guess"]
     elif tamper == "odd_guess":
         data["episode/path/guess"] = data["episode/path/guess"] + 2.0
+    elif tamper == "wide_trust":
+        data["episode/trust"] = np.array([1.5, -0.5])
+    elif tamper == "heavy_trust":
+        data["episode/trust"] = np.array([0.75, 0.75])
+    elif tamper == "wrapping_trust":  # whole numbers whose sum passes the largest one
+        data["episode/trust"] = np.full(2, np.iinfo(np.int64).max)
+    elif tamper == "one_trust":
+        data["episode/trust"] = data["episode/trust"][:1]
+    elif tamper == "lost_trust":
+        del data["episode/trust"]
+    elif tamper in ("unnamed_trust", "eligibility_without_trust"):
+        del meta["episodic"]["trust"], meta["features"]
+        meta["format"] = "cadence-brain/1"
+        if tamper == "eligibility_without_trust":
+            del data["episode/trust"]
+    elif tamper == "narrow_eligibility":
+        data["episode/trace"] = data["episode/trace"][:, :1]
+    elif tamper in ("eligibility_of_two", "scores_of_two"):  # the brain lived one stream
+        name = "episode/trace" if tamper == "eligibility_of_two" else "episode/pending"
+        data[name] = np.repeat(data[name], 2, axis=0)
     else:
         data["episode/path/lengths"] = data["episode/path/lengths"] + 20
     data["generic"] = np.array(json.dumps(meta))

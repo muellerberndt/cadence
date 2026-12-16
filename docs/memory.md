@@ -236,7 +236,7 @@ a training setting ([curriculum and rehearsal](teach.md#curriculum-and-rehearsal
 | Efference copy | no | `efference_amplitude=1.0` | a fading one-hot of the commands issued | none | after each issued act | no | [below](#efference-copy) |
 | Heard history | yes, one block of decay 0 | `history_decays=()` removes it; `history_decays=(0.2, 0.8)` | the observations as heard, one fading block per decay | none | after each act and each moment `wait` senses | no | [below](#heard-history) |
 | Associative store | yes | `episodic=False` removes it | one value per action per situation, in reward units | observation code | each outcome of the chosen action | yes | [below](#associative-store-the-hippocampus) |
-| Episodic memory | no | `memory_choice=True` | place and context records that vote in the choice | observation code, and code with the temporal context | known outcomes, demonstrations, replay of the path to a reward | records yes, context no | [below](#episodic-memory-what-happened-in-this-situation-before) |
+| Episodic memory | no | `memory_choice=True` | place and context records that vote in the choice | observation code, and code with the temporal context | known outcomes, demonstrations, replay of the path to a reward | records and trust yes, context no | [below](#episodic-memory-what-happened-in-this-situation-before) |
 | Recall memory | yes | `recall=False` removes it; `attention=True` selects its learned-code contextual recipe | the stream's recent moments as slots, and a learned address map | observation code | a slot per moment; the map at lessons | map yes, slots no | [below](#the-recall-memory-in-full) |
 | Learned code | no | `learned_code=units` | a dictionary, a predictor and thresholds: the code region's synapses and biases | none | every accepted moment, by local rules | yes | [the learned code](senses.md#the-learned-code) |
 | Learned weights | yes | learning rates of zero freeze them | synapse scales and biases, actor and critic | none | lessons, and outcomes (aroused ones under `live`) | yes | [the free/nudged rule](settling.md#learning-the-freenudged-rule) |
@@ -271,7 +271,8 @@ Memories have three lifetimes:
 
 - **Per stream**, cleared by `reset()` and by an ended episode: the working trace, efference
   copy, heard history, recall slots and actor eligibility.
-- **Across resets**: the associative and episodic records and the recall address map.
+- **Across resets**: the associative and episodic records, the trust in each read of the
+  episodic vote and the recall address map.
 - **Permanent until learning changes them**: the learned weights.
 
 The per-stream traces advance at every moment. Under
@@ -3042,10 +3043,10 @@ cortex ([when to turn it on](#when-to-turn-it-on)).
 ### How it works
 
 ```text
-observation now ─────────────────────► place records ───┐
-seen and done before ─┐                                  ├─► mean ─► vote ─┐
-observation now ──────┴─► temporal context ─► context records ─┘           ├─► softmax ─► action
-observation now ─► settle ─► motor readout ─────────────────────────────────┘
+observation now ─────────────────────► place records × trust ──────────┐
+seen and done before ─┐                                                ├─► vote ─┐
+observation now ──────┴─► temporal context ─► context records × trust ─┘         ├─► softmax ─► action
+observation now ─► settle ─► motor readout ──────────────────────────────────────┘
 ```
 
 - **Two keys.** Each record is kept twice. `brain.hippocampus` holds the place records, keyed
@@ -3078,10 +3079,22 @@ observation now ─► settle ─► motor readout ─────────�
     what the memory expected of the paid decision): into each decision's context record, and
     into its place record only as far as the decision was an exploration rather than the
     brain's best guess. An expected reward replays nothing.
-- **The vote.** At every choice, greedy or sampled, the mean of the place and the context reads
-  is added to the motor readout before the softmax. The vote never enters the drive, so the
-  settle is unchanged. The cortex learns from the actions taken, so what the memory chose and
-  what paid consolidates into its synapses over time.
+- **The vote.** At every choice, greedy or sampled, the place read and the context read, each
+  times the trust the brain has learned in it, are added to the motor readout before the softmax.
+  The vote never enters the drive, so the settle is unchanged. The cortex learns from the actions
+  taken, so what the memory chose and what paid consolidates into its synapses over time.
+- **The trust in each read is learned from reward.** A newborn trusts both reads by half, their
+  plain mean. An outcome moves the trust in a read by the dopamine on how much more that read
+  held for the chosen action than for the policy's choices on average, with the actor's rate and
+  eligibility trace (`actor_eta`). So the brain finds out which kind of record its world rewards:
+  where every moment stands alone it comes to vote by the place, where the right action lies in
+  what came before, by the context, and where the records mislead it leans on both less. The two
+  add up to 1 at most, so a vote that has been right for long still leaves a chance to the
+  other actions, and the brain finds out when their pay has changed. Only sampled acts move the
+  trust: lessons and greedy acts leave it as it is. Read it at
+  `brain.memories["episodic"].trust` (place, context). A brain saved by 0.110.0 or earlier has
+  `None` there and keeps the plain mean; assign `np.array([0.5, 0.5])` (`np.array([1.0])` where
+  `memory_context=0` keeps the place records alone) and it learns from then on.
 - **Two speeds.** Each store is a [`SynapticMemory`](#associative-store-the-hippocampus).
   A write corrects the stream's record halfway at once (`memory_rate` 0.5), a correction that
   fades by 0.9 per later write. The record all streams share, which `reset` keeps, moves by
@@ -3113,7 +3126,7 @@ All of these are construction settings; `retune` refuses them.
 | Setting | With `memory_choice=True` | Change it when |
 | --- | --- | --- |
 | `memory_choice` | `True` (founder `False`) | `False` keeps the [associative store](#associative-store-the-hippocampus), keyed by the senses and read into the motor drive |
-| `memory_context` | `0.5` | Raise toward 1 (exclusive) when the answer depends on what came long before; lower when history does not matter; 0 keeps the place records alone and builds no `context_memory` |
+| `memory_context` | `0.5` | Raise toward 1 (exclusive) when the answer depends on what came long before, lower when on the last moment alone; 0 keeps the place records alone and builds no `context_memory` |
 | `memory_context_hold` | `None` | `"unchanged"` for stages that look alike where a miss leaves the observation as it was; `"punished"` where the world charges for misses ([the context hold](#stages-that-look-alike-the-context-hold)) |
 | `memory_extinction` | `0` (off) | Set it (0.5) when a paid action can stop paying without a punishment, a reversal whose failures pay 0 ([extinction](#a-paid-action-that-stops-paying-extinction)). The rule is Sean McClane's |
 
@@ -3160,25 +3173,39 @@ show](reward.md#a-cue-the-answer-does-not-show) the recall memory is enough. It 
 cells by the actions, so a brain holds about twice the parameters of one without, and a life takes 1.3 to
 1.5 times as long.
 
-Leave it off where the history does not matter, and compare against the composition without it
-on the task. The mechanism contracts are in
-[`tests/test_episodic_memory.py`](../tests/test_episodic_memory.py) (writes, replay, the
-temporal context recalling a cue that is gone) and
+In a life that is never cut into episodes ([the chamber](../benchmarks/continuing_life/README.md#with-the-episodic-vote),
+ten founders), the mean payment of the last 1,000 moments:
+
+| World | Through | Without the vote | With it |
+| --- | --- | --- | --- |
+| a chain of five steps paid at its end | `step` | .058 | .080 |
+| | `live` | .115 | .154 |
+| two acts in turn | `step` | .442 | .488 |
+| | `live` | .464 | .445 |
+| a lookup, every moment on its own | `step` | .732 | .814 |
+| | `live` | .974 | .875 |
+
+Leave the vote off in a `live` brain whose moments stand on their own.
+
+Compare against the composition without it on the task. The mechanism contracts are in
+[`tests/test_episodic_memory.py`](../tests/test_episodic_memory.py) (writes, replay, the trust
+in each read, the temporal context recalling a cue that is gone) and
 [`tests/test_episodic_policy.py`](../tests/test_episodic_policy.py) (the one-choice rule).
 
 ### A paid action that stops paying: extinction
 
 The vote holds an old action after it stops paying, where its failures pay 0: an unmarked zero
 outcome in the middle of an attempt writes nothing, and replay only adds credit. In a two-armed bandit
-through `live` whose paying arm moves ([extinction](../benchmarks/extinction/README.md)), 11 lives of 24
+through `live` whose paying arm moves ([extinction](../benchmarks/extinction/README.md)), 12 lives of 24
 learn the new arm with the vote, and 24 of 24 with `memory_extinction=0.5` beside it, after a median of
-31 trials; when the first arm pays again they are back in 2.
+31 trials; when the first arm pays again they are back in 1.
 
-With the setting, a zero outcome writes a learned zero for the chosen action where the
-records' vote for it and its direct payment in this place both reach the setting. Only a known
-outcome with a reward is a direct payment; replayed and demonstrated credit is never
-extinguished. The rule reads the place: where one observation stands for several situations,
-an action paid in one of them meets zeros in the others and is extinguished there as well.
+With the setting, a zero outcome writes a learned zero for the chosen action where what the
+records expect of it (the mean of the two reads, each by its trust) and its direct payment in
+this place both reach the setting. Only a known outcome with a reward is a direct payment;
+replayed and demonstrated credit is never extinguished. The rule reads the place: where one
+observation stands for several situations, an action paid in one of them meets zeros in the
+others and is extinguished there as well.
 
 Other remedies and their limits:
 
@@ -3212,10 +3239,10 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
 
 | Chain | Arm | Clean greedy passes | Sampled success |
 | --- | --- | --- | --- |
-| stages look alike, a miss changes nothing | `"unchanged"` against none | 47 of 96 against 19 | .86 against .74 |
+| stages look alike, a miss changes nothing | `"unchanged"` against none | 89 of 96 against 46 | .97 against .85 |
 | every stage observed | `"unchanged"` against none | 96 of 96 against 96 | 1.00 against 1.00 |
-| the right action changes nothing visible | `"unchanged"` against none | 2 of 96 against 10 | .36 against .71 |
-| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 20 of 48 against 13 | .54 against .56 |
+| the right action changes nothing visible | `"unchanged"` against none | 2 of 96 against 9 | .52 against .69 |
+| the right action changes nothing visible, misses cost .05 | `"punished"` against the cost alone | 26 of 48 against 18 | .70 against .68 |
 
 ### Episodic limits
 
@@ -3223,8 +3250,10 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
   correlated keys interfere, as in every delta-rule store.
 - The keys are not learned: the memory recalls the same place and the same context, and does
   not discover which part of a history matters.
-- Where history matters, the place records of aliased moments average over histories and
-  halve the context records' share of the vote.
+- Where history matters, the place records of aliased moments average over histories, and the
+  trust in them falls only as outcomes are learned from. A calm `live` brain learns from few, and
+  its trust stays near the newborn's halves.
+- Each kind of record has one trust for the whole brain: tasks that need different reads share it.
 - Records are in reward units: rewards of a very different size weigh the vote more or less
   against the readout. `memory_amplitude` scales the read.
 - A record that paid is not extinguished by failures that pay nothing unless

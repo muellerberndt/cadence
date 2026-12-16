@@ -122,4 +122,4 @@ __all__ = [
     "load_module",
 ]
 
-__version__ = "0.110.0"
+__version__ = "0.110.1"

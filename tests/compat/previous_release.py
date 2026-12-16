@@ -9,9 +9,11 @@ them under the previous release: each brain of the panel loads and continues wit
 actions and weights to the bit. The panel is composed with the actor every release up to 0.109.0
 holds (``panel.earlier_actor``); a brain composed with this version's own actor, whose step is
 taken about the usual (``centred``, 0.110.0), is refused by each of them: its critic reads more
-regions than theirs. CI also reads the 0.109.0, 0.108.1, 0.108.0, 0.107.1, 0.107.0, 0.106.1,
-0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with the current wheel. 0.104.1 to 0.104.4 read the
-two features introduced in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
+regions than theirs. An episodic vote is the plain mean every release up to 0.110.0 holds
+(``panel.earlier_vote``); one with a learned trust in its reads (``memory_trust``, 0.110.1) is
+refused by each of them by feature name. CI also reads the 0.110.0, 0.109.0, 0.108.1, 0.108.0,
+0.107.1, 0.107.0, 0.106.1, 0.105.0, 0.104.4, 0.104.3 and 0.104.2 panels with the current wheel.
+0.104.1 to 0.104.4 read the two features introduced in 0.104.1. 0.104.0 refuses a brain that teaches surprise by slot by feature name, its learner
 by checkpoint format, and a brain with a sensory projection beside a learned code by its
 connectome. Every 0.104 release refuses a brain with held returns (``returns``) and a brain
 that reads its map as a sense (``map_read``), both introduced in 0.105.0, by feature name. 0.105.0 and earlier refuse a brain
@@ -108,12 +110,19 @@ def journal() -> cd.Brain:
     return brain
 
 
+def trusts_reads() -> bool:
+    """Whether this version's episodic vote learns a trust in each read (``memory_trust``)."""
+    from cadence import generic
+
+    return "memory_trust" in generic.FEATURES
+
+
 def save(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     table = {"version": cd.__version__, "brains": {}}
     for name in sorted(panel.PANEL):
         path = directory / f"{name}.npz"
-        brain = panel.compose(name, **ACTOR)
+        brain = panel.earlier_vote(panel.compose(name, **ACTOR))
         panel.life(brain, name)
         brain.save(path)
         loaded = cd.Brain.load(path)
@@ -170,6 +179,10 @@ def save(directory: Path) -> None:
         bound_with_question().save(directory / "bound_question.npz")
     if keys_journal():
         journal().save(directory / "paid_keys.npz")
+    if trusts_reads():  # this version's own vote, with the actor every reader here holds
+        voter = panel.compose("choice", **ACTOR)
+        panel.life(voter, "choice")
+        voter.save(directory / "memory_trust.npz")
     if ACTOR:  # this version's own actor, after a life; with its continuation
         own = panel.compose("default")
         panel.life(own, "default")
@@ -301,6 +314,19 @@ def load(directory: Path) -> None:
                     failures.append(f"paid_keys: not refused by feature name: {error}")
             else:
                 failures.append("paid_keys: previous release silently loaded the feature")
+    path = directory / "memory_trust.npz"
+    if path.exists():
+        if trusts_reads():
+            if len(cd.Brain.load(path).memories["episodic"].trust) != 2:
+                failures.append("memory_trust: the trust in the two reads did not come back")
+        else:
+            try:
+                cd.Brain.load(path)
+            except ValueError as error:
+                if "feature 'memory_trust'" not in str(error):
+                    failures.append(f"memory_trust: not refused by feature name: {error}")
+            else:
+                failures.append("memory_trust: previous release silently loaded the feature")
     if failures:
         raise SystemExit("\n".join(failures))
     print(

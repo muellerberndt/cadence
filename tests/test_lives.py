@@ -127,6 +127,10 @@ def test_each_life_on_a_device_follows_its_lone_brain_in_float64(device, composi
         for i in range(6)
     )
     assert moved > 0.02  # the lives learned (about 0.04 at the composed actor step of 0.1)
+    np.testing.assert_allclose(  # the latest outcome's dopamine, one number per life
+        lives.brain.basal_ganglia.dopamine,
+        [float(brain.basal_ganglia.dopamine[0]) for brain in brains], rtol=0, atol=1e-9,
+    )
 
 
 @pytest.mark.parametrize(

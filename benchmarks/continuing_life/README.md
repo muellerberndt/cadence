@@ -44,6 +44,40 @@ arousal and a need of 0.8 of the world's optimum, twice the moments), founders 1
 `lookup` 0.974 (0.927 to 1.000), `forage` 0.464 (0.386 to 0.500), `chain` 0.115 (0.023 to 0.161). With the
 want's heat on the unmet need as well, as it was until 0.109.0, the same lives make 0.791, 0.211 and 0.029.
 
+## With the episodic vote
+
+`memory_choice=True` beside the composed brain (the arms `vote` and `live_vote`), founders 1 to 10, mean
+and range of the payment of the last 1,000 moments. 0.110.0 counted the place read and the context read
+of its records by half each; 0.110.1 learns [how far to trust each](../../docs/memory.md#how-it-works):
+
+| World | Through | Without the vote | The plain mean (0.110.0) | The learned trust (0.110.1) |
+| --- | --- | --- | --- | --- |
+| `lookup` | `step` | 0.732 (0.694 to 0.756) | 0.470 (0.295 to 0.635) | 0.814 (0.744 to 0.882) |
+| | `live` | 0.974 (0.927 to 1.000) | 0.648 (0.442 to 0.743) | 0.875 (0.754 to 0.960) |
+| `forage` | `step` | 0.442 (0.417 to 0.463) | 0.488 (0.482 to 0.490) | 0.488 (0.480 to 0.494) |
+| | `live` | 0.464 (0.386 to 0.500) | 0.451 (0.399 to 0.498) | 0.445 (0.385 to 0.497) |
+| `chain` | `step` | 0.058 (0.025 to 0.117) | 0.073 (0.023 to 0.139) | 0.080 (0.027 to 0.143) |
+| | `live` | 0.115 (0.023 to 0.161) | 0.150 (0.135 to 0.164) | 0.154 (0.143 to 0.166) |
+
+On `lookup` the context of a moment says nothing about its answer. The trust learns that through
+`step`, where it ends at the place read alone; through `live` a calm brain learns from few outcomes,
+the trust stays near the newborn's halves, and the vote costs.
+
+The vote's other readings on the same two releases, the first two rows on 24 fresh seeds (61 to 84), the
+rest on the founders and seeds of each chamber:
+
+| Reading | The plain mean (0.110.0) | The learned trust (0.110.1) |
+| --- | --- | --- |
+| the lookup of [#432](https://github.com/muellerberndt/cadence/issues/432), 11 situations, misses pay 0: right answers in the last 1,000 moments of 4,000 (0.60 without the vote) | 0.40 | 0.70 |
+| a chain of four steps paid at its end, no attempt marked, through `step`: completions in 1,000 moments | 179 | 188 |
+| [odour nursery](../reversal/README.md) through `live`: lives passing every check, of 24 | 19 | 21 |
+| the same, every outcome learned | 16 | 21 |
+| [two cues](../credit/README.md), one answer, 0, 1 and 2 events between: founders at .90, of 12 | 12, 7, 0 | 12, 12, 2 |
+| [key-door nursery](../keydoor/README.md) through `live`: lives, of 24 | 24 | 24 |
+| [delayed credit](../delayed_credit/README.md), the key-door and the T-maze 10 moments late: founders, of 12 | 12, 12 | 12, 12 |
+
+The extinction and the chains of the context key are in the table below.
+
 ## Every reward chamber on 0.110.0
 
 The composed reward step of 0.110.0 is taken about each neuron's usual activity and over the energy
@@ -59,12 +93,12 @@ chamber's own protocol, on the same founders and seeds for every brain, one core
 | [Delayed response](../credit/README.md#preservation) | seeds, of 24 | 21 | 17 | 24 |
 | [Key-door nursery](../keydoor/README.md), `live`, the critic at 0.3 | lives, of 24 | | 22 | 22 |
 | The same, the critic at the protocol's 5 | the same | 15 | 19 | 18 |
-| [Extinction](../extinction/README.md), failures pay 0 | reversals learned, of 24 | 3 | 11 | |
+| [Extinction](../extinction/README.md), failures pay 0 | reversals learned, of 24 | 3 | 12 | |
 | The same with `memory_extinction=0.5` | the same; median lag | 18; 72 to 87 | 24; 31 | |
-| [Chains](../context_key/README.md) whose stages look alike | passes of 96, the hold against none | 38 against 13 | 47 against 19 | |
+| [Chains](../context_key/README.md) whose stages look alike | passes of 96, the hold against none | 38 against 13 | 89 against 46 | |
 | Chains whose stages show | the same | 95 against 95 | 96 against 96 | |
-| Chains whose right action changes nothing visible | the same | 0 against 3 | 2 against 10 | |
-| The same, misses cost 0.05 | passes of 48, `"punished"` against none | 18 against 10 | 20 against 13 | |
+| Chains whose right action changes nothing visible | the same | 0 against 3 | 2 against 9 | |
+| The same, misses cost 0.05 | passes of 48, `"punished"` against none | 18 against 10 | 26 against 18 | |
 | [Two cues](../credit/README.md), one answer, 0, 1 and 2 events between | founders at .90, of 12 | 6, 6, 6 of 6 | 12, 12, 9 | |
 | The same without the recall memory | the same | 1 of 18, 0 of 6, 0 of 6 | 2, 0, 0 | 10, 2, 0 |
 | [Delayed credit](../delayed_credit/README.md), the key-door 10 and 50 moments late | founders at .90 after 4,096 episodes, of 12 | 12, 11 | 11, 1 | 12, 4 |
@@ -77,7 +111,10 @@ chamber's own protocol, on the same founders and seeds for every brain, one core
 | [Night replay](../replay/README.md) after 40 and 144 decisions | cue agreement after the night | 1.00, 1.00 | 1.00, 1.00 | |
 | [Aim](../actor_latch/README.md), fresh founders | return of the last quarter; founders above the newborn | +0.646; 5 of 6 | +0.905; 6 of 6 | |
 
-An empty cell was not read. The forager's two columns come from two sets of taught brains: their
+An empty cell was not read. The rows of the extinction and of the chains are the [episodic
+vote](../../docs/memory.md#how-it-works)'s, read on 0.110.1, whose vote learns how far to trust each of its
+two reads; the plain mean of 0.110.0 read 11 and 24 (lag 31), 47 against 19, 96 against 96, 2 against 10
+and 20 against 13. The forager's two columns come from two sets of taught brains: their
 frozen twins eat 5.77 and 6.29. `preservation.py` of the two-cue chamber reads the first seven rows
 (`--settings '{"apical": 0.1, "actor_eta": 0.3, "actor_eta_bias": 0.03}'` for the last column).
 
@@ -88,5 +125,5 @@ PYTHONPATH=src python benchmarks/continuing_life/run.py forage composed 1
 ```
 
 Arms: `composed`, `quiet` (`apical=0.1` at the composed rates), `quiet_fast` (*Quiet* above),
-`composed_step1`, `live`, `linear`, `qtable`. A line prints the mean payment of the
+`composed_step1`, `vote`, `live`, `live_vote`, `linear`, `qtable`. A line prints the mean payment of the
 last 1,000 moments and the curve by 500 moments.

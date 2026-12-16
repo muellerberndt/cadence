@@ -478,7 +478,7 @@ episodes at .90 or better after 2,048 episodes, by the events between the cue an
 | Brain | None | One | Two |
 | --- | --- | --- | --- |
 | As composed: its recall memory carries the cue | 12 | 12 | 9 |
-| `recall=False, memory_choice=True` | 12 | 7 | 0 |
+| `recall=False, memory_choice=True` | 12 | 12 | 2 |
 | `recall=False, apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | 10 | 2 | 0 |
 | `recall=False` | 2 | 0 | 0 |
 
