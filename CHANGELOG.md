@@ -30,6 +30,18 @@
 - **`ActorCritic.dopamine`**: the latest outcome's dopamine, one number per stream, None before
   the first.
 
+### Documentation
+
+- **When to stop teaching a brain that acts for itself** (#433,
+  [docs/teach.md](docs/teach.md#teach-on-the-brains-own-path)). A lesson after a life that already
+  succeeded can take the skill away, so teach only after a life that failed, and end the school once
+  enough lives in a row succeeded. On a Stone Age survival game twelve fresh founders of twelve then
+  reach its last day, in 596 of 600 lives without a lesson, where a school of 22 lives with a lesson
+  after every one left four of twelve short of 45 in 50.
+- **A spider that learns from reward alone lives awake**
+  ([docs/life.md](docs/life.md#learning-during-a-continuing-life)): twenty-four newborns of twenty-four
+  learned to walk and to go where they are sent, with the arousal's threshold at 0.
+
 ## 0.110.0 - 2026-12-16
 
 ### Changed

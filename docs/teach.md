@@ -527,6 +527,41 @@ heard = bank.correct(pupil, own, (own[:, 0] > 0.5).astype(int))
 assert heard["streams"] == 4
 ```
 
+**Leave a policy that works alone.** At the `"deep"` point a lesson moves a synapse about as far
+when the answer is nearly right as when it is wrong, so a lesson given after the brain has the skill
+can take it away again. Teach after a life of the brain's own only if that life failed, and end the
+school once enough lives in a row succeeded. The weights that passed are then the weights that live
+on:
+
+<!-- not-run: the world and the demonstrator are your own -->
+```python
+passed = 0
+while passed < 50:
+    life = live_alone(brain)        # its own greedy moves; every moment is kept with the right answer
+    kept.append(life)
+    if life.succeeded:
+        passed += 1                 # no lesson: this policy works
+    else:
+        passed = 0
+        teach(brain, kept)          # two passes over the moments of all lives so far
+```
+
+How many are enough follows from the failures you can accept: after N good lives in a row fewer than
+about 3 in N fail (at 95%), 15% for twenty and 6% for fifty. Read on a Stone Age survival game whose
+scripted player is the demonstrator (three lives watched first, then this school; a life succeeds when
+it reaches the tenth day), in 50 lives each without a lesson after the school:
+
+| School | Lives of its own | Founders that reach the cap in 45 of 50 or more | Lives at the cap |
+| --- | --- | --- | --- |
+| a lesson after every life, 22 lives | 22 | 8 of 12 | 474 of 600 |
+| a lesson after every life, as many lives as the next row took | 32 to 82 | 10 of 12 | 541 of 600 |
+| a lesson after a failed life, until twenty in a row succeeded | 32 to 82 | 10 of 12 | 583 of 600 |
+| the same, until fifty in a row succeeded (twelve other founders) | 60 to 117 | 12 of 12 | 596 of 600 |
+
+So more lives help, and the rule says when they are enough. In the second row one founder reads 1 of
+50: it had reached the cap in 14 of its last 17 lives, the last one included, and the lesson after
+that life took the skill away. In the third the weakest founder reads 44.
+
 **Read agreement per answer.** A watch that stops once the brain agrees with the demonstrator on
 a share of moments can stop on the commonest answer alone: a brain that scans everywhere agrees
 with a demonstrator that mostly scans. Count each answer's agreement apart, and let the watch run
@@ -1015,6 +1050,8 @@ accuracy rises, then falls or swings; `scale_step` in the lesson report stays la
 are right.
 
 - Keep surprise lessons on, so right answers are not taught again.
+- Teach only after an attempt that failed, and stop once enough in a row succeeded ([leave a policy
+  that works alone](#teach-on-the-brains-own-path)).
 - Move to smaller steps: `retune(teaching="normalized")`, or `"deep"` for a deep brain.
 - At the normalized point in a wide brain, add `learning_surprise_share=True`.
 - Let rewards work on at the composed `actor_eta`, beside `apical=0.1` ([the settings of a
