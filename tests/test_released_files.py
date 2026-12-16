@@ -19,6 +19,7 @@ import pytest
 
 import cadence as cd
 from cadence import brain as kernel
+from cadence._configuration import RETIRED
 
 HERE = Path(__file__).resolve().parent / "fixtures" / "released"
 RELEASED = json.loads((HERE / "released.json").read_text())
@@ -58,10 +59,11 @@ def test_the_fixtures_cover_every_released_version_from_0_99_0():
     # panel in 0.104.4's formats and features, with its continuations; 0.106.0, 0.106.1,
     # 0.107.0, 0.107.1, 0.108.0, 0.108.1 and 0.109.0 have none: they save the panel as 0.105.0
     # does, formats, features, continuations and weights. 0.110.0 composes another actor: five
-    # of its brains, its episodic vote (the plain mean of two reads) among them
+    # of its brains, its episodic vote (the plain mean of two reads) among them. 0.110.1 has the
+    # vote that learns a trust in each read, and the brains at other values than the constants
     assert set(RELEASED) == {
         "0.99.0", "0.99.1", "0.100.0", "0.101.0", "0.102.0", "0.103.0", "0.103.1", "0.104.0",
-        "0.104.4", PREVIOUS, "0.110.0"
+        "0.104.4", PREVIOUS, "0.110.0", "0.110.1"
     }
     assert set(RELEASED[PREVIOUS]["brains"]) == set(panel.PANEL)
     size = sum(path.stat().st_size for path in HERE.rglob("*") if path.is_file())
@@ -81,6 +83,19 @@ def test_a_released_file_loads_and_continues_as_its_release_did(version, name, t
     assert acts == recorded["acts"][SOLVER]
     if SOLVER == "numpy":  # the bits were recorded on one machine's NumPy loop, as elsewhere
         assert panel.learned(brain) == recorded["learned"]["numpy"]
+
+
+def test_the_files_of_0_110_1_hold_another_value_of_every_constant():
+    """The release took by name the twenty settings 1.0.0rc1 holds fixed; a brain it saved at
+    other values keeps them, and ``describe`` names them."""
+    held = {}
+    for name, options in panel.MOVED.items():
+        moved = {setting: value for setting, value in options.items() if setting in RETIRED}
+        genes = _load(HERE / "v0.110.1" / f"{name}.npz").describe()["genes"]
+        assert {setting: genes[setting] for setting in moved} == moved
+        assert all(value != RETIRED[setting][1] for setting, value in moved.items())
+        held.update(moved)
+    assert set(held) == {name for name, (release, _, _) in RETIRED.items() if release == "1.0.0rc1"}
 
 
 def test_the_released_0_104_2_open_rehearsal_continues():
