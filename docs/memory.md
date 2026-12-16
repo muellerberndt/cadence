@@ -3091,7 +3091,8 @@ observation now ─► settle ─► motor readout ─────────�
   add up to 1 at most, so a vote that has been right for long still leaves a chance to the
   other actions, and the brain finds out when their pay has changed. Only sampled acts move the
   trust: lessons and greedy acts leave it as it is. Read it at
-  `brain.memories["episodic"].trust` (place, context).
+  `brain.memories["episodic"].trust` (place, context). A brain saved by 0.110.0 or earlier has
+  `None` there and keeps the plain mean; assign `np.array([0.5, 0.5])` and it learns from then on.
 - **Two speeds.** Each store is a [`SynapticMemory`](#associative-store-the-hippocampus).
   A write corrects the stream's record halfway at once (`memory_rate` 0.5), a correction that
   fades by 0.9 per later write. The record all streams share, which `reset` keeps, moves by

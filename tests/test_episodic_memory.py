@@ -465,6 +465,14 @@ def test_a_brain_saved_before_the_trust_keeps_the_plain_mean(tmp_path):
         np.testing.assert_array_equal(records.vote(x, key), mean)
     assert "trust" not in metadata(np.load(path))["episodic"]
     assert not any(name.endswith("/trust") for name in np.load(path).files)
+    adopted = cd.Brain.load(path)  # given the newborn's trust, it learns from then on
+    adopted.memories["episodic"].trust = np.array([0.5, 0.5])
+    for t in range(6):
+        adopted.step(x, reward=[float(t % 2)])
+    learned = adopted.memories["episodic"].trust
+    assert (learned != 0.5).any()
+    again = cd.Brain.load(adopted.save(tmp_path / "adopted.npz"))
+    np.testing.assert_array_equal(again.memories["episodic"].trust, learned)
 
 
 def test_a_brain_that_grows_keeps_what_it_learned_of_its_reads():
