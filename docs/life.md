@@ -352,15 +352,19 @@ them 516 times, and they faced every one, in a median of 35 moments and 102 at t
 than at first.
 
 **The same spider with no teacher.** The pay takes the teacher's place, one skill after the other.
-`actor_consolidation` and `teaching` can be left out: without lessons they change nothing. For its
+`actor_consolidation` and `teaching` can be left out: without lessons they change nothing. Add
+`arousal={"threshold": 0.0}` and live through `live`: the brain is awake at every moment, and while it
+earns less than usual one pair of legs at a time [tries more widely](#routine-and-repair-live). For its
 first 60,000 moments each metre along its own heading earns 20, wherever that points. Then a metre
 earns 5 as far as the body faces its goal, nothing while it faces away, and each radian it turns toward
 the goal 10. A metre back and a radian away are charged as much, and a moment earns at most 0.5.
 
-Twelve of twelve learned to walk and then to go where they are sent, half of them within 30,000
-moments of their first goal and all of them by their 140,000th moment. At 160,000 moments 86 to 98 of
-every 100 metres they walk lead toward the goal. Sent 24 new ways each, they faced 276 of 288 goals, in
-a median of 84 moments. A teacher is the faster and surer start.
+Twenty-four of twenty-four learned to walk and then to go where they are sent, seventeen of them within
+30,000 moments of their first goal and all of them within 70,000. At 160,000 moments 97 of every 100
+metres they walk lead toward the goal, in the median. Sent 24 new ways each, they faced 568 of 576
+goals, in a median of 64 moments. Lived through `step`, without that wider try, twelve of twelve
+learned it too, and some took until their 140,000th moment. A teacher is the faster and surer start.
+A taught spider knows its way and leaves the arousal out: the wider try costs it 9% of its pace.
 
 ### Pitfalls of a life
 
