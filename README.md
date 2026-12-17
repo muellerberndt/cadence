@@ -17,10 +17,10 @@ ideas such as local plasticity, with connections that can change while the brain
 ## Install
 
 ```sh
-python -m pip install cadence-net==0.110.1
+python -m pip install cadence-net==1.0.0rc1
 ```
 
-Python 3.11 or later and NumPy. `"cadence-net[fast]==0.110.1"` adds Numba and SciPy for speed
+Python 3.11 or later and NumPy. `"cadence-net[fast]==1.0.0rc1"` adds Numba and SciPy for speed
 (recommended); `[apple]` adds MLX for Apple silicon GPUs and `[accel]` PyTorch for NVIDIA GPUs.
 
 ## A first brain
@@ -56,7 +56,7 @@ without learning. The loop uses no backward pass.
 More guides: [a continuing life](https://github.com/muellerberndt/cadence/blob/main/docs/life.md), [train a brain](https://github.com/muellerberndt/cadence/blob/main/docs/teach.md), [learning from reward](https://github.com/muellerberndt/cadence/blob/main/docs/reward.md),
 [memory](https://github.com/muellerberndt/cadence/blob/main/docs/memory.md), [tune and read a living brain](https://github.com/muellerberndt/cadence/blob/main/docs/tune.md),
 [backends](https://github.com/muellerberndt/cadence/blob/main/docs/backends.md); the [documentation index](https://github.com/muellerberndt/cadence/blob/main/docs/README.md) lists them all. The
-[released documentation](https://github.com/muellerberndt/cadence/blob/v0.110.1/docs/README.md)
+[released documentation](https://github.com/muellerberndt/cadence/blob/v1.0.0rc1/docs/README.md)
 describes the installed package. Integrated learned world prediction, repair localized to what
 failed and cheap stable operation are work in progress; Cadence is alpha research software.
 
@@ -114,8 +114,9 @@ Each action solve reports its residual, qualification, sweeps and check counts
 in read-only `brain.last_settlement`, as
 [start a continuing brain](https://github.com/muellerberndt/cadence/blob/main/docs/start.md#inspect-the-work-of-answering)
 shows. If `act` exhausts its settling budget, the previous action and stream state are kept.
-`live` can accept the preceding reward before refusing its next action. See when to retry
-without resubmitting the reward. [Qualification and refusal](https://github.com/muellerberndt/cadence/blob/main/docs/life.md#qualification-and-refusal)
+`live` can accept the preceding reward before refusing its next action;
+[qualification and refusal](https://github.com/muellerberndt/cadence/blob/main/docs/life.md#qualification-and-refusal)
+says when to retry without resubmitting the reward.
 
 <a id="development-checkout"></a>
 
