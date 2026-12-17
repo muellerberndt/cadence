@@ -94,7 +94,7 @@ class Receipt:
         raw = Path(path).read_bytes()
         try:
             stored = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (ValueError, RecursionError):  # also a number or a depth Python does not read
             return False, "receipt is not UTF-8 JSON"
         if (not isinstance(stored, dict) or set(stored) != {"kind", "body", "source", "digest"}
                 or not isinstance(stored["kind"], str) or not isinstance(stored["body"], dict)
@@ -104,6 +104,8 @@ class Receipt:
             canonical = (canonical_json(stored) + "\n").encode("utf-8")
         except ValueError:
             return False, "receipt contains a nonfinite number"
+        except RecursionError:
+            return False, "receipt is nested too deeply"
         if raw != canonical:
             return False, "receipt is not newline-terminated canonical JSON"
         payload = {k: stored[k] for k in ("kind", "body", "source")}

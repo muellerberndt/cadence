@@ -134,6 +134,11 @@ def _share(
     return built, time.perf_counter() - start
 
 
+def _ready(barrier: Any) -> None:
+    """Hold a worker until every worker has started and imported this module."""
+    barrier.wait()
+
+
 def serial(lives: int, backend: str, moments: int, warm: int) -> dict[str, Any]:
     built, stepped = _share(list(range(lives)), backend, moments, warm)
     return {"built": built, "per_life_moment": stepped / (lives * moments)}
@@ -148,8 +153,11 @@ def pool(lives: int, workers: int, moments: int, warm: int) -> dict[str, Any]:
     # Fresh workers read their own caps at import without inheriting a running Numba pool.
     try:
         os.environ.update(dict.fromkeys(thread_names, "1"))
-        with ProcessPoolExecutor(len(shares), mp_context=get_context("spawn")) as executor:
-            executor.submit(int, 0).result()
+        spawn = get_context("spawn")
+        with (spawn.Manager() as manager,
+              ProcessPoolExecutor(len(shares), mp_context=spawn) as executor):
+            ready = manager.Barrier(len(shares), timeout=600)
+            list(executor.map(_ready, [ready] * len(shares)))  # every worker starts, then the clock
             start = time.perf_counter()
             results = list(executor.map(_share, shares, ["cpu"] * len(shares),
                                         [moments] * len(shares), [warm] * len(shares),

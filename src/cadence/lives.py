@@ -2011,8 +2011,10 @@ class Lives:
     brain on that device within the solver's tolerance. The lives share their anatomy and nothing
     they learn.
 
-    On a torch device a moment any life refuses (a settle that does not qualify, a step that is
-    not finite) is refused for every life. On the CPU what a call is given is checked for every
+    On a torch device a refused answer (a settle that does not qualify, a step that is not
+    finite) returns no actions for the batch, and outcomes already taken stay taken: retry a calm
+    moment refused before its feedback with the same arguments, any other without the feedback
+    (``live``). On the CPU what a call is given is checked for every
     life before any life moves: each life's row of observations, its label, its reward and
     ending, and whether it holds the action an outcome belongs to. A call refused there leaves
     every life as it was. A life that refuses a call it was validly given, as its lone brain

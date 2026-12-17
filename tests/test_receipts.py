@@ -89,7 +89,10 @@ def test_receipt_to_dict_has_four_fields() -> None:
     assert set(d.keys()) == {"kind", "body", "source", "digest"}
 
 
-@pytest.mark.parametrize("data", [b"{", b"\xff", b"[]", b'{}\n'])
+@pytest.mark.parametrize(
+    "data", [b"{", b"\xff", b"[]", b'{}\n', b"1" * 5000, b"[" * 100_000 + b"]" * 100_000],
+    ids=["open", "bytes", "array", "empty", "long-integer", "deep"],
+)
 def test_receipt_verify_rejects_malformed_files(tmp_path: Path, data: bytes) -> None:
     path = tmp_path / "invalid.json"
     path.write_bytes(data)

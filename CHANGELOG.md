@@ -90,12 +90,13 @@ named: `pip install cadence-net==1.0.0rc1`, or `pip install --pre cadence-net`.
   lacked one of the four fields or held a number that is not finite raised an exception, and one
   with CRLF line endings or a fifth field outside the digest passed. Each now returns `False` with
   the reason: the file must be the canonical bytes, with the four fields and LF. `Receipt.write`
-  writes LF on every platform, where Windows wrote CRLF.
+  writes LF on every platform, where Windows wrote CRLF; a receipt written there before is refused
+  until `Receipt.write` writes it again.
 - **A benchmark started after Numba leaves its thread count alone.** The `benchmarks/letters`,
   `tracking`, `pixels` and `spoken` scripts set `NUMBA_NUM_THREADS` even after Numba had started
   its threads, and the next function Numba compiled then raised. They now set it only before Numba
-  is imported. The device benchmark's pool starts fresh workers and gives the caller's thread
-  settings back.
+  is imported. The device benchmark's pool starts fresh workers, every one before its clock, and
+  gives the caller's thread settings back.
 
 ## 0.110.1 - 2026-12-16
 
