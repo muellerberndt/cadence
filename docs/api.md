@@ -502,7 +502,9 @@ teaching, the efference copy, a held message (`message`), long-term records (`lo
 (`tied`), `actor_entropy`, `actor_consolidation`, `surprise`, a recall memory with several heads, a window, the command, the read of
 when, tokens, the cortex at unit norm or a slot's strength, image inputs, and MPS, which has no float64 for the settles' checks.
 
-On a torch device a moment any life refuses is refused for every life. On the CPU the lives take a
+On a torch device a refused batch answer returns no actions. If a calm forecast or its arousal
+update refuses before `live` takes the feedback, retry with the same arguments. If feedback was
+already applied before an answer refused, retry without it. On the CPU the lives take a
 call in row order: each life's row, label, reward, ending and the action an outcome belongs to are
 checked for every life before any life moves, and a call refused there leaves every life as it was
 (`ValueError` for a row, a label, a reward or an ending, `RuntimeError` for an outcome or a lesson
@@ -1168,10 +1170,13 @@ the step and the steps taught.
 answers add (repeats and blanks collapsed); `text()` is the transcript so far, `finish()` the
 transcript read by `words` (a `decode.WordBeam`) where one is given; `actions` and `beliefs` hold
 each step's answer and log beliefs; `latency()` the median and 95th-percentile seconds per step
-and the seconds per second of audio; `reset()` begins a new utterance. Its rows are those of
-`hearing.steps(log_mel(audio))` for the whole recording. Refused with `ValueError`: a brain whose
-motor neurons do not match the alphabet, samples not finite, or a temperature that is not finite
-and positive.
+and the seconds per second of audio for the current utterance. `reset()` begins a new utterance
+and clears the readings. Its rows are those of `hearing.steps(log_mel(audio))` for the whole
+recording. The reader uses `words.alphabet` when `words` is a `WordBeam` and `alphabet` is omitted.
+It raises `ValueError` for multiple motor slots, a motor count that differs from the alphabet
+size, conflicting alphabets, nonfinite samples or a temperature outside the finite positive
+range. If processing stops at a refused settle, call `push([])` after fixing its cause to resume
+at that step. Completed steps are kept.
 
 ## Learning (`cadence.learning`)
 

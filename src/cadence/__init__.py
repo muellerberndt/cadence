@@ -123,4 +123,4 @@ if not TYPE_CHECKING:  # a type checker finds these names unknown here
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-__version__ = "0.110.1"
+__version__ = "1.0.0rc1"

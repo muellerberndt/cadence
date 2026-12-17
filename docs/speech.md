@@ -273,9 +273,12 @@ recogniser trained by the forced alignment, as in this guide, is corrected by la
 `StreamReader` runs one stream of a trained brain on live audio. `push(samples)` takes the next
 samples in blocks of any size; each completed 40 ms step is heard and answered, and `push`
 returns the text it adds. `finish()` returns the transcript, read against a word list where one
-is given. The reader hears what `Hearing.steps(log_mel(audio))` makes of the whole recording.
+is given. Use one motor slot with one action per alphabet symbol. A word list uses the same
+alphabet as the reader. The reader hears what `Hearing.steps(log_mel(audio))` makes of the whole
+recording.
 With fewer than `stack` frames, `Hearing.steps` returns zero rows of width `mels * window`.
 The reader keeps the samples and frames needed for the next step, not the whole recording.
+If a settle refuses, fix the cause and call `push([])` to finish processing the buffered audio.
 
 ```python
 ears.fields.learning = False                        # read without moving the fields
@@ -285,8 +288,8 @@ assert len(reader.actions) == 24 and isinstance(reader.finish(), str)
 assert reader.latency()["step_median_s"] > 0
 ```
 
-`latency()` reports the seconds each step took on the machine it ran on: the median, the 95th
-percentile and the seconds per second of audio. On one idle core of an AMD EPYC 9R14 (AWS c7a)
+`latency()` reports the median and 95th-percentile seconds per step and the seconds per second
+of audio for the current utterance. `reset()` clears these readings. On one idle core of an AMD EPYC 9R14 (AWS c7a)
 the recipe's composition answers a 40 ms step in 1.05 ms at the median (1.10 ms at the 95th
 percentile): 0.026 seconds per second of audio. The beam over the 2,000-word list reads 30 seconds
 of beliefs in 0.08 seconds (`recipe.py --timing`).
@@ -336,7 +339,7 @@ to .32 and keep the others at .34. On issue 304's set the full rate lowers both 
 | `Alignments`, `forced_path`, `soft_path` | `blank` 0 | a transcript longer than its steps allow; a transcript the beliefs leave no path (`forced_path`); symbols that are not whole numbers among the beliefs' symbols, or the blank; a blank that is not one of the symbols; beliefs with NaN or positive infinity (`forced_path`). A belief of zero on steps the path does not take is legal |
 | `WordBeam` | `beam` 16, `top` 8, `counts`, `prior_weight`, `word_bonus` | a list word outside the alphabet |
 | `Rehearsal` | `rows` 3, `weight` .25, `budget` 64 MiB, `seed` | negative rows or weight, a budget of no bytes, one utterance larger than the budget |
-| `StreamReader` | `alphabet`, `words`, `temperature` | a brain whose motor neurons do not match the alphabet, or a temperature that is not finite and positive |
+| `StreamReader` | `alphabet`, `words`, `temperature` | multiple motor slots, a brain or word list with a different alphabet, or a temperature that is not finite and positive |
 
 A correction resets the brain and leaves it at rest. Before the reset `correct` checks every
 step as the brain's `lesson` and `act` take it: what the brain would refuse at any step is refused

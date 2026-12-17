@@ -27,7 +27,8 @@ FORMS = pytest.mark.parametrize("form", [{}, APICAL], ids=["whole_step", "apical
 
 def pair(**settings):
     settings = {"modules": (32,), "seed": 3, **settings}
-    return cd.Brain.compose(8, 4, **settings), cd.Brain.compose(8, 4, backend="mlx", **settings)
+    return (cd.Brain.compose(8, 4, backend="cpu", **settings),
+            cd.Brain.compose(8, 4, backend="mlx", **settings))
 
 
 def drive_of(brain, rows=ROWS, seed=0):
@@ -983,7 +984,7 @@ def test_a_block_of_both_compartments_takes_the_compiled_sweep():
 
 def test_the_speech_size_with_a_compartment_settles_and_learns_as_the_cpu():
     settings = {"modules": (256, 128), "apical": 0.25, "teaching": "deep", "seed": 3}
-    cpu = cd.Brain.compose(3920, 37, **settings)
+    cpu = cd.Brain.compose(3920, 37, backend="cpu", **settings)
     mlx = cd.Brain.compose(3920, 37, backend="mlx", **settings)
     assert mlx.brain._mlx.plan is not None and mlx.brain._mlx.plan.pools
     rng = np.random.default_rng(5)

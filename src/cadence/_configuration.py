@@ -235,11 +235,24 @@ def refuse(names: Iterable[str]) -> None:
             raise ValueError(removed(name))
 
 
+class HeldConstants(dict[str, Any]):
+    """Memory constants carried internally from composition or an acquired brain."""
+
+
+def held_constants(options: Mapping[str, Any]) -> HeldConstants:
+    if HELD not in options:
+        return HeldConstants()
+    held = options[HELD]
+    if not isinstance(held, HeldConstants):
+        raise TypeError(f"unknown brain setting: {HELD!r}")
+    return held
+
+
 def settings_given(options: Mapping[str, Any]) -> dict[str, Any]:
     """The settings ``options`` hold: those a caller named, a retired name refused
     (``refuse``), and the constants a saved brain hands over (``HELD``)."""
-    named = dict(options)
-    held = named.pop(HELD, None) or {}
+    held = held_constants(options)
+    named = {name: value for name, value in options.items() if name != HELD}
     refuse(named)
     return {**named, **held}
 
@@ -247,7 +260,7 @@ def settings_given(options: Mapping[str, Any]) -> dict[str, Any]:
 def apart(settings: Mapping[str, Any]) -> dict[str, Any]:
     """A saved brain's settings as a constructor takes them: the constants among them under
     ``HELD``."""
-    held = {name: value for name, value in settings.items() if name in RETIRED}
+    held = HeldConstants({name: value for name, value in settings.items() if name in RETIRED})
     return {**{name: value for name, value in settings.items() if name not in RETIRED},
             HELD: held}
 

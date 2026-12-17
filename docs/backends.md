@@ -8,7 +8,7 @@ NumPy float64 unless you pick another. Start from the NumPy-only
 [installation](../README.md#get-started) and add an extra:
 
 ```bash
-python -m pip install "cadence-net[fast]==0.110.1"
+python -m pip install "cadence-net[fast]==1.0.0rc1"
 ```
 
 `[fast]` installs Numba and SciPy, `[accel]` PyTorch and `[apple]` MLX (0.21.1 or later); from a checkout, use
@@ -146,7 +146,8 @@ another's, transposed, no projection is [tied](tune.md#tied-projections-opt-in) 
 normalization by block and over the neurons in float32, each synapse's rate, the ties, the bound, the new
 blocks and the biases in one launch. `brain.learner.synapse_rate = rates` changes a rate there; the array an
 update read is read-only, since comparing it per lesson would cost a fifth of a lesson at the speech size. Below that, MLX hands the contrast to a host optimizer. `ActorCritic` updates on the
-device when both of its phases settled there, by the same sizes on MLX. Its dopamine is the host's, and below
+device when both of its phases settled there, by the same sizes on MLX. The running mean used by
+the centred actor also stays on the device in float32. Its dopamine is the host's, and below
 the [memories' size](#memories-on-the-device) so is its critic, which reads the critic's columns of a state and
 nothing else of it. Reading parameters or saving a checkpoint copies arrays back. Parameter edits and the `learner.brain`
 rule are in [contracts](contracts.md).
@@ -678,8 +679,9 @@ they would run on the host or MLX's CPU stream.
 naming the part: `memory_choice` and a store with a separator; a learned or fixed code and image inputs; an apical
 compartment; rehearsal and qualified teaching; the efference copy; a held message (`message`) and long-term
 records (`longterm`); tied projections (`tied`); `actor_entropy`; a recall memory with several heads, a
-window, the command, the read of when, tokens, the cortex at unit norm or a slot's strength; MPS and MLX. A moment any life
-refuses is refused for every life. Each life holds its own synapses, their dense blocks, two optimizer moments and an eligibility, five arrays
+window, the command, the read of when, tokens, the cortex at unit norm or a slot's strength; MPS and MLX.
+See the [batch refusal and retry rules](api.md#lives-cadence) for the CPU and torch paths. Each life holds
+its own synapses, their dense blocks, two optimizer moments and an eligibility, five arrays
 of one float per synapse, and in float32 a float64 copy of the blocks for the settles' checks.
 
 ## In a browser
@@ -693,7 +695,7 @@ CI built on its tag's commit (about 130 KB, Linux on x86-64) with its SHA-256, a
 `python kernels/wasm/build.py` builds it from [`kernels/wasm`](../kernels/wasm): Rust through
 `rustup`, the compiler pinned in that folder. A build repeats its bytes on one platform, wherever
 the checkout lies, and a build on another platform (macOS on arm64) differs in its bytes. Take
-the module of the library's own version: 0.110.1 uses kernel ABI 3, which holds the actor's step
+the module of the library's own version: 1.0.0rc1 uses kernel ABI 3, which holds the actor's step
 over the energy of its credit. An earlier module is rejected and the library uses the NumPy loop. A
 page opts in by writing the file into Pyodide's file system and names it in `CADENCE_WASM` before
 `cadence` is imported.

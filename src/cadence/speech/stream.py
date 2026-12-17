@@ -6,7 +6,7 @@ turns it into log-mel energies (``frontend.log_mel``); as each 40 ms step's fram
 brain hears the step's window (``Hearing``) and acts. ``push`` returns the text the actions add,
 read by the letter decoder (repeats and blanks collapsed, ``decode.collapse``); ``finish()``
 returns the whole transcript, read against a word list (``decode.WordBeam``) where one is given.
-``latency()`` reports the seconds each step took on this machine.
+``latency()`` reports the seconds each step of the current utterance took on this machine.
 
 The reader hears what the front end makes of the whole utterance at once
 (``Hearing.steps(log_mel(audio))``): the same windows, the first frame repeated before the
@@ -47,7 +47,10 @@ class StreamReader:
         temperature: float | None = None,
     ) -> None:
         self.brain, self.hearing = brain, hearing
-        self.alphabet = alphabet or Alphabet()
+        word_alphabet = words.alphabet if isinstance(words, WordBeam) else None
+        self.alphabet = alphabet or word_alphabet or Alphabet()
+        if word_alphabet is not None and word_alphabet != self.alphabet:
+            raise ValueError("the reader and its word list must use the same alphabet")
         self.words = words
         if temperature is None:
             temperature = float(brain.describe()["genes"]["temperature"])
@@ -60,9 +63,10 @@ class StreamReader:
                 f"the brain says {len(self._motor)} symbols where the alphabet holds "
                 f"{self.alphabet.size}"
             )
+        if brain.learner.slot_count != 1:
+            raise ValueError("the reader needs one motor slot for its alphabet")
         self._bank = mel_bank(hearing.mels)
         self._overlap = max(0, hearing.window - hearing.stack)
-        self.timings: list[float] = []
         self.reset()
 
     def reset(self) -> None:
@@ -72,13 +76,18 @@ class StreamReader:
         self._frames: np.ndarray | None = None
         self.actions: list[int] = []
         self.beliefs: list[np.ndarray] = []
+        self.timings: list[float] = []
         self._said = ""
 
     # -- hearing
 
     def push(self, samples: Any) -> str:
         """Hear the next samples; return the text they add to the transcript (the whole
-        transcript so far where the letter decoder revised what it had read)."""
+        transcript so far where the letter decoder revised what it had read).
+
+        If an act refuses, the completed steps stay read and the refused step and later
+        frames stay queued. After correcting the cause, call ``push([])`` to resume.
+        """
         block = np.asarray(samples, dtype=np.float64).reshape(-1)
         if not np.isfinite(block).all():
             raise ValueError("audio samples must be finite")
@@ -92,11 +101,14 @@ class StreamReader:
                 self._frames = np.repeat(made[:1], self._overlap, axis=0)
             self._samples = self._samples[HOP * whole :].copy()
             self._frames = np.concatenate([self._frames, made])
-            end = self._overlap + self.hearing.stack
-            while len(self._frames) >= end:
-                self._step(self._frames[end - self.hearing.window : end])
-                self._frames = self._frames[self.hearing.stack :]
-            self._frames = self._frames.copy()
+        end = self._overlap + self.hearing.stack
+        if self._frames is not None and len(self._frames) >= end:
+            try:
+                while len(self._frames) >= end:
+                    self._step(self._frames[end - self.hearing.window : end])
+                    self._frames = self._frames[self.hearing.stack :]
+            finally:
+                self._frames = self._frames.copy()
         return self._new_text()
 
     def text(self) -> str:
@@ -129,11 +141,11 @@ class StreamReader:
         ticked = time.perf_counter()
         row = self.hearing.rows((window - window.mean())[None])
         action = int(np.asarray(self.brain.act(row, greedy=True)).reshape(-1)[0])
-        drive = np.asarray(self.brain.basal_ganglia.state.activation).reshape(-1)[self._motor]
-        drive = drive / self.temperature
-        top = drive.max()
+        drive = np.asarray(self.brain.basal_ganglia.state.part(self._motor)[0], dtype=np.float64)
+        with np.errstate(over="ignore"):
+            shifted = (drive - drive.max()) / self.temperature
         self.timings.append(time.perf_counter() - ticked)
-        self.beliefs.append(drive - top - np.log(np.sum(np.exp(drive - top))))
+        self.beliefs.append(shifted - np.log(np.sum(np.exp(shifted))))
         self.actions.append(action)
 
     def _new_text(self) -> str:

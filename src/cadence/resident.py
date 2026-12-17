@@ -1725,6 +1725,7 @@ class _CriticOnDevice:
         trace = held.pop("trace_critic")
         self.trace = None if trace is None else xp.here(trace)
         self.source = xp.neurons(owner.critic_index, kernel.index_of(owner.critic_index))
+        self.columns = self.source[1] if isinstance(xp, MlxArrays) else self.source
         self.faded = 0  # the moments since an outcome made the eligibility
 
     def give_back(self) -> None:
@@ -1762,7 +1763,7 @@ class _CriticOnDevice:
         if isinstance(usual, np.ndarray):
             usual = xp.here(usual[..., self.owner.critic_index])
         elif usual is not None:
-            usual = xp.floats(usual[..., self.source])
+            usual = xp.floats(usual[..., self.columns])
         return critic_step(self.trace, d, usual)
 
     def unread(self, delta: Any, usual: Any = None) -> tuple[Any, Any, Any]:

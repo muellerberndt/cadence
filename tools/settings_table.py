@@ -6,8 +6,9 @@
 Every name ``Brain.compose`` takes and a user can set is found by probing: each candidate from
 the library's own tables is passed alone to a small brain with a value no validator accepts, and
 a name refused as unknown is not taken. Names refused at any value (the learner fields a teaching
-point sets, the composed brain's constants), retired names and ``image`` (the picture learned fields read, set by ``inputs``) are
-left out. Each setting's value is a new brain's: what ``describe()`` reports for brains composed
+point sets, the composed brain's constants), retired names and ``image`` (the picture learned
+fields read, set by ``inputs``) are left out. Each setting's value is a new brain's: what
+``describe()`` reports for brains composed
 with each part, else the founders the library holds (``Recall``, the long-term records, the held
 message, the learned code, maturity, the configurations), else the default of the signature.
 """
@@ -308,10 +309,10 @@ def table_names(text: str) -> set[str]:
 
 
 def write() -> None:
-    text = TUNE.read_text()
+    text = TUNE.read_text(encoding="utf-8")
     head, rest = text.split(BEGIN, 1)
     _, tail = rest.split(END, 1)
-    TUNE.write_text(head + BEGIN + "\n" + "\n".join(rows()) + "\n" + END + tail)
+    TUNE.write_text(head + BEGIN + "\n" + "\n".join(rows()) + "\n" + END + tail, encoding="utf-8")
 
 
 if __name__ == "__main__":

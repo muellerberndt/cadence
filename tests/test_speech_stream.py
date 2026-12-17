@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from cadence import Brain
-from cadence.speech.decode import Alphabet, collapse
+from cadence.speech.decode import Alphabet, WordBeam, collapse
 from cadence.speech.frontend import Hearing, log_mel
 from cadence.speech.stream import StreamReader
 
@@ -51,6 +51,7 @@ def test_the_reader_hears_what_the_front_end_makes_of_the_whole_utterance():
     assert latency["step_median_s"] > 0 and latency["seconds_per_audio_second"] > 0
     reader.reset()
     assert reader.actions == [] and reader.push(sound[:100]) == ""
+    assert reader.latency() == {}
 
 
 def test_finish_reads_the_beliefs_against_a_word_list_where_one_is_given():
@@ -101,3 +102,48 @@ def test_invalid_temperature_is_refused_before_reading(temperature):
 def test_a_brain_of_another_symbol_count_is_refused():
     with pytest.raises(ValueError):
         StreamReader(ears(2), hearing())
+
+
+def test_a_word_list_uses_the_same_alphabet_as_the_reader():
+    words = WordBeam(["ab"], alphabet=ALPHABET)
+    assert StreamReader(ears(0), hearing(), words=words).alphabet == ALPHABET
+    with pytest.raises(ValueError, match="same alphabet"):
+        StreamReader(ears(0), hearing(), words=words, alphabet=Alphabet("ba"))
+
+
+def test_a_brain_with_multiple_motor_slots_is_refused():
+    brain = Brain.compose(MELS * WINDOW, ALPHABET.size, modules=(8,), slots=2, backend="cpu")
+    with pytest.raises(ValueError, match="one motor slot"):
+        StreamReader(brain, hearing(), alphabet=ALPHABET)
+
+
+def test_a_refused_audio_step_can_resume_without_resending_samples(monkeypatch):
+    sound = audio(4, 0.3)
+    brain = ears(4)
+    reader = StreamReader(brain, hearing(), alphabet=ALPHABET)
+    act = brain.act
+
+    def refuse_second(row, **options):
+        if len(reader.actions) == 1:
+            raise RuntimeError("settle refused")
+        return act(row, **options)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(brain, "act", refuse_second)
+        with pytest.raises(RuntimeError, match="settle refused"):
+            reader.push(sound)
+    assert len(reader.actions) == 1
+    assert reader._frames.base is None
+    resumed = reader.push([])
+    control = StreamReader(ears(4), hearing(), alphabet=ALPHABET)
+    assert resumed == control.push(sound)
+    assert reader.actions == control.actions
+    np.testing.assert_array_equal(reader.beliefs, control.beliefs)
+
+
+def test_beliefs_stay_normalized_at_a_tiny_positive_temperature():
+    reader = StreamReader(ears(0), hearing(), alphabet=ALPHABET,
+                          temperature=np.finfo(float).smallest_subnormal)
+    reader.push(audio(5, 0.1))
+    assert reader.beliefs
+    np.testing.assert_allclose(np.exp(reader.beliefs).sum(axis=1), 1.0)

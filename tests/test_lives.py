@@ -531,6 +531,41 @@ def test_live_needs_each_life_composed_with_arousal():
         lives.live(np.eye(INPUTS)[[1, 2]])
 
 
+@pytest.mark.parametrize("refusal", ["settle", "arousal"])
+def test_a_refused_calm_forecast_keeps_terminal_feedback_and_streams(refusal, monkeypatch, tmp_path):
+    options = {"backend": "torch", "device": "cpu", "precision": "float64"}
+    composition = {"arousal": True, "arousal_youth": 0}
+    lives, control = (some_lives(2, composition, **options) for _ in range(2))
+    first, second, third = (np.eye(INPUTS)[rows] for rows in ([0, 1], [2, 3], [4, 5]))
+    for batch in (lives, control):
+        batch.act(first)  # give the actor eligibility that would otherwise disappear on done
+        batch.live(second)
+        assert all(read["mode"] == "routine" for read in batch.last_arousal)
+    outcome = {"reward": [0.5, 0.25], "done": [True, False]}
+    error = ValueError("arousal refused") if refusal == "arousal" else RuntimeError("settle refused")
+
+    def fail(*args, **kwargs):
+        raise error
+
+    with monkeypatch.context() as patch:
+        if refusal == "arousal":
+            patch.setattr(lives.arousals[1], "outcome", fail)
+        else:
+            patch.setattr(lives.brain, "_settled", fail)
+        with pytest.raises(type(error), match="refused"):
+            lives.live(third, **outcome)
+
+    for i in range(2):
+        retried = lives.life(i, stream=True, **options).save(tmp_path / f"retry-{i}.npz")
+        untouched = control.life(i, stream=True, **options).save(tmp_path / f"control-{i}.npz")
+        with np.load(retried) as observed, np.load(untouched) as expected:
+            assert observed.files == expected.files
+            for name in observed.files:
+                np.testing.assert_array_equal(observed[name], expected[name], err_msg=name)
+    np.testing.assert_array_equal(lives.live(third, **outcome), control.live(third, **outcome))
+    assert lives.last_arousal == control.last_arousal
+
+
 # -- the store of place records, its fade and maturity (cadence#293)
 
 STORES = {

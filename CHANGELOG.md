@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0rc1 - 2026-12-17
+
+The first release candidate for 1.0. Its settings and its 44 top-level names are the interface
+that 1.0 is to keep; System 2 stays outside it. pip installs a release candidate only where it is
+named: `pip install cadence-net==1.0.0rc1`, or `pip install --pre cadence-net`.
 
 ### Changed
 
@@ -20,7 +24,7 @@
   An expert moves the learner's and the arousal's with a whole configuration
   (`learning=LearnerConfig(scale_cap=4.0)`, `arousal=ArousalConfig(decay=0.8)`); the memories' have
   no such route. A brain that an older release saved with another value loads, keeps it and names it
-  in `describe()`.
+  in `describe()`. Only such a file brings another value: no constructor takes one.
 
   Two settings now bring the values they were read with. `recall_gain_after` starts the next ports'
   gains at 10, where 0.110.1 started them at 0 unless `recall_gain_next` was named too.
@@ -46,6 +50,9 @@
 - **System 2 is marked experimental.** Its settings, `observers` and `recall_sense`, stand outside the
   interface that 1.0 freezes and may change in a later release
   ([docs/life.md](docs/life.md#add-optional-observers)).
+- **On MLX the centred actor's usual activity stays on the device.** A reward's step averages the
+  acting state there in float32, and a critic on the device reads its columns of that mean there.
+  0.110.1 copied the whole settled state to the host at every reward to average it.
 
 ### Fixed
 
@@ -67,6 +74,29 @@
 - **Loading a brain counts no settle of its learned code.** With `learned_code` and paid acts in its
   journal (`recall_consolidation`), a loaded brain's count of the code's work stood one settle above
   the saved one. What it does was right.
+- **`Lives` can retry a calm moment that refused.** On a torch device, in a moment where no life
+  learned, `Lives.live` started the ended lives' streams afresh and faded the credit of earlier
+  actions before the forecast settled. When that settle or an arousal's update refused, these
+  changes stayed and a retry made them again. They now wait until the moment is accepted, so a
+  retry with the same arguments goes on as a call that never refused. Where lives had learned
+  their outcomes before a refusal, the error says to retry without the feedback.
+- **`StreamReader` resumes a refused step and keeps to one alphabet.** After a settle refused in
+  `push`, the buffered steps waited for the next samples; `push([])` now answers them, and the
+  steps answered before stay. `reset()` clears the readings of `latency()`, which mixed
+  utterances. Given a word list without an alphabet, the reader takes the list's, where it took
+  the default; a word list in another alphabet and a brain with several motor slots are refused.
+  The beliefs stay normalized at a very small temperature, where they overflowed.
+- **`Receipt.verify` answers every file and covers every field.** A file that was not UTF-8 JSON,
+  lacked one of the four fields or held a number that is not finite raised an exception, and one
+  with CRLF line endings or a fifth field outside the digest passed. Each now returns `False` with
+  the reason: the file must be the canonical bytes, with the four fields and LF. `Receipt.write`
+  writes LF on every platform, where Windows wrote CRLF; a receipt written there before is refused
+  until `Receipt.write` writes it again.
+- **A benchmark started after Numba leaves its thread count alone.** The `benchmarks/letters`,
+  `tracking`, `pixels` and `spoken` scripts set `NUMBA_NUM_THREADS` even after Numba had started
+  its threads, and the next function Numba compiled then raised. They now set it only before Numba
+  is imported. The device benchmark's pool starts fresh workers, every one before its clock, and
+  gives the caller's thread settings back.
 
 ## 0.110.1 - 2026-12-16
 

@@ -44,6 +44,7 @@ import sys
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -133,6 +134,11 @@ def _share(
     return built, time.perf_counter() - start
 
 
+def _ready(barrier: Any) -> None:
+    """Hold a worker until every worker has started and imported this module."""
+    barrier.wait()
+
+
 def serial(lives: int, backend: str, moments: int, warm: int) -> dict[str, Any]:
     built, stepped = _share(list(range(lives)), backend, moments, warm)
     return {"built": built, "per_life_moment": stepped / (lives * moments)}
@@ -141,17 +147,29 @@ def serial(lives: int, backend: str, moments: int, warm: int) -> dict[str, Any]:
 def pool(lives: int, workers: int, moments: int, warm: int) -> dict[str, Any]:
     shares = [list(range(lives))[w::workers] for w in range(workers)]
     shares = [s for s in shares if s]
-    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
-                 "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS"):
-        os.environ[name] = "1"  # the workers' arithmetic, one thread each
-    with ProcessPoolExecutor(len(shares)) as executor:
-        executor.submit(int, 0).result()  # the workers start before the clock
-        start = time.perf_counter()
-        results = list(executor.map(_share, shares, ["cpu"] * len(shares),
-                                    [moments] * len(shares), [warm] * len(shares),
-                                    [dict(COMPOSITION)] * len(shares), [TEACH] * len(shares),
-                                    [dict(LIVE)] * len(shares)))
-        wall = time.perf_counter() - start
+    thread_names = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                    "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS")
+    previous = {name: os.environ.get(name) for name in thread_names}
+    # Fresh workers read their own caps at import without inheriting a running Numba pool.
+    try:
+        os.environ.update(dict.fromkeys(thread_names, "1"))
+        spawn = get_context("spawn")
+        with (spawn.Manager() as manager,
+              ProcessPoolExecutor(len(shares), mp_context=spawn) as executor):
+            ready = manager.Barrier(len(shares), timeout=600)
+            list(executor.map(_ready, [ready] * len(shares)))  # every worker starts, then the clock
+            start = time.perf_counter()
+            results = list(executor.map(_share, shares, ["cpu"] * len(shares),
+                                        [moments] * len(shares), [warm] * len(shares),
+                                        [dict(COMPOSITION)] * len(shares), [TEACH] * len(shares),
+                                        [dict(LIVE)] * len(shares)))
+            wall = time.perf_counter() - start
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
     built = max(r[0] for r in results)
     stepped = max(r[1] for r in results)
     return {"built": built, "per_life_moment": stepped / (lives * moments), "wall": wall,

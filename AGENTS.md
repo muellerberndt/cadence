@@ -274,8 +274,9 @@ salience do not establish general lifelong retention.
 - Default neural changes need their own tests. Optional backends must preserve
   the applicable qualification and continuation rules.
 
-Cadence is experimental: backward compatibility is not a design requirement.
-Save/load must still preserve the current supported model's complete continuation.
+For 1.0, preserve the [documented public interface](docs/api.md) and the checkpoint
+compatibility cases exercised by CI. Save and load must preserve complete continuation for
+supported models. The [System 2 settings](docs/life.md#add-optional-observers) remain experimental.
 Keep GPL-3.0 and required source attribution. NumPy is required; optional backends
 must not become hidden default dependencies.
 

@@ -34,9 +34,9 @@ and ``actor_hold``, at any teaching point. ``Lives`` refuses a learned or fixed 
 compartment, rehearsal, qualified teaching, the efference copy, a held message, long-term
 records, ``actor_entropy``, ``actor_consolidation``, ``surprise`` and a recall memory with several
 heads, a window, the
-command, the read of when, tokens or a slot's strength, each by name. On a torch device a moment
-any life refuses is refused for every life. On the CPU what a call is given is checked for every
-life before any life moves, and a life that refuses what it was given stops the lives in row order
+command, the read of when, tokens or a slot's strength, each by name. On a torch device a refused
+answer returns no actions for the batch. Any outcomes already taken stay taken. On the CPU,
+arguments are checked for every life, and a later numerical refusal stops the lives in row order
 (``Lives._in_turn``).
 """
 
@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import warnings
 from collections.abc import Callable, Sequence
+from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from typing import Any, cast
@@ -2010,8 +2011,10 @@ class Lives:
     brain on that device within the solver's tolerance. The lives share their anatomy and nothing
     they learn.
 
-    On a torch device a moment any life refuses (a settle that does not qualify, a step that is
-    not finite) is refused for every life. On the CPU what a call is given is checked for every
+    On a torch device a refused answer (a settle that does not qualify, a step that is not
+    finite) returns no actions for the batch, and outcomes already taken stay taken: retry a calm
+    moment refused before its feedback with the same arguments, any other without the feedback
+    (``live``). On the CPU what a call is given is checked for every
     life before any life moves: each life's row of observations, its label, its reward and
     ending, and whether it holds the action an outcome belongs to. A call refused there leaves
     every life as it was. A life that refuses a call it was validly given, as its lone brain
@@ -2360,8 +2363,8 @@ class Lives:
         answers every life (a calm life's forecast is its answer), each life's arousal takes its
         own outcome on the host, and each life answers greedily or samples at the temperatures
         its own arousal sets, drawing from its own generator. ``last_arousal`` holds each life's
-        readings. An outcome that a life's arousal refuses leaves the outcomes learned: retry
-        with ``live(observations)``."""
+        readings. If a calm forecast or its arousal update refuses before feedback is taken,
+        retry the same call. If feedback was already taken, retry without it."""
         x = self._rows(observations)
         r, ended = self._outcome(reward, done)
         if any(a is None for a in self.arousals):
@@ -2397,9 +2400,10 @@ class Lives:
         takes = sampled | routine
         _refuse_without_action(takes, r, ended)
         done = ended & takes
+        learning_outcomes = bool(sampled.any())
         sweeps = learning_sweeps = 0
         td = np.zeros(lives)
-        if sampled.any():
+        if learning_outcomes:
             learning = _Learning(agent, sampled)
             try:
                 if not sampled.all():  # every life learning is ``learn`` itself
@@ -2412,53 +2416,45 @@ class Lives:
             brain.last_learning = report
             learning_sweeps += int(report["free_steps"])
             td = np.asarray(agent.__dict__["lives_td_error"], dtype=float)
-        elif routine.any():
-            # the calm lives' outcomes: an ended stream starts afresh, from rest, and the credit
-            # of earlier sampled actions fades by one moment
-            if done.any():
-                gone = np.flatnonzero(done)
-                if brain.working_memory is not None:
-                    brain.working_memory.reset(lives, rows=gone)
-                if brain.history is not None:
-                    brain.history.reset(lives, rows=gone)
-                if brain.recall is not None:
-                    brain.recall.reset(lives, rows=gone)
-                kernel = brain.brain._torch
-                warm = agent._free
-                agent._free = BrainState(
-                    None, None, None, warm.steps,  # type: ignore[arg-type]
-                    device=kernel.keep_rows(warm.device, ~done),
-                )
-                brain._begin_episodes(done)
-            agent.fade_rows(routine, done)
-            brain.last_learning = {}
-        answer = brain._settled(x)
-        assert brain._last_settlement is not None
-        sweeps += int(brain._last_settlement["steps"])
         error = np.zeros(lives)
         surprise, want = np.zeros(lives), np.zeros(lives)
-        if sampled.any():
+        accepted = "Feedback was accepted. Retry live(observations) without feedback."
+        with ExitStack() as rollback:
+            if not learning_outcomes and done.any():
+                self._forecast_endings(done, rollback)
+            try:
+                answer = brain._settled(x)
+            except RuntimeError as exc:
+                if learning_outcomes:
+                    exc.add_note(accepted)
+                raise
+            assert brain._last_settlement is not None
+            sweeps += int(brain._last_settlement["steps"])
             error[sampled] = np.abs(td[sampled])
-        if routine.any():
-            assert lived is not None
-            following = np.where(ended, 0.0, np.asarray(agent.value(answer[1]), dtype=float))
-            error[routine] = np.abs(
-                r[routine] + agent.config.gamma * following[routine] - lived[1][routine]
-            )
-        own = np.ones(lives, bool) if lived is None else lived[3]
-        held = [a.to_dict() for a in arousals]
-        try:
-            for k in np.flatnonzero(takes):
-                surprise[k], want[k] = arousals[k].outcome(
-                    error[k], r[k], own=bool(own[k]), learned=bool(sampled[k])
+            if routine.any():
+                assert lived is not None
+                following = np.where(ended, 0.0, np.asarray(agent.value(answer[1]), dtype=float))
+                error[routine] = np.abs(
+                    r[routine] + agent.config.gamma * following[routine] - lived[1][routine]
                 )
-        except ValueError as exc:
-            for mood, state in zip(arousals, held, strict=True):
-                mood.__dict__.update(type(mood).from_dict(state).__dict__)
-            raise ValueError(
-                "the outcomes were accepted but a life's arousal could not update; "
-                "retry live(observations) without reward or done"
-            ) from exc
+            own = np.ones(lives, bool) if lived is None else lived[3]
+            held = [a.to_dict() for a in arousals]
+            try:
+                for k in np.flatnonzero(takes):
+                    surprise[k], want[k] = arousals[k].outcome(
+                        error[k], r[k], own=bool(own[k]), learned=bool(sampled[k])
+                    )
+            except ValueError as exc:
+                for mood, state in zip(arousals, held, strict=True):
+                    mood.__dict__.update(type(mood).from_dict(state).__dict__)
+                if learning_outcomes:
+                    exc.add_note(accepted)
+                raise
+            rollback.pop_all()
+        if not learning_outcomes and routine.any():
+            brain._begin_episodes(done)
+            agent.fade_rows(routine, done)
+            brain.last_learning = {}
         self._lived = None
         woken = routine & np.array([a.aroused for a in arousals], dtype=bool)
         recorded = np.zeros(lives, bool)
@@ -2480,6 +2476,9 @@ class Lives:
             )
             try:
                 answer = brain._settled(x)
+            except RuntimeError as exc:
+                exc.add_note(accepted)
+                raise
             finally:
                 root._hold_outer = None
             sweeps += int(brain._last_settlement["steps"])
@@ -2530,6 +2529,37 @@ class Lives:
             arousal.lived(sweeps, learning_sweeps)
         self._last_arousal = tuple(readings)
         return np.asarray(action)
+
+    def _forecast_endings(self, done: np.ndarray, rollback: ExitStack) -> None:
+        """Let a calm forecast see ended rows from rest, preserving the state until acceptance."""
+        brain = self.brain
+        agent = brain.basal_ganglia
+        rows = np.flatnonzero(done)
+        trace = brain.working_memory
+        if trace is not None:
+            held = trace._resident_path()
+            if held is None:
+                for name, value in trace.arrays().items():
+                    rollback.callback(setattr, trace, name, value.copy())
+            else:
+                rollback.callback(setattr, held, "trace", held.trace)
+                rollback.callback(setattr, held, "last", held.last)
+                rollback.callback(setattr, trace, "cold", trace.cold.copy())
+            trace.reset(self.lives, rows=rows)
+        if brain.history is not None:
+            rollback.callback(setattr, brain.history, "trace", brain.history.trace.copy())
+            brain.history.reset(self.lives, rows=rows)
+        if brain.recall is not None:
+            rollback.callback(brain.recall.hold, brain.recall.reading())
+            rollback.callback(brain.recall.restore, brain.recall.snapshot())
+            brain.recall.reset(self.lives, rows=rows)
+        warm = agent._free
+        rollback.callback(setattr, agent, "_free", warm)
+        kernel = brain.brain._torch
+        agent._free = BrainState(
+            None, None, None, warm.steps,  # type: ignore[arg-type]
+            device=kernel.keep_rows(warm.device, ~done),
+        )
 
     def values(self, observations: Any) -> np.ndarray:
         """Each life's ``Brain.value`` of its own row: the value a truncated episode of that life

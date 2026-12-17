@@ -37,3 +37,27 @@ def test_benchmark_tests_pass_in_either_order(pair, order):
         cwd=ROOT, env=env, capture_output=True, text=True, timeout=900,
     )
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+
+
+def test_benchmark_imports_keep_an_initialized_numba_thread_limit():
+    pytest.importorskip("numba")
+    code = """
+import os
+import sys
+
+import numba
+
+numba.get_num_threads()
+sys.path[:0] = ['benchmarks/letters', 'benchmarks/tracking']
+import letters
+import tracking
+
+assert 'NUMBA_NUM_THREADS' not in os.environ
+numba.core.config.reload_config()
+"""
+    env = dict(os.environ)
+    env.pop("NUMBA_NUM_THREADS", None)
+    done = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert done.returncode == 0, done.stderr

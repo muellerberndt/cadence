@@ -1017,6 +1017,9 @@ assert taken.what_is_at([0.3, 0.6]) == APPLE             # with the state it car
 assert Map.card_of(kitchen_file)["what"] == "a kitchen with an apple"
 ```
 
+The built-in `place` map starts empty with learned physics disabled. Use the
+[learned physics guide](space.md#learned-physics-on-the-map) to build and teach a predicting map.
+
 ### A trained module
 
 Train a brain on a skill, save its regions with `save_module`, and build a new brain around

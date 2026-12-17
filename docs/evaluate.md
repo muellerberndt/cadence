@@ -441,7 +441,8 @@ canonical form and returns the path; `Receipt.read(path)` loads a file without c
 ### Verification
 
 `Receipt.verify(path, *, sources=None, check=None)` returns `(ok, message)` and stops at the
-first disagreement: (1) the file is byte for byte the canonical form of its content;
+first disagreement: (1) the file has the four fields above and is byte for byte its canonical
+UTF-8 form with a final LF;
 (2) the embedded digest matches; (3) when `sources` is supplied, the complete source
 manifest matches; (4) when `check` is supplied, `check(body)` returns no problem text (for a
 protocol receipt: every pass flag follows from the stored readings and every tally from the

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -68,3 +69,12 @@ def test_a_life_and_lives_run_on_the_cpu():
     assert out["per_life_moment"] > 0
     out = lives.streams(2, "cpu", 2, 1)
     assert out["placement"] == "cpu" and np.isfinite(out["per_life_moment"])
+
+
+def test_pool_leaves_the_callers_thread_settings_in_place(monkeypatch):
+    monkeypatch.setenv("OMP_NUM_THREADS", "2")
+    original_numba = os.environ.get("NUMBA_NUM_THREADS")
+    result = lives.pool(1, 1, 1, 1)
+    assert result["workers"] == 1 and result["per_life_moment"] > 0
+    assert os.environ.get("OMP_NUM_THREADS") == "2"
+    assert os.environ.get("NUMBA_NUM_THREADS") == original_numba

@@ -251,8 +251,8 @@ def names() -> list[str]:
 
 
 def load(name: str) -> Any:
-    """A module the library ships, by name (``names``): ``place`` is the map of things
-    (``cadence.space.map.Map``), with its physics as taught."""
+    """Load a shipped module by name. ``place`` is an empty ``cadence.space.map.Map`` with
+    16 kind codes and learned physics disabled."""
     path = _HERE / f"{name}.npz"
     if "/" in str(name) or not path.is_file():
         raise ValueError(f"the library ships no module {name!r}: it ships {names()}")

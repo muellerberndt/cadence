@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from cadence.receipts import Receipt, canonical_json, canonical_sha256
 
 # ------------------------------------------------------------------ canonical helpers
@@ -85,3 +87,24 @@ def test_receipt_to_dict_has_four_fields() -> None:
     r = Receipt.build("t", {"x": 1})
     d = r.to_dict()
     assert set(d.keys()) == {"kind", "body", "source", "digest"}
+
+
+@pytest.mark.parametrize(
+    "data", [b"{", b"\xff", b"[]", b'{}\n', b"1" * 5000, b"[" * 100_000 + b"]" * 100_000],
+    ids=["open", "bytes", "array", "empty", "long-integer", "deep"],
+)
+def test_receipt_verify_rejects_malformed_files(tmp_path: Path, data: bytes) -> None:
+    path = tmp_path / "invalid.json"
+    path.write_bytes(data)
+    assert not Receipt.verify(path)[0]
+
+
+def test_receipt_verifies_exact_bytes_and_all_top_level_fields(tmp_path: Path) -> None:
+    r = Receipt.build("check", {"value": 1})
+    path = r.write(tmp_path / "check.json")
+    raw = path.read_bytes()
+    assert raw.endswith(b"\n") and b"\r" not in raw
+    for invalid in (raw.replace(b"\n", b"\r\n"), raw.replace(b'"value":1', b'"value":NaN'),
+                    (canonical_json({**r.to_dict(), "extra": 1}) + "\n").encode("utf-8")):
+        path.write_bytes(invalid)
+        assert not Receipt.verify(path)[0]

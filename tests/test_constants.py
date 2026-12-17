@@ -99,6 +99,17 @@ def test_an_arousal_mapping_refuses_the_constant_too(name):
         cd.Brain.compose(3, 2, modules=(8,), arousal=True).retune(arousal={field: FIELDS[name]})
 
 
+def test_a_caller_cannot_pass_the_checkpoint_constant_mapping():
+    options = {"_constants": {"recall_kept": 6.0}}
+    anatomy = remembering().connectome
+    with pytest.raises(TypeError, match="unknown brain setting: '_constants'"):
+        cd.Brain.compose(INPUTS, 4, **options)
+    with pytest.raises(TypeError, match="unknown brain setting: '_constants'"):
+        cd.Genome.composed(INPUTS, 4, **options)
+    with pytest.raises(TypeError, match="unknown brain setting: '_constants'"):
+        cd.Brain(anatomy, **options)
+
+
 def test_a_new_brain_holds_every_constant_and_describes_none():
     brain, teller = remembering(), told(longterm_pairs=16, longterm_turn=TURN - 1)
     assert brain.learner.config.scale_cap == 8.0

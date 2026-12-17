@@ -10,6 +10,7 @@ from urllib.parse import unquote
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+GITHUB_MAIN = "https://github.com/muellerberndt/cadence/blob/main/"
 # A block right after this marker is illustrative (it reads data the page cannot build) and is
 # not run; every other ``python`` block on a page is.
 NOT_RUN = "<!-- not-run"
@@ -21,7 +22,8 @@ INSTRUMENTS = {"benchmarks/instruments/README.md", "docs/anatomy.md"}
 
 
 def snippets(page: str) -> list[str]:
-    return [code for marker, code in BLOCK.findall((ROOT / page).read_text()) if not marker]
+    text = (ROOT / page).read_text(encoding="utf-8")
+    return [code for marker, code in BLOCK.findall(text) if not marker]
 
 
 def test_continuing_brain_example():
@@ -103,7 +105,7 @@ def test_introductory_python_snippets(page, tmp_path, monkeypatch):
     assert blocks, f"{page} has no runnable python block; drop it from PAGES"
     # a reader runs the page as a script of their own; ``__file__`` names it
     script = tmp_path / "documentation_example.py"
-    script.write_text("\n\n".join(blocks))
+    script.write_text("\n\n".join(blocks), encoding="utf-8")
     namespace = {"__name__": "documentation_example", "__file__": str(script)}
     for index, code in enumerate(blocks):
         exec(compile(code, f"{page}:python-block-{index + 1}", "exec"), namespace)
@@ -119,7 +121,7 @@ def test_api_signatures_match_the_public_calls():
     from cadence.space.physics import Physics
     from cadence.stream import Message, Recall
 
-    page = (ROOT / "docs/api.md").read_text()
+    page = (ROOT / "docs/api.md").read_text(encoding="utf-8")
 
     def parameters(text):
         return ast.unparse(ast.parse(f"def documented({text}): pass").body[0].args)
@@ -155,7 +157,7 @@ def test_api_signatures_match_the_public_calls():
 def test_every_guide_opens_with_its_title():
     """A guide's first line is its heading: a merge can leave a stray line in front of it."""
     for page in sorted((ROOT / "docs").glob("*.md")):
-        assert page.read_text().startswith("# "), page.name
+        assert page.read_text(encoding="utf-8").startswith("# "), page.name
 
 
 def test_every_python_block_is_run_or_marked_illustrative():
@@ -192,6 +194,7 @@ def test_tracked_markdown_file_links_resolve():
 
 def test_local_documentation_links_resolve():
     problems = []
+    checkout = (ROOT / ".git").exists()
     for page in [
         ROOT / "README.md",
         ROOT / "MANIFESTO.md",
@@ -199,15 +202,22 @@ def test_local_documentation_links_resolve():
         ROOT / "AGENTS.md",
         *sorted((ROOT / "docs").rglob("*.md")),
     ]:
-        for target in re.findall(r"\[[^\]\n]*\]\(([^\s)]+)\)", page.read_text()):
-            if re.match(r"[a-z]+:", target):
+        content = page.read_text(encoding="utf-8")
+        for target in re.findall(r"\[[^\]\n]*\]\(([^\s)]+)\)", content):
+            if target.startswith(GITHUB_MAIN):
+                if not checkout:  # these files are linked online and may be absent from the sdist
+                    continue
+                base = ROOT
+            elif re.match(r"[a-z]+:", target):
                 continue
-            path, _, anchor = unquote(target).partition("#")
-            destination = (page.parent / path).resolve() if path else page
+            else:
+                base = page.parent
+            path, _, anchor = unquote(target.removeprefix(GITHUB_MAIN)).partition("#")
+            destination = (base / path).resolve() if path else page
             if not destination.exists():
                 problems.append(f"{page.name}: missing {target}")
             elif anchor and destination.suffix == ".md":
-                content = destination.read_text()
+                content = destination.read_text(encoding="utf-8")
                 headings = re.findall(r"^#+\s+(.+)$", content, re.M)
                 slugs = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}
                 if anchor not in slugs and f'id="{anchor}"' not in content:
@@ -215,11 +225,11 @@ def test_local_documentation_links_resolve():
     assert not problems, "\n".join(problems)
 
 
-def test_minimal_install_ci_guides_exist():
-    """The installed-wheel smoke must not depend on a retired source guide."""
+def test_minimal_install_ci_covers_the_numpy_guides():
+    """Run every guide that requires only an installed wheel, including new guides."""
     workflow = ROOT / ".github/workflows/ci.yml"
     if not workflow.exists():
         pytest.skip("CI workflows are not included in the source distribution")
-    pages = re.findall(r'"(docs/[^"\n]+\.md)"', workflow.read_text())
-    assert pages, "The minimal-install job must exercise documented examples"
-    assert all((ROOT / page).is_file() for page in pages)
+    minimal = workflow.read_text(encoding="utf-8").split("  previous-release:", 1)[0]
+    pages = set(re.findall(r'"(README\.md|docs/[^"\n]+\.md)"', minimal))
+    assert pages == set(PAGES) - REQUIRES.keys() - INSTRUMENTS
