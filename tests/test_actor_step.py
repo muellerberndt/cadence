@@ -12,6 +12,7 @@ import pytest
 
 import cadence as cd
 from cadence import ActorCriticConfig, fused, plasticity
+from cadence.brain import _host_copy
 from cadence.resident import SPREAD, critic_step
 
 
@@ -497,7 +498,7 @@ def test_the_device_takes_the_hosts_step():
             rtol=0, atol=1e-5,
         )
     np.testing.assert_allclose(
-        np.asarray(device.basal_ganglia.usual), host.basal_ganglia.usual, rtol=0, atol=1e-5
+        _host_copy(device.basal_ganglia.usual), host.basal_ganglia.usual, rtol=0, atol=1e-5
     )
 
 

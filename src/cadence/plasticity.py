@@ -1597,8 +1597,19 @@ class ActorCritic:
         self.trace = self.trace_bias = None
         free = self._free
         assert free is not None
-        usual, usual_count = self._usual_with(free, observed)
-        about = None if usual is None else kernel.mx.array(np.asarray(usual, dtype=np.float32))
+        usual, usual_count = None, 0
+        if cfg.centred:
+            mx = kernel.mx
+            handle = free.device
+            acting = (
+                handle["s"] if handle is not None else mx.array(free.activation, dtype=mx.float32)
+            )
+            rows = acting if observed.all() else acting[mx.array(np.flatnonzero(observed))]
+            usual = rows.mean(axis=0)
+            usual_count = min(self.usual_count + 1, USUAL)
+            if self.usual is not None:
+                held_usual = mx.array(self.usual, dtype=mx.float32)
+                usual = held_usual + (usual - held_usual) / usual_count
         outcome, gained = self._usual_outcome_with(
             reward, done, bootstrap, value, observed, usual_count
         )
@@ -1665,7 +1676,7 @@ class ActorCritic:
         new, bias_trace, size, bias_size = kernel.rewarded(
             plus.device, minus.device, None if held is None else held[0],
             None if held is None else held[1], decays, span, delta, eta, eta_bias, scale, tables,
-            learner.config.scale_cap, energy=self._energy(), about=about, also=made,
+            learner.config.scale_cap, energy=self._energy(), about=usual, also=made,
             before=checked, whole=whole,
         )
         if resting is not None:
@@ -1678,7 +1689,7 @@ class ActorCritic:
         self.__dict__["_outcome"]["_trace_mlx"] = None
         self.usual, self.usual_count, self.usual_outcome = usual, usual_count, outcome
         blocks, sizes = kernel.eligible(
-            plus.device, minus.device, old, decays, span, tables["synapses"], about
+            plus.device, minus.device, old, decays, span, tables["synapses"], usual
         )
         learner.brain = next_brain._with_mlx_parameters(new)
         learner.updates += 1

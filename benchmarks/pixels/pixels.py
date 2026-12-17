@@ -386,8 +386,10 @@ def life(spec: dict[str, Any]) -> dict[str, Any]:
 
 def _run(spec: dict[str, Any]) -> dict[str, Any]:
     for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
-                 "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS"):
+                 "VECLIB_MAXIMUM_THREADS"):
         os.environ.setdefault(name, "1")
+    if "numba" not in sys.modules:
+        os.environ.setdefault("NUMBA_NUM_THREADS", "1")
     try:
         import torch
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-settling.png" alt="Settling, not feed-forward: real-time neural networks inspired by biology. Left, a typical feed-forward model: signals pass once from input to output, it is trained by backpropagation, then deployed with fixed weights, and it sees only its context window. Right, Cadence, a settling brain: senses drive regions whose links carry signals both ways, through association and working memory to the act. It settles before every act and learns from two settles while it acts. Heads read a recall bank into association, and what the brain keeps using is consolidated into its synapses. No backpropagation, no frozen weights, no context window." width="100%">
+  <img src="https://raw.githubusercontent.com/muellerberndt/cadence/main/docs/assets/cadence-settling.png" alt="Left, a feed-forward model sends signals from input to output in one pass. Right, a Cadence brain settles reciprocal signals between regions before acting. Working memory carries recent activity and recall heads bring previous observations into the settle. Local learning uses contrasts between settled phases." width="100%">
 </p>
 
 # Cadence
@@ -11,9 +11,8 @@
 
 **One continuing equilibrium brain: learn a world, act in it, repair what fails.**
 
-Cadence is a Python library for brains that learn while they live. Animal and human brains learn
-from experience and not by backpropagation with gradient descent. Cadence is designed the same
-way: its connections change locally while the brain keeps running.
+Cadence is a Python library for brains that learn during interaction. It draws on biological
+ideas such as local plasticity, with connections that can change while the brain keeps running.
 
 ## Install
 
@@ -38,9 +37,10 @@ next_observation = np.array([[0.0, 1.0, 0.0, 0.0]])
 action = brain.live(next_observation, reward=reward)      # it learns from the score, acts again
 ```
 
-The brain settles: its neurons drive each other until their activity comes to rest, the action
-is read from that state, and every synapse learns from the difference between two settles. There
-is no backward pass and no switch between training and use.
+The neurons drive each other until the state meets the settling tolerance. The brain chooses
+its action from that state. When it samples an action, nudged phases supply local synaptic
+eligibility, and the observed reward gates the update on the next call. Calm moments can act
+without learning. The loop uses no backward pass.
 
 ## Read next, in this order
 
@@ -113,9 +113,9 @@ consequences.
 Each action solve reports its residual, qualification, sweeps and check counts
 in read-only `brain.last_settlement`, as
 [start a continuing brain](https://github.com/muellerberndt/cadence/blob/main/docs/start.md#inspect-the-work-of-answering)
-shows. An action whose settle exhausts its budget is refused without changing
-live state; [qualification and refusal](https://github.com/muellerberndt/cadence/blob/main/docs/life.md#qualification-and-refusal)
-says when to retry `live(observation)` without resubmitting the reward.
+shows. If `act` exhausts its settling budget, the previous action and stream state are kept.
+`live` can accept the preceding reward before refusing its next action. See when to retry
+without resubmitting the reward. [Qualification and refusal](https://github.com/muellerberndt/cadence/blob/main/docs/life.md#qualification-and-refusal)
 
 <a id="development-checkout"></a>
 

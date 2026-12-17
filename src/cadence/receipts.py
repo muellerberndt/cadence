@@ -74,7 +74,7 @@ class Receipt:
     def write(self, path: Path) -> Path:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(canonical_json(self.to_dict()) + "\n", encoding="utf-8")
+        path.write_bytes((canonical_json(self.to_dict()) + "\n").encode("utf-8"))
         return path
 
     @classmethod
@@ -91,9 +91,20 @@ class Receipt:
         check: Callable[[dict[str, Any]], str | None] | None = None,
     ) -> tuple[bool, str]:
         """Canonical form, digest, sources, and the caller's arithmetic check must all agree."""
-        raw = Path(path).read_text(encoding="utf-8")
-        stored = json.loads(raw)
-        if raw != canonical_json(stored) + "\n":
+        raw = Path(path).read_bytes()
+        try:
+            stored = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return False, "receipt is not UTF-8 JSON"
+        if (not isinstance(stored, dict) or set(stored) != {"kind", "body", "source", "digest"}
+                or not isinstance(stored["kind"], str) or not isinstance(stored["body"], dict)
+                or not isinstance(stored["source"], dict)):
+            return False, "receipt must hold a kind, body, source and digest"
+        try:
+            canonical = (canonical_json(stored) + "\n").encode("utf-8")
+        except ValueError:
+            return False, "receipt contains a nonfinite number"
+        if raw != canonical:
             return False, "receipt is not newline-terminated canonical JSON"
         payload = {k: stored[k] for k in ("kind", "body", "source")}
         if stored.get("digest") != canonical_sha256(payload):

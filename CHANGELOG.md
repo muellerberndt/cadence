@@ -49,6 +49,19 @@
 
 ### Fixed
 
+- **The centred actor keeps its usual activity on MLX.** Reward updates compute the running
+  average and read the critic's columns on the device. Benchmarks imported after Numba starts
+  also preserve its existing thread limit.
+- **Receipts verify their exact bytes and all four top-level fields.** The verifier rejects malformed
+  JSON, extra fields outside the digest and noncanonical line endings. Receipt files use LF on all
+  platforms.
+- **Calm torch lives can retry an ended episode after a refused forecast.** A rejected `Lives.live`
+  forecast or arousal update keeps the previous streams and eligibility until feedback is accepted.
+- **Speech streaming can resume after a refused settle.** `StreamReader.push([])` retries the
+  buffered step without resending samples. An utterance reset clears its timing readings, and
+  the reader checks that its single motor slot and word list use the same alphabet.
+- **Retired memory settings stay private to saved brains.** Constructors refuse an ordinary
+  `_constants` mapping. Checkpoints with previous values still continue with those values.
 - **A brain with a held message and rehearsed lessons ends a life.** With `message` (without
   `message_roles`) and `learning_rehearsal`, an outcome with `done=True` after a replayed lesson
   raised `IndexError`: the replay left the message's count of moments at its own number of rows.

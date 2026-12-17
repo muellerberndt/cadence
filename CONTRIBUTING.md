@@ -161,8 +161,9 @@ python -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[dev]"
 ```
 
-`[dev]` installs pytest, ruff, mypy, torch, Numba and SciPy. Python 3.11, 3.12 and
-3.13 are supported on Linux, macOS and Windows.
+`[dev]` installs pytest, ruff, mypy, torch, Numba and SciPy. CI runs the full suite on Linux
+and macOS with Python 3.11 through 3.13. It also checks a NumPy-only wheel on Windows with
+Python 3.11.
 
 ## Checks
 
@@ -174,19 +175,16 @@ mypy
 pytest -q
 ```
 
-`.gitattributes` checks every text file out with LF line endings, whatever `core.autocrlf` says:
-receipts and tests hash sources and results byte for byte. A tree checked out with CRLF earlier
-needs a fresh clone, or `git rm --cached -r -q . && git reset --hard`.
+`.gitattributes` checks text files out with LF line endings so receipts and tests can hash sources
+and results byte for byte. If an older checkout still contains CRLF files, use a fresh clone for
+verification.
 
 The test suite includes `tests/test_documentation.py`, which executes every Python block
 of the listed guides in order and checks that every local link and anchor in `README.md`,
 `MANIFESTO.md`, `CONTRIBUTING.md`, `AGENTS.md` and `docs/` resolves. Default pytest
-collection (`testpaths` in `pyproject.toml`) also includes the chambers under
-`benchmarks/`: `acquisition`, `rhythm`, `reversal`, `keydoor`, `recall`, `competing`,
-`chain`, `stream_words`, `binding`, `learned_code`, `attention`, `depth`, `context_key`,
-`credit`, `sequence` and `extinction`, including their provenance, refusal,
-source-admission, archive and confirmation-audit tests, and the protocol and timing
-instruments of `benchmarks/instruments`.
+collection also includes the chambers listed under `testpaths` in [pyproject.toml](pyproject.toml),
+including their provenance, refusal, source-admission and archive tests and the protocol and
+timing instruments in `benchmarks/instruments`.
 A change to a guide's code is a change to a test. The
 [minimal-install job](https://github.com/muellerberndt/cadence/blob/main/.github/workflows/ci.yml)
 builds the wheel with NumPy alone
@@ -295,16 +293,18 @@ attribution and license notices with their source.
 
 ## Releases
 
-Releases are tagged `vX.Y.Z`, published to PyPI as `cadence-net`, and listed in
-`CHANGELOG.md`. Pin a release or a commit for reproducible work.
+Release tags prefix the package version with `v`, for example `v1.0.0rc1` for a release candidate.
+Releases are published to PyPI as `cadence-net` and listed in `CHANGELOG.md`. Pin a release or a
+commit for reproducible work.
 
 A release is planned as a GitHub milestone of the issues it delivers
 ([how the project is planned](AGENTS.md#how-the-project-is-planned)). Its code arrives
 through pull requests with every CI job green, and the release pull request gets an
-independent review before it merges. The tag goes on the merge commit. The wheel and
-sdist are built from that tree, checked with `twine check` (the sdist also by
-`pytest -q tests/test_documentation.py` inside its extracted tree), uploaded to PyPI and
-attached to the GitHub release with their SHA256 sums and the CI record. The
+independent review before it merges. The tag goes on the merge commit. Build the source archive
+and wheel with `python -m build` and run `python -m twine check --strict` on both artifacts.
+Install the wheel in a clean environment and run `pytest -q tests/test_documentation.py
+tests/test_packaging.py` from the extracted source archive. Upload the artifacts to PyPI and
+attach them to the GitHub release with their SHA-256 sums and the CI record. The
 milestone then closes, the roadmap's release line is updated, and each delivered issue
 closes with the evidence that settles it.
 

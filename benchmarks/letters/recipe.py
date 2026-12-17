@@ -39,10 +39,14 @@ corpus of tone words instead, so the recipe runs without a download (the test do
 from __future__ import annotations
 
 import os
+import sys
 
+# Numba reads its thread limit at startup and refuses changes after initialization.
 for _name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
-              "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS"):
+              "VECLIB_MAXIMUM_THREADS"):
     os.environ.setdefault(_name, "1")
+if "numba" not in sys.modules:
+    os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 
 import argparse  # noqa: E402
 import dataclasses  # noqa: E402

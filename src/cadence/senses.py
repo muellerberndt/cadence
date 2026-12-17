@@ -10,7 +10,8 @@ them by their widths::
 
     things = Things({"hue": (0.0, 1.0), "shape": [(0.0, 1.0)] * 3})
     ear = Ear()
-    brain = Brain.compose(senses={"eyes": things.widths, "ear": ear.width}, actions=2, code=512)
+    brain = Brain.compose(senses={"eyes": things.widths, "ear": ear.width}, actions=2,
+                          code=512, arousal=True)
     brain.live({"eyes": things.rows({"hue": [0.1], "shape": [[0.9, 0.1, 0.5]]}),
                 "ear": ear.code(frames)})
 

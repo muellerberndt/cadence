@@ -57,9 +57,11 @@ from ._configuration import (
     HELD,
     POINT,
     RETIRED,
+    HeldConstants,
     apart,
     arousal_config,
     configured,
+    held_constants,
     plain,
     real,
     refuse,
@@ -4396,7 +4398,7 @@ class Brain:
             and not options.get("recall_founder", False)
         )
         if composes_memory:
-            constants = options[HELD] = dict(options.get(HELD) or {})
+            constants = options[HELD] = HeldConstants(held_constants(options))
             for name, value in Recall.composed(options).items():
                 name = f"recall_{name}"  # a constant goes apart from the settings a caller names
                 (constants if name in RETIRED else options).setdefault(name, value)
