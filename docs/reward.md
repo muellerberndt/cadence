@@ -191,7 +191,7 @@ It costs one noise scale per consolidated record of the store (`brain.hippocampu
 counted by `parameters()` with the use, a pass over the synapses on each actor update to
 measure the step, and the gate's arithmetic on each write of the store. The variable
 (`brain.basal_ganglia.maturity`, a `Maturity`) and the noise scales are saved and loaded with
-the brain in checkpoint format `cadence-brain/2`, which 0.93.1 and earlier refuse
+the brain in checkpoint format `cadence-brain/2`
 ([checkpoint format](api.md#checkpoint-format); `cadence-brain/3` where the store also fades).
 Off, the brain is the founder's to the bit and saves `cadence-brain/1`.
 
@@ -249,7 +249,7 @@ Limits:
 - At a rate of 1.0 it kept the skill at the cost of what a brain learns anew in life
   ([#391](https://github.com/muellerberndt/cadence/issues/391)).
 - It steps on the host: a brain on a torch device and `Lives` refuse it; MLX takes the host
-  path. A brain saved with it is refused by 0.105.0 and earlier.
+  path.
 
 It costs one pass over the synapses when a lesson has changed the second moment, and one
 multiplication a reward step.
@@ -627,8 +627,7 @@ traces until the episode ends (`done`, or `reset`), and the step a decision gets
 dopamine summed over the moments from the decision on: the outcome less a baseline of the critic's
 values, `V(s_0) + (1 - gamma) * (V(s_1) + ... + V(s_k))`. A hold below 1 gives a horizon of about
 `1 / (1 - hold)` moments; in a life with no episode ends, choose one, since a hold of 1 there sums
-every act since the last `done`. `None`, the founder, keeps `gamma * lam`, and 0.96.1 and earlier
-refuse a brain saved with a hold.
+every act since the last `done`. `None`, the founder, keeps `gamma * lam`.
 
 - **Keep the composed actor step with the hold.** A held trace sums the contrast of every act of the
   episode into each outcome's step: at a step of 1.0 the held T-maze is learned on 2 of 6 founders.

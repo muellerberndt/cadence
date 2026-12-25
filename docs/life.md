@@ -349,14 +349,10 @@ Compose `apical=0.1` and leave the rest alone until the life asks for it.
 | The senses show all the choice needs | `recall=False` | A memory of other moments only adds its own reading of the present one |
 | Lessons taught it a skill that life seldom asks for | `actor_consolidation=1.0` | [What the lessons wrote](reward.md#consolidation-opt-in) is kept synapse by synapse. It reads lessons given at the `"deep"` or `"normalized"` [point](teach.md#which-teaching-point) |
 
-The delayed response of the [preservation panel](../benchmarks/credit/README.md#preservation), 24 founders
-over 4,000 episodes, read greedily every 250: the first reading at .90 or better, and what became of it.
-
-| Brain | First at .90, median and latest | Later readings under .90 | Lives that lapse |
-| --- | --- | --- | --- |
-| As composed | 1,250 and 3,500 episodes | 4.9% | 8 of 24 |
-| `apical=0.1` | 1,500 and 2,000 | none | none |
-| `apical=0.1, actor_eta=0.3, actor_eta_bias=0.03` | 500 and 750 | none | none |
+On the [preservation panel](../benchmarks/credit/README.md#preservation), 8 of 24 founders as
+composed lost a solved delayed response again; with `apical=0.1` none did, and with
+`actor_eta=0.3, actor_eta_bias=0.03` beside it they solved it in a median of 500 episodes against
+1,250.
 
 `apical=0.1` is a setting and no default, and so is a [threshold](#routine-and-repair-live) of 0, which
 the third life below takes: each costs other lives
@@ -388,10 +384,8 @@ walker = Brain.compose(544, 4 * 27, seed=0, slots=(27,) * 4, modules=(64, 32), t
                        apical=0.1, actor_consolidation=1.0, recall=False, teaching="deep")
 ```
 
-Twelve spiders of twelve lived 100,000 moments without a fall. Their goals moved to another side of
-them 516 times, and they faced every one, in a median of 35 moments and 102 at the slowest. They made
-561 metres toward their goals per 10,000 moments at first and 608 at the end, each of the twelve more
-than at first.
+Twelve spiders of twelve lived 100,000 moments without a fall, and faced each of the 516 goals that
+moved behind them, in a median of 35 moments.
 
 **The same spider with no teacher.** The pay takes the teacher's place, one skill after the other.
 `actor_consolidation` and `teaching` can be left out: without lessons they change nothing. Add
@@ -401,12 +395,10 @@ first 60,000 moments each metre along its own heading earns 20, wherever that po
 earns 5 as far as the body faces its goal, nothing while it faces away, and each radian it turns toward
 the goal 10. A metre back and a radian away are charged as much, and a moment earns at most 0.5.
 
-Twenty-four of twenty-four learned to walk and then to go where they are sent, seventeen of them within
-30,000 moments of their first goal and all of them within 70,000. At 160,000 moments 97 of every 100
-metres they walk lead toward the goal, in the median. Sent 24 new ways each, they faced 568 of 576
-goals, in a median of 64 moments. Lived through `step`, without that wider try, twelve of twelve
-learned it too, and some took until their 140,000th moment. A teacher is the faster and surer start.
-A taught spider knows its way and leaves the arousal out: the wider try costs it 9% of its pace.
+Twenty-four of twenty-four learned to walk and then to go where they are sent, all within 70,000
+moments of their first goal; through `step`, without that wider try, twelve of twelve learned it
+more slowly. A teacher is the faster and surer start, and a taught spider leaves the arousal out:
+the wider try costs it 9% of its pace.
 
 ### Pitfalls of a life
 
@@ -615,21 +607,12 @@ and associative records; recall slots survive only with `"slots"` in `keep`
   only by surprise and can stay calm in a world that stopped paying, and the scaled need wants
   nothing until outcomes enter the new stream's scale.
 
-Keep the arousal when the new stream continues the same life. In a two-armed bandit with one
-constant observation whose paying arm moved after 300 moments
-(`Brain.compose(1, 2, modules=(16,), arousal=True, recall=False)`, seeds 0 to 4):
-
-- Reset with `keep=()`, adults chose the newly paying arm at none of the next 120 moments.
-- Reset keeping the arousal, they fell short of the income they were used to, woke and chose the
-  newly paying arm at 38 to 40 of the last 40 moments, as they did living on without the reset.
-- Reset into a stream that paid as the old one did, they kept their arm at all 120 moments, calm at
-  all but 2 of 600.
-- Reset into one whose arm paid 2.0 in place of 1.0, they were awake for 21 to 47 moments, with the
-  reset and without it, and calm over the last 40.
-
-Either reset starts the neural state afresh: in the stream that paid as the old one did, the first 7 to 14
-moments after a reset settled from rest at 32 sweeps each, where the continuing stream needed no
-sweep.
+Keep the arousal when the new stream continues the same life. In a two-armed bandit whose paying
+arm moved after 300 moments, adults reset with `keep=()` chose the newly paying arm at none of the
+next 120 moments; reset keeping the arousal, they fell short of the income they were used to, woke
+and found it, as they did living on without the reset. Either reset starts the neural state from
+rest, so the first moments after it cost a full settle each where the continuing stream needed
+none.
 
 A save carries parameters, critic, the learner's optimizer, random state, every trace and
 memory, arousal, an action awaiting feedback and what a waiting stream has sensed; load
@@ -685,13 +668,11 @@ assert recursive.live(observation).shape == (1,)
 Observers attach to any module count and use the same `act`, `live` and `step` calls.
 
 What is measured so far is one chamber, a brain that [may pass a question instead of answering
-it](../benchmarks/system2/README.md). An observer that reads the memory's match learns by lessons
-which questions to pass, and a fixed threshold on the same match pays as much (.684 against .686 a
-question). That observer speaks to the passing slot alone: its return into System 1 was held at zero. Four of the six declared bars hold. Cutting the match it reads, or what it returns, takes
-more than half of the gain away on 8 founders of 12, where the bar asks for 10. Taught by reward
-alone, no useful pass came about. Whether recursive feedback does more than such a threshold is
-open; to test it on a task, cut the observer's return on a copy of the same trained brain and run the
-same observations again. [Compose a brain](tune.md#brain) covers the wiring.
+it](../benchmarks/system2/README.md): an observer that reads the memory's match learns by lessons
+which questions to pass, and a fixed threshold on the same match pays as much. Whether recursive
+feedback does more than such a threshold is open; to test it on a task, cut the observer's return
+on a copy of the same trained brain and run the same observations again.
+[Compose a brain](tune.md#brain) covers the wiring.
 
 ## Defaults and the thinking clock
 

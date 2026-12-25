@@ -369,7 +369,7 @@ from the records and in the settled state at 1.00, a reward teaches names and co
 exchanges, and a heard name draws the focus as before.
 
 A checkpoint of a brain with `cortex_reads` other than `"code"` saves as `cadence-brain/5` with
-the feature `cortex_reads`, which 0.101.0 refuses by name; `describe()` names it under the
+the feature `cortex_reads`; `describe()` names it under the
 layout's `code` as `cortex` and under the genes. `grow` keeps it, and `graft` carries the
 `observation` region between brains that hold it. Refused with `ValueError`: a value other than
 the three, `cortex_reads` other than `"code"` without `code=units`, beside a learned code, on an

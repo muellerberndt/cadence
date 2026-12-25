@@ -142,10 +142,9 @@ each update reaches the other, and give them disjoint plasticity masks
 
 ## Memory
 
-**I get a strength error with several recall heads.** Packages before 0.109.0 refuse this
-combination; upgrade to 0.109.0. See [multi-head consolidation](memory.md#multi-head-consolidation)
-for an example. Keep `recall_window=1` and leave `attention`, `recall_action` and `recall_when`
-off. You can still use `learned_code`.
+**I get a strength error with several recall heads.** Keep `recall_window=1` and leave
+`attention`, `recall_action` and `recall_when` off; `learned_code` is allowed
+([multi-head consolidation](memory.md#multi-head-consolidation)).
 
 **The journal has an entry but no lesson ran.** The first qualifying payment records the
 action. Check `brain.last_learning.get("consolidation_needed")` on later payments for the same

@@ -1,8 +1,7 @@
 # Cadence documentation
 
-Welcome. This page is the way in: what Cadence is, how to install it, a first brain in ten lines,
-the guides to read in order, the handful of ideas everything else builds on, and a map of every
-guide.
+Welcome. This page is the way in: what Cadence is, how to install it, the guides in the order
+to read them, the words they use, and a map of every guide by task.
 
 ## Cadence in one minute
 
@@ -44,73 +43,26 @@ the machine has for its size by itself ([backends](backends.md)). The
 [v1.0.0rc1 documentation](https://github.com/muellerberndt/cadence/blob/v1.0.0rc1/docs/README.md)
 is pinned to the release tag.
 
-## Your first brain
+## The guides, in the order to read them
 
-<!-- not-run: this block runs as the first example of start.md -->
-```python
-import numpy as np
-from cadence import Brain
+1. [Start here: your first brain](start.md): a first brain in ten lines, then observations and
+   streams, settling, lessons and outcomes, the state a brain carries, reset and saving.
+2. [A continuing life](life.md): `live` and when it learns, ending a life, refusal and retry,
+   outcomes that arrive later, what each call changes.
+3. [Train a brain](teach.md): lessons, distillation, rare classes, curricula, evaluation and what
+   to do when training goes wrong.
+4. [Learning from reward](reward.md): eligibility traces, the actor's rates, delayed credit,
+   maturity.
+5. [Memory](memory.md): which memory serves which task, with a minimal example of each.
+6. [Assemble a brain](assembly.md) from senses by name, a map of things, memories, attention, an
+   ear and a voice; [parts of a brain](modules.md) catalogues every part.
+7. [Tune and read a living brain](tune.md): every setting, `describe`, `retune`, cost and larger
+   brains.
+8. [API reference](api.md): every public name, with its signature and refusals.
 
-brain = Brain.compose(inputs=4, actions=2, arousal=True)  # 4 senses, 2 possible actions
-observation = np.array([[1.0, 0.0, 0.0, 0.0]])            # what it senses at this moment
-action = brain.live(observation)                          # it settles and chooses an action
-reward = (action == 0).astype(float)                      # your world scores that action
-next_observation = np.array([[0.0, 1.0, 0.0, 0.0]])
-action = brain.live(next_observation, reward=reward)      # it learns from the score, then acts again
-assert brain.learner.updates > 0
-```
-
-## Read next, in this order
-
-1. [Start here: your first brain](start.md): the brain above, line by line: settling, lessons
-   and rewards, the state it carries, saving.
-2. [Assemble a brain](assembly.md): senses by name, a map of things, memories, attention, an ear
-   and a voice, in four whole brains.
-3. [Space: tracking what is where](space.md): a map that keeps things out of view and follows a
-   hidden thing that moves.
-4. [Sounds as symbols](memory.md#records-of-bound-moments-opt-in): a sound heard alone brings its
-   thing back, a voice says it, a reward makes it the answer.
-5. [API reference](api.md): every public name, with its signature and refusals.
-
-The [live demos](https://cadence.floatingpragma.ai/) run brains in the browser.
-
-## The ideas, in the order you need them
-
-Each idea builds on the one before. [Start here](start.md) shows each with a runnable example.
-
-1. **Observation and action.** An observation is a row of numbers, what the brain senses at one
-   moment; an action is one of a fixed set of choices, an integer
-   ([observations, actions and streams](start.md#2-observations-actions-and-streams)).
-2. **Settle.** The brain answers by letting its neurons drive each other until their activity
-   comes to rest. The settled state is the brain's interpretation, and the action is read from it
-   ([settling](start.md#3-settling-how-a-brain-answers)).
-3. **Act.** `act`, `step` and `live` return actions. A sampled action waits for its outcome; a
-   greedy one does not ([which call](start.md#5-which-call-should-i-use)).
-4. **Lesson or reward.** A lesson shows the right answer; a reward scores the brain's own action.
-   Both change the connections locally
-   ([two ways to learn](start.md#4-two-ways-to-learn-lessons-and-outcomes)).
-5. **The stream state.** Between moments a brain carries its activity, its working trace, its
-   recall slots and any action awaiting an outcome. That is how what came before shapes the
-   present ([the stream state](start.md#6-the-stream-state-what-carries-from-moment-to-moment)).
-6. **Reset and save.** `reset()` starts new streams and keeps what was learned; `save` and
-   `Brain.load` continue the same life later
-   ([reset](start.md#7-reset-start-a-new-stream), [save](start.md#8-save-and-load)).
-
-Then, as your brain needs them:
-
-- [A continuing life](life.md): `live` and when it learns, refusals, outcomes that arrive
-  later, learning from reward during a life, surprise and the focus, imagination, resets and saved
-  continuation.
-- [Parts of a brain](modules.md): the catalogue of every part a brain can be built from, whole
-  brains composed for a purpose, and the modules that arrive as files.
-- [Train a brain](teach.md): lessons, rewards, distillation, rare classes, curricula, rates,
-  evaluation and what to do when training goes wrong.
-- [Memory](memory.md): which memory serves which task, with a minimal example of each.
-- [Learning from reward](reward.md): eligibility traces, the actor's rates, delayed credit,
-  maturity.
-- [Tune and read a living brain](tune.md): every setting, `describe`, `retune`, larger brains.
-- [Tutorials](tutorials/README.md): one application followed from its first brain to a
-  continuing stream, with what failed on the way.
+The [live demos](https://cadence.floatingpragma.ai/) run brains in the browser, and the
+[tutorials](tutorials/README.md) follow one application from its first brain to a continuing
+stream, with what failed on the way.
 
 ## Words used in these docs
 
@@ -156,6 +108,7 @@ Then, as your brain needs them:
 | A brain that keeps learning after it has acquired a skill | `maturity=True` | [Maturity](reward.md#maturity-opt-in) |
 | To give a trained brain a memory, more outputs or another brain's regions | `grow`, `graft` | [Grow and combine brains](grow.md) |
 | A module that arrives as a file: the built-in map of things, or a trained brain's regions of your own | `trained=["place"]`, `cd.modules.load("place")`, `cd.load_module(path)`, `brain.space`, `save_module`, `trained=[module]`, `graft(module)` | [Modules](modules.md#modules-parts-that-arrive-as-files) |
+| To know what a part costs before adding it | a moment's time, parameters and file size per part | [What each part costs](assembly.md#what-each-part-costs), [what a moment costs](tune.md#what-a-moment-costs) |
 | To show a result | baselines, controls, receipts | [Evaluate a brain](evaluate.md) |
 | To design a continuing application or a behavioural claim | observation and action boundaries, acquisition and recovery | [Evaluate a brain](evaluate.md), [the design direction](world-model.md) |
 | Your own regions, a connectome, evolution | `Genome`, `develop`, `compose(connectome=)`, `evolve` | [Your own anatomy](anatomy.md) |

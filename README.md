@@ -47,13 +47,14 @@ without learning. The loop uses no backward pass.
 | | Guide | What it gives you |
 | --- | --- | --- |
 | 1 | [Start here: your first brain](https://github.com/muellerberndt/cadence/blob/main/docs/start.md) | the brain above, line by line: settling, lessons and rewards, the state it carries, saving |
-| 2 | [Assemble a brain](https://github.com/muellerberndt/cadence/blob/main/docs/assembly.md) | senses by name, a map of things, memories, attention, an ear and a voice, in four whole brains |
-| 3 | [Space: tracking what is where](https://github.com/muellerberndt/cadence/blob/main/docs/space.md) | a map that keeps things out of view and follows a hidden thing that moves |
-| 4 | [Sounds as symbols](https://github.com/muellerberndt/cadence/blob/main/docs/memory.md#records-of-bound-moments-opt-in) | a sound heard alone brings its thing back, a voice says it, a reward makes it the answer |
+| 2 | [A continuing life](https://github.com/muellerberndt/cadence/blob/main/docs/life.md) | `live` and when it learns, ending a life, refusal and retry, what each call changes |
+| 3 | [Assemble a brain](https://github.com/muellerberndt/cadence/blob/main/docs/assembly.md) | senses by name, a map of things, memories, attention, an ear and a voice, in four whole brains |
+| 4 | [Space: tracking what is where](https://github.com/muellerberndt/cadence/blob/main/docs/space.md) | a map that keeps things out of view and follows a hidden thing that moves |
+| 5 | [Sounds as symbols](https://github.com/muellerberndt/cadence/blob/main/docs/memory.md#records-of-bound-moments-opt-in) | a sound heard alone brings its thing back, a voice says it, a reward makes it the answer |
 | | [Web demos](https://cadence.floatingpragma.ai/) | brains that see, move, play and keep learning, in the browser |
 | | [API reference](https://github.com/muellerberndt/cadence/blob/main/docs/api.md) | every public name, with its signature and refusals |
 
-More guides: [a continuing life](https://github.com/muellerberndt/cadence/blob/main/docs/life.md), [train a brain](https://github.com/muellerberndt/cadence/blob/main/docs/teach.md), [learning from reward](https://github.com/muellerberndt/cadence/blob/main/docs/reward.md),
+More guides: [train a brain](https://github.com/muellerberndt/cadence/blob/main/docs/teach.md), [learning from reward](https://github.com/muellerberndt/cadence/blob/main/docs/reward.md),
 [memory](https://github.com/muellerberndt/cadence/blob/main/docs/memory.md), [tune and read a living brain](https://github.com/muellerberndt/cadence/blob/main/docs/tune.md),
 [backends](https://github.com/muellerberndt/cadence/blob/main/docs/backends.md); the [documentation index](https://github.com/muellerberndt/cadence/blob/main/docs/README.md) lists them all. The
 [released documentation](https://github.com/muellerberndt/cadence/blob/v1.0.0rc1/docs/README.md)
