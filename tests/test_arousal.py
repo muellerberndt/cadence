@@ -342,6 +342,41 @@ def test_routine_answers_greedily_and_changes_nothing():
     assert brain.arousal.sweeps["routine"] > 0 and brain.arousal.learning_sweeps == 0
 
 
+@pytest.mark.parametrize(
+    "rates", [{}, {"actor_eta": 0.0, "actor_eta_bias": 0.0, "actor_eta_critic": 0.0}]
+)
+def test_an_aroused_moment_is_learn_and_a_sampled_act(rates):
+    """At a threshold of 0 every moment is aroused, and a moment of ``live`` is ``learn`` on the
+    preceding outcome followed by ``act`` sampled from the policy: the same acts, parameters
+    and records. With the actor's rates at zero the episodic records still write and vote
+    (cadence#448)."""
+    lived = cd.Brain.compose(
+        4, 5, slots=(3, 2), modules=(16,), seed=3, arousal={"threshold": 0.0, "heat": 0.0},
+        memory_choice=True, memory_context=0.8, memory_extinction=0.5, **rates,
+    )
+    split, born = copy.deepcopy(lived), copy.deepcopy(lived)
+    rng = np.random.default_rng(0)
+    views = rng.random((40, 1, 4))
+    pay = np.round(rng.random(40) * (rng.random(40) < 0.4), 2)
+    for moment, x in enumerate(views):
+        reward = None if moment == 0 else [pay[moment]]
+        action = lived.live(x, reward=reward)
+        assert lived.last_arousal["mode"] == "aroused"
+        if moment:
+            split.learn(reward, [False], x)
+        np.testing.assert_array_equal(split.act(x, greedy=False), action)
+    np.testing.assert_array_equal(lived.brain.efficacy, split.brain.efficacy)
+    np.testing.assert_array_equal(lived.brain.bias, split.brain.bias)
+    for name in ("hippocampus", "context_memory"):
+        np.testing.assert_array_equal(
+            getattr(lived, name).strength, getattr(split, name).strength
+        )
+    assert lived.hippocampus.writes > 0  # the outcomes were written, whatever the actor's rates
+    if rates:  # the cortex kept its synapses while the records took the outcomes
+        np.testing.assert_array_equal(lived.brain.efficacy, born.brain.efficacy)
+        np.testing.assert_array_equal(lived.brain.bias, born.brain.bias)
+
+
 def test_eligibility_fades_through_routine_moments_and_ends_with_the_episode():
     brain = calm_brain(seed=1, youth=6)
     eye = np.eye(4)

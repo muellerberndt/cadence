@@ -177,6 +177,10 @@ What to expect:
 - In the nursery the associative memory carries the adaptation, and a minority of lives never
   find the moved reward.
 - In an unchanging world, reward noise rouses the founders for a small share of moments.
+- At a threshold of 0 every moment is aroused: a moment of `live` is then `learn` on the
+  preceding outcome and a sampled `act`. Zero actor rates leave the cortex as it is; under
+  `memory_choice` each reward or punishment is still written to the records the vote reads
+  ([episodic limits](memory.md#episodic-limits)).
 - A routine moment pays one full settle.
 
 ### Ending a life

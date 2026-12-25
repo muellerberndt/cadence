@@ -3965,8 +3965,9 @@ class Brain:
         """Immutable readings of the latest ``live`` moment, or None before the first.
 
         ``mode`` is ``routine`` or ``aroused``, the mode this moment's action was
-        chosen in. ``error`` is the unsigned temporal-difference error of the
-        preceding action against the forecast made before its outcome, and
+        chosen in (``aroused`` at every moment at an arousal threshold of 0). ``error``
+        is the unsigned temporal-difference error of the preceding action against the
+        forecast made before its outcome, and
         ``surprise`` and ``want`` are what that outcome added to the arousal
         ``level``. ``temperature`` is the exploration temperature; ``temperatures``
         gives the actual temperature per motor slot. Both are None in routine.
@@ -7328,7 +7329,11 @@ class Brain:
         greedy act the vote decided is its own. Aroused, the brain samples its
         action from its policy. Want raises the temperature of one uniformly chosen
         motor slot; the other slots keep the base temperature. It keeps eligibility and
-        learns from the outcome as ``step`` does. The outcome that woke a calm
+        learns from the outcome as ``step`` does: an aroused moment is ``learn`` on the
+        preceding outcome followed by an ``act`` sampled at those temperatures. At an arousal
+        threshold of 0 every moment is aroused. The actor's rates govern the actor and the
+        critic; with ``memory_choice`` a reward or a punishment is also written to the episodic
+        records, whose vote joins the next choice. The outcome that woke a calm
         brain is written to its memory for the situation it was chosen in; the
         actor and critic learn from the outcomes that follow, while it is awake.
 

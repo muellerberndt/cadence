@@ -3117,7 +3117,10 @@ same names, but its defaults are 0 (and `memory_rate` 1.0), so name every settin
 
 ### Episodic settings
 
-All of these are construction settings; `retune` refuses them.
+All of these are construction settings; `retune` refuses them. To read a loaded brain without
+its vote, set `brain.memories["episodic"].trust` to zeros (`np.zeros(2)`, or `np.zeros(1)` with
+place records alone): the records still take outcomes, and sampled acts teach the trust back at
+`actor_eta`.
 
 | Setting | With `memory_choice=True` | Change it when |
 | --- | --- | --- |
@@ -3254,6 +3257,14 @@ On Will Glynn's Stone Age chains ([`benchmarks/context_key`](../benchmarks/conte
   against the readout. `memory_amplitude` scales the read.
 - A record that paid is not extinguished by failures that pay nothing unless
   `memory_extinction` is set ([above](#a-paid-action-that-stops-paying-extinction)).
+- With motor slots an outcome is written for the choice of every slot, so a slot's record of an
+  answer holds what the acts that gave that answer paid, whichever slot earned it. An answer that
+  rules out the paying acts (a body lying down does not eat or play) holds only its own pay, and
+  the vote leans to the other answer by the difference at every choice. A brain that learns at
+  every moment (`live` at an arousal threshold of 0) fills these records as it lives; `act` writes
+  none, nor does a `live` moment that stays calm. Where such an answer should hold, raise
+  `arousal_threshold` while it holds (a calm moment answers greedily and writes nothing), or leave
+  the vote off.
 - `predict` and `fit` answer independent samples and read no memory.
 
 ## Standalone memory stores
