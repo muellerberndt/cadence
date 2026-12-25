@@ -78,7 +78,10 @@ def build(model: str, width: int, inputs: int, seed: int) -> Any:
             self.out = nn.Linear(width, 2)
 
         def forward(self, x: Any) -> Any:
-            h, _ = self.cell(x)
+            # torch 2.16 on macOS arm64 cannot create oneDNN's LSTM primitive for a pass without
+            # gradients ("could not create a primitive"); the plain kernel computes the same LSTM
+            with torch.backends.mkldnn.flags(enabled=False):
+                h, _ = self.cell(x)
             return self.out(h)
 
         def macs(self, length: int) -> int:
