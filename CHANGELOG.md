@@ -4,6 +4,15 @@
 
 ### Documentation
 
+- **A moment of `live` that learns is `learn` and a sampled `act`** (#448). `live`'s docstring and
+  the [guide](docs/life.md#routine-and-repair-live) say so, and that at an arousal threshold of 0
+  every moment is aroused. Zero actor rates leave the cortex as it is; under `memory_choice` each
+  reward or punishment is still written to the episodic records, and their vote joins the next
+  choice. A new test holds the two paths to the same acts, parameters and records.
+- **The vote of a slotted brain** ([episodic limits](docs/memory.md#episodic-limits)): an outcome
+  is written for the choice of every slot, so an answer that rules out the paying acts (lying down)
+  holds only its own pay, and the vote leans to the other answer at every choice. Setting
+  `brain.memories["episodic"].trust` to zeros reads a loaded brain without its vote.
 - **For builders of a continuing life** ([a continuing life](docs/life.md)): how to end a life
   under `live` (the next life's first view with `done`; `learn` follows an aroused moment alone,
   and `live` takes no `bootstrap`), which loop learns when and what to do when a `live` brain
