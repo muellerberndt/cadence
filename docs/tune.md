@@ -515,50 +515,10 @@ one call does not take whole runs as the passes it is made of: a solve that need
 sampled act, a lesson of a learner with frozen or tied synapses or per-synapse rates, an update
 that is refused.
 
-[`cost.py`](../benchmarks/grammar/cost.py) times a pass of the default brain, the same brain with
-the option and the chamber's transformer in one process, batch by batch in turn, on one thread. On
-one core of a Xeon 8488C with nothing else running, one founder at a time, in one session, the
-default brain without its heard history (`history_decays=()`):
-
-| Founder | Default brain | With `learning_compiled_moment` | Transformer | Against the transformer: default, compiled |
-| --- | ---: | ---: | ---: | ---: |
-| 0 | 67.6 s | 36.7 s | 16.0 s | 4.2, 2.3 |
-| 1 | 70.5 s | 38.5 s | 15.9 s | 4.4, 2.4 |
-| 2 | 70.8 s | 39.5 s | 16.2 s | 4.4, 2.4 |
-
-The default brain, with its heard history, in another session on one core of the same processor,
-nothing else running, one founder at a time:
-
-| Founder | Default brain | With `learning_compiled_moment` | Share |
-| --- | ---: | ---: | ---: |
-| 0 | 59.7 s | 32.1 s | .54 |
-| 1 | 57.1 s | 31.7 s | .55 |
-| 2 | 60.6 s | 33.1 s | .55 |
-
-The option takes .54 to .56 of the default's seconds. The seconds of one machine differ from run
-to run and from machine to machine by a tenth and more, the transformer's more than the brain's:
-across sessions the default read 4.2 to 5.3 times the transformer, so compare within one run. At
-a default of 4.8, .54 to .56 of its seconds is 2.6 to 2.7 times the transformer.
-
-`cost.py --parts` reads one brain's pass by part, each function's seconds less those of the timed
-functions inside it, the kernels at the functions that launch them (founder 0 without the heard
-history, alone on the core):
-
-| Part | Default brain | Compiled moment |
-| --- | ---: | ---: |
-| Kernels: the solves; with the option the act's and the judgment's one call (read, solve, choice, write) | 18.0 s | 20.8 s |
-| Kernels: the lessons' free and nudged phases and their checks; with the option a taught lesson's one call (phases, checks, contrast, update, address lesson, gains) | 5.3 s | 6.0 s |
-| The read, as a pass of its own | 20.8 s | 0.0 s |
-| Around the kernels of an act: the solve's layers, the choice and the write, the rest | 12.5 s | 4.2 s |
-| Around the kernels of a lesson: the phases, the update, the address lesson, the gains, the rest | 9.3 s | 3.0 s |
-| The chamber's own loop | 2.0 s | 1.7 s |
-| The pass | 67.9 s | 35.9 s |
-
-The kernels take 26.9 seconds, 1.7 times the transformer's pass. What stands around them takes
-7.2 seconds with the option: about 85 microseconds of Python around an act's call and 130 around
-a lesson's, which check the public call's arguments, hand the compiled call its arrays and store
-what it returns. The kernels and the chamber's loop are .42 of the default's seconds and the
-Python around the calls .11, which fewer calls per moment would lower.
+On one core of a Xeon 8488C a pass of the default brain with the option takes .54 to .56 of the
+default's seconds, about 2.6 times the transformer's. Seconds differ by a tenth and more from run
+to run and from machine to machine, so compare within one run
+([the readings by founder and by part](../benchmarks/grammar/README.md#the-cost-of-a-pass)).
 
 | To spend less | Setting | What changes |
 | --- | --- | --- |
@@ -692,31 +652,10 @@ every other new synapse steps at 1, and a memory grown on a brain without one ta
 brain keeps its steps. `graft` leaves every synapse at the host's rates, the grafted ones too. `grow` and `graft` refuse
 rates set by hand; set those on the new brain.
 
-The grammar chamber, one online pass, twelve lives per row on six fresh founders, each on its own newborn and on one
-further seed, the mean with the least life on paths. Whole steps are the same brain with the earlier rates named. Seconds are
-one thread of a shared machine. The transformer is scored independently at the brain's parameter count, on the six founders:
-
-| Width | Steps | Clauses | Two distractors | Held-out | Roles | Brackets | Paths | Least paths | Two hops | Three hops | Sweeps per act | Seconds | Multiply-accumulates |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 128 | Whole | .98 | .95 | .95 | .97 | .90 | .94 | .72 | .89 | .34 | 78 | 366 | 2.2e12 |
-| 128 | At its width | .99 | .99 | .93 | .93 | .89 | .97 | .84 | .94 | .39 | 58 | 306 | 1.7e12 |
-| 128 | Transformer, one pass | 1.00 | 1.00 | 1.00 | 1.00 | .56 | .29 | | .07 | .00 | | 32 | 1.4e11 |
-| 128 | Transformer, offline | 1.00 | 1.00 | .98 | 1.00 | 1.00 | .94 | | .91 | .00 | | 776 | 3.0e12 |
-| 256 | Whole | .95 | .88 | .94 | .93 | .94 | .94 | .67 | .91 | .41 | 78 | 658 | 6.6e12 |
-| 256 | At its width | .99 | .96 | .96 | .96 | .82 | .96 | .81 | .94 | .33 | 44 | 462 | 3.7e12 |
-| 256 | Transformer, one pass | 1.00 | 1.00 | .99 | .99 | .39 | .36 | | .19 | .00 | | 50 | 3.4e11 |
-| 256 | Transformer, offline | 1.00 | 1.00 | .97 | .97 | 1.00 | .87 | | .86 | .00 | | 876 | 7.6e12 |
-
-At its width no life reads paths under .80, against one of twelve at whole steps at each width. Paired, with two standard
-errors, no panel moves past them at 128. At 256 clauses rise .04 (±.04) and two distractors .09 (±.10), and brackets fall .12
-(±.09): that is the rates' cost. The acts settle in 25 percent fewer sweeps at 128 and 44 percent fewer at 256, and a life
-takes 24 and 43 percent fewer multiply-accumulates. This block holds paths at whole steps as well; over 42 development lives at
-256 whole steps read paths .84, nine under .80, and the rates .94, three under .80. On that form at 512, six development lives
-read clauses .88 and paths .66 at the rates and clauses .90 and paths .56 at whole steps.
-
-These lives took the ordinary solve. With the fast solve, on a further block of six fresh founders, twelve lives per width, a new
-brain reads clauses .99 and .99, brackets .89 and .93, paths .96 (least .91) and .97 (least .88), no life under .80, at 128 and 256,
-in 111 and 147 seconds a life ([one composition](memory.md#one-composition-for-sequences)).
+On the grammar chamber at 128 and 256 neurons, steps at the width leave no life under .80 on
+paths, against one of twelve at whole steps at each width, and settle an act in 25 and 44 percent
+fewer sweeps; at 256 brackets fall .12 (±.09)
+([the readings](../benchmarks/grammar/README.md#wide-brains)).
 
 ## The brain in a browser page
 

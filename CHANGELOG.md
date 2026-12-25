@@ -11,6 +11,13 @@
   readings and rewards and points several creatures to `Lives`. `retune`'s refusal of the recall
   memory's address settings is stated as the code applies it: while a sampled action with an
   address contrast awaits its outcome.
+- **Leaner guides.** Readings that back a recipe moved to the benchmark's record, and the guide
+  keeps the recipe with one reading: the cost of a grammar pass and the wide brains to the
+  [grammar chamber](benchmarks/grammar/README.md#the-cost-of-a-pass), the composition of a new
+  brain to the [sequence battery](benchmarks/sequence/README.md#the-composition-of-a-new-brain).
+  The [documentation index](docs/README.md) lists the guides in one reading order. Notes on which
+  releases before 1.0 refuse a checkpoint left the guides; the
+  [checkpoint format](docs/api.md#checkpoint-format) keeps them.
 
 ## 1.0.0rc1 - 2026-12-17
 

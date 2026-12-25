@@ -737,84 +737,12 @@ speaker = Brain.compose(inputs=35, actions=18, modules=(64,), seed=0, recall=Tru
 assert speaker.recall.anchor and speaker.learner.config.nudged_fixed
 ```
 
-Three blocks of fresh founders read it, each under a protocol declared before its first life, on one machine,
-with no refused lesson and no exhausted act. The first block read the composition without
-[the read's route](#the-reads-drive-as-a-route). The second read it paired, with the route and without, both at the ordinary solve. The
-third read what a new brain composes, with the fast solve. Each column of the sequence battery is six founders,
-ordered recall twelve, and a reading holds at its bar on at least 5 of 6:
-
-| Reading | Bar | First block, no route | Second block, no route | Second block, the route | Third block, this composition |
-| --- | --- | --- | --- | --- | --- |
-| Look back, `first`, at 24 to 60 | .90 | .98 to 1.00, 6 of 6 | .98 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 | .88 to 1.00, 5 of 6 |
-| Look back, `second` | .90 | .98 to 1.00, 6 of 6 | .98 to 1.00, 6 of 6 | .97 to 1.00, 6 of 6 | .82 to 1.00, 5 of 6 |
-| Look back, anchors erased: the fall of `second` | .30 | .39 to .53, 6 of 6 | .43 to .50, 6 of 6 | .43 to .48, 6 of 6 | .34 to .49, 6 of 6 |
-| Copying unique tokens at 8 to 12 | .95 | 1.00, 6 of 6 | 1.00, 6 of 6 | 1.00, 6 of 6 | 1.00, 6 of 6 |
-| Copying repeated tokens | .90 | .91 to .93, 6 of 6 | .90 to .93, 6 of 6 | .90 to .94, 6 of 6 | .91 to .93, 6 of 6 |
-| A period of 40 | .85 | 1.00, 6 of 6 | 1.00, 6 of 6 | 1.00, 6 of 6 | 1.00, 6 of 6 |
-| "Was A told before B?", with `recall_when=True` | .90 | .69 to 1.00, 5 of 6 | .99, 6 of 6 | .84 to .99, 5 of 6 | .97 to .99, 6 of 6 |
-| Two hops with a think moment, second hop | .90 | .99 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 |
-| Induction at 24 to 60 | .90 | .98 to 1.00, 6 of 6 | .93 to .99, 6 of 6 | .95 to .99, 6 of 6 | .95 to 1.00, 6 of 6 |
-| N-back at 24 to 60 | .90 | .98 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 | .99 to 1.00, 6 of 6 |
-| Ordered recall under `live`, reward alone | .90 on 10 of 12 | 12 of 12 | 11 of 12 | 12 of 12 | 12 of 12 |
-
-In every column the lowest paired mean against the founder memory is n-back, at -.006, -.004, -.004 and -.004 against
-a limit of -.03. Cues taught one after another read at least .96 of the same cues taught mixed. The read less
-the answer stays at or under .05 on every token task on at least 5 of 6 founders. Answers with tokens no
-lesson used read 0.00; [the learned value path](#the-learned-value-path-opt-in) is the opt-in that produces them.
-
-The grammar chamber, one online pass, twelve lives per column (six founders, each on its own newborn and on
-one further seed), the mean with the least life:
-
-| Panel | Bar | First block, no route | Second block, no route | Second block, the route | Third block, this composition | Transformer, one pass | Transformer, offline |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Clauses | .95 | .98 (.91) | .98 (.89) | .99 (.88) | .99 (.98) | .99 | 1.00 |
-| Two distractors | .90 | .95 (.75) | .94 (.75) | .94 (.50) | .97 (.94) | .97 | 1.00 |
-| Held-out | .90 | .94 (.81) | .93 (.78) | .93 (.70) | .93 (.67) | .98 | 1.00 |
-| Roles | .90 | .93 (.62) | .87 (.62) | .93 (.66) | .98 (.91) | .99 | 1.00 |
-| Brackets | .80 | .85 (.39) | .92 (.69) | .87 (.48) | .92 (.64) | .60 | 1.00 |
-| Paths | .90 | .95 (.88) | .90 (.38) | .92 (.38) | .96 (.89) | .33 | 1.00 |
-| Two hops | .85 | .91 (.75) | .84 (.09) | .86 (.03) | .92 (.81) | .18 | 1.00 |
-| Three hops | | .46 (.17) | .36 (.00) | .38 (.00) | .38 (.00) | .00 | .00 |
-
-Without the route the second block reads roles, paths and two hops under their bars, and the first block holds
-them. With the route the second block holds every bar, and the third block, with the fast solve, holds every bar on
-founders of its own. Paired on the second block, every difference is inside two standard errors, and the read's gain
-settles at .99 there and at 1.00 on the third, so the two forms read alike on this chamber and the blocks show the
-founder spread. One newborn of the second block reads paths at .38 in both forms. The transformer is read on the third
-block's founders, scored independently at the composition's parameter count: one pass is the brain's exposure, and
-offline replays those batches to its stopping rule. Fresh batches for the seconds of the brain's life, four to five
-passes, read brackets .93, paths .69, two hops .62 and three hops .00.
-
-At two distractors a verb the read delivers is said. The first head attends most to the verb's moment, or to the
-moment before it whose next it is, at .75, .75, .72 and .69 across the columns, and the brain says the verb at .98,
-.98, .99 and 1.00, so delivered less said is at most .05 on 12, 11, 12 and 12 of 12 lives.
-
-A life of this composition takes 82 seconds on one thread of a shared machine, where the ordinary solve took 154, and
-87 sweeps per act by its slowest row. It takes at most 9.4e11 multiply-accumulates, counting each row at the act's
-slowest, and holds 28,716 parameters on these words: 630 the associative store, 3,500 the grid and two the gains. The
-transformer takes 29 seconds and 6.9e10 for one pass, and 289 seconds and 1.2e12 offline.
-
-Six founders per column at width, on their own newborns, at whole steps with the read map at .01, the mean with
-the least life:
-
-| Width | Panel | First block, no route | Second block, no route | Second block, the route | Transformer, one pass, offline |
-| --- | --- | --- | --- | --- | --- |
-| 128 | Clauses | .97 (.89) | .96 (.86) | .93 (.69) | 1.00, 1.00 |
-| 128 | Brackets | .80 (.38) | .86 (.69) | .80 (.58) | .45, .98 |
-| 128 | Paths | .76 (.30) | .90 (.56) | .91 (.64) | .35, .94 |
-| 128 | Two hops | .64 (.00) | .82 (.22) | .85 (.34) | .17, .91 |
-| 256 | Clauses | .97 (.92) | .98 (.92) | .98 (.94) | .99, 1.00 |
-| 256 | Brackets | .79 (.39) | .92 (.81) | .95 (.91) | .36, 1.00 |
-| 256 | Paths | .96 (.92) | .88 (.38) | .76 (.33) | .25, .89 |
-| 256 | Two hops | .94 (.88) | .80 (.06) | .65 (.03) | .04, .88 |
-
-A low life on paths comes and goes with the founder at every width. A new brain [steps at its
-width](tune.md#wide-brains). On the third block, twelve lives per width, it reads:
-
-| Width | Clauses | Two distractors | Held-out | Roles | Brackets | Paths | Two hops | Three hops | Least paths | Lives under .80 | Seconds |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 128 | .99 | .98 | .95 | .97 | .89 | .96 | .93 | .43 | .91 | 0 | 111 |
-| 256 | .99 | .97 | .96 | .96 | .93 | .97 | .96 | .30 | .88 | 0 | 147 |
+On one online pass of the [grammar chamber](../benchmarks/grammar/README.md) it holds every bar; a
+transformer of its size after the same pass reads brackets .60, paths .33 and two hops .18, and
+1.00 offline. No answer uses a token no lesson used; [the learned value
+path](#the-learned-value-path-opt-in) is the opt-in that produces them. A new brain [steps at its
+width](tune.md#wide-brains). The readings, block by block, are in the
+[sequence battery's record](../benchmarks/sequence/README.md#the-composition-of-a-new-brain).
 
 The same brain meets look back, copying, induction, n-back, periodic continuation and two hops with no
 further setting. "Was A told before B?" asks when a read item happened, and takes
@@ -837,107 +765,33 @@ costs the place in a long story past the table ([long context](#reads-over-long-
 
 ### The heard history in a new brain
 
-A new brain also hears the moment before: `history_decays=(0.0,)`, one block that holds the last observation as
-heard, read through its own plastic projection at its own gain (`history_0`). A fourth block of fresh founders
-read it paired against the same brain without it (`history_decays=()`), on one machine, with no refused lesson
-and no exhausted act. On the grammar chamber's words the brain holds 30,992 parameters against 28,716.
-
-| Reading | With the history | Without | With less without, paired, ± two standard errors |
-| --- | --- | --- | --- |
-| Clauses, twelve lives | .997 (.97) | .964 (.73) | +.034 ± .045 |
-| Two distractors | .995 (.94) | .943 (.75) | +.052 ± .048 |
-| Held-out | .995 (.97) | .868 (.61) | +.126 ± .070 |
-| Roles | .987 (.94) | .904 (.56) | +.083 ± .069 |
-| Brackets | .882 (.56) | .794 (.47) | +.087 ± .094 |
-| Paths | .978 (.94) | .904 (.23) | +.074 ± .127 |
-| Two hops | .958 (.91) | .872 (.03) | +.086 ± .162 |
-| Three hops | .656 (.44) | .397 (.00) | +.259 ± .140 |
-| Ordered recall under `live`, twelve founders at .90 | 12 of 12 | 12 of 12 | .000 |
-| "Was A told before B?", `recall_when=True`, six founders at .90 | 4 of 6 (.55 and .82) | 5 of 6 | -.059 ± .147 |
-| "How long ago?", `recall_when=True` | .72 to .88 | .56 to .76 | +.097 ± .093 |
-
-Every other gate of the sequence battery holds on 6 of 6 founders in both forms, within two standard errors of each
-other. Two readings fall past two standard errors, each far inside its bar: the read less the answer on n-back
-rises by .008 (at most .013 against .05), the answer .006 to .013 below the read on five founders, and
-cues taught one after another read .005 less of the mixed reading on the last cue (.984 and above against .9).
-The chamber's pass takes about the seconds it took (195 against 194 on a shared machine); a battery life takes
-85 seconds against 69. The credit and key-door chambers move inside two standard errors (the key-door at delay 2,
-9 against 7 of 24 lives, and at 5, 13 against 10). The compiled moment (`learning_compiled_moment`) carries the
-history, its write and its gains per block, in its one-call act and lesson ([the compiled moment](tune.md#the-compiled-moment-opt-in)).
+A new brain also hears the moment before: `history_decays=(0.0,)`, one block that holds the last
+observation as heard, read through its own plastic projection at its own gain (`history_0`). On the
+grammar chamber's words it adds 2,276 parameters (30,992 against 28,716), a second to a chamber
+pass of 195 and 16 seconds to a battery life of 85. It raises the mean of every grammar panel, three hops most (.66 against .40); "was A told
+before B?" reads at .90 on 4 founders of 6 against 5 without it
+([the readings](../benchmarks/sequence/README.md#the-heard-history-in-a-new-brain)).
+`history_decays=()` removes it.
 
 ### What the composition gives up
 
-Against the brain with no memory, `recall=False`:
-
-| Chamber | Reading | `recall=False` | This composition |
-| --- | --- | --- | --- |
-| Key-door, delay 2, 32 development founders | rule A acquired | 18 of 32 | 13 of 32 |
-| Key-door, delay 2, 24 fresh founders | rule A acquired | 13 of 24 | 10 of 24 |
-| Observed chain, 48 lives | clean greedy | 38 of 48 | 34 of 48 |
-| Observed chain, 48 lives | sampled success | .91 | .74 |
-| Competing ring, hard nursery, six lives | skill A after its reset: full ring, ring alone | .67, .70 | .55, .55 |
-| Competing ring, soft nursery, six lives | skill A after its reset: full ring, ring alone | .53, .60 | .51, .53 |
-| Odour nursery `step` at 1,000, 30 lives | every learning check | 22 of 30 | 18 of 30 |
-
-Against the founder memory, `recall_founder=True`, where a task names the memory:
-
-| Chamber | Reading | `recall_founder=True` | This composition | `recall=False` |
-| --- | --- | --- | --- | --- |
-| Hidden route, guided, 30 founders | sampled success | .40 | .22 | .21 |
-| Hidden route, guided, 30 founders | greedy success | .25 | .08 | .00 |
-
-Lessons that read a binding read lower than the founder memory (the library at the ordinary solve,
-no `recall=False` reading where the chamber needs a memory to erase):
-
-| Chamber | Reading | `recall_founder=True` | This composition | `recall=False` |
-| --- | --- | --- | --- | --- |
-| Binding token, six lives | held-out answers | .97 | .89 | |
-| Binding token, six lives | a name restated | .76 | .59 | |
-| Binding continuing, six lives | held-out answers | .99 | .92 | |
-| Sequence battery, four founders | "How long ago?" | .64 | .56 | .38 |
-
-At width 256 the rates cost brackets: on six fresh founders at the ordinary solve, twelve lives a cell, brackets read .82 at the
-width's steps against .94 at whole steps, a paired fall of .12 (±.09), and the other panels hold or rise
-([wide brains](tune.md#wide-brains)). On the third block, with the fast solve, brackets read .93 at the width's steps.
-
-At the key-door's delay 5 it rises: 9 to 12 of 32 on development founders, 4 to 7 of 24 on fresh ones. On six
-lives each it holds the odour nursery `live` at 300 and 1,000 and through `step` at 300, the bandit (blocks won 27
-to 28 of 30), the contextual bandit (3 to 6 of 6) and delayed response (6 of 6). These read at the ordinary solve. On the
-third block, with the fast solve, no chamber falls by the panel's rule: the key-door at delay 2 reads 5 to 5 of 8 on the
-development founders and 9 to 10 of 24 on fresh ones, at delay 5 reads 3 to 3 of 8 and 6 to 9 of 24, and the bandit
-wins 27 to 26 blocks of 30. Pass `recall=False` for a world paid by reward alone that gives the brain nothing to look up,
-and `recall_founder=True` for the founder memory.
+Against the brain with no memory (`recall=False`) it learns less in some worlds paid by reward
+alone: the key-door at delay 2, the observed chain, the competing ring after its reset and the
+odour nursery through `step` at 1,000 moments. Against the founder memory (`recall_founder=True`)
+it reads lower on the guided hidden route, on bindings (held-out answers .89 and .92 against .97
+and .99, a name restated .59 against .76) and on "how long ago?". Pass `recall=False` for a world
+paid by reward alone that gives the brain nothing to look up, and `recall_founder=True` for the
+founder memory.
 
 #### Where each fall comes from
 
-A declared run on fresh founders ([#280](https://github.com/muellerberndt/cadence/issues/280))
-silenced one part of the composition at a time and read the falls again. A part is a fall's cause when silencing it
-brings the composition back to its control:
-
-| Fall | Control | Composition | Cause | Composition with the cause silenced |
-| --- | --- | --- | --- | --- |
-| Key-door, delay 2, rule A acquired | 14 of 24 | 7 of 24 | the read's drive | 12 of 24; with the working trace silenced too, 14 |
-| Competing ring, hard nursery, skill A | .79 | .50 | the read's drive and the working trace, in part | .67 with both silenced |
-| Binding continuing, held-out | .98 | .78 | lessons teaching only the rows that surprise | .98 with every row taught |
-| Binding token, a name restated | .69 | .49 | the same | .83 |
-| "How long ago?" | .69 | .54 | the read's recency of 0 | .70 at the founder's .25 |
-| Hidden route, guided, sampled and greedy | .64, .58 | .19, .05 | none of the four parts alone or the two lesson parts together | at most .23, .15 |
-
-The control is `recall=False` on the first two rows and `recall_founder=True` on the rest. On
-these founders the observed chain (34 and 38 of 48), the odour nursery `step` at 1,000 (16 and
-18 of 30), the chain whose stages look alike (5 and 9 of 48) and binding token's held-out answers
-(.96 and .92) do not fall.
-
-No cause can be removed without a larger cost. Each of the three removals was read against the
-gates the composition holds:
-
-- **Every row taught** (`learning_surprise=False`) gives binding back and fails the grammar
-  chamber: paths .29 and two hops .05 against bars of .90 and .85.
-- **The founder's recency** (`recall_recency=0.25`) gives "how long ago?" back and fails induction
-  at unseen lengths (.66 to .73 against .90), "was A told before B?" and copying.
-- **The read starting closed**, its learned gain at 0 in place of 1, does not give the key-door
-  back (7 of 24). It costs the bandit (5 to 2 lives passing of 6) and the odour nursery `step`
-  at 300 (3 to 0).
+Silencing one part at a time ([#280](https://github.com/muellerberndt/cadence/issues/280)) traces
+the key-door's fall to the read's drive, the fall of bindings to lessons that teach only the rows
+that surprise, and that of "how long ago?" to the read's recency of 0; no part alone explains the
+hidden route's. None of these causes can be removed without a larger cost: every row taught fails
+the grammar chamber, the founder's recency fails induction at unseen lengths, and a read that
+starts closed costs the bandit and the odour nursery without giving the key-door back
+([the tables](../benchmarks/sequence/README.md#what-the-composition-gives-up)).
 
 ### Two heads on this composition (opt-in)
 
@@ -1550,7 +1404,7 @@ refused beside it by name, and so is `Lives`. Its bank stays on the host. With
 the solve runs there and the bank beside it on the host. `recall_again` retunes
 in a life; `recall_strength` is a construction setting. A brain with the option saves checkpoint
 format `cadence-brain/5` with the feature `recall_strength` in its record and each slot's depth
-in `memories/recall/depth`, which 0.99.1 and earlier refuse by the format's name.
+in `memories/recall/depth`.
 
 ### A slot's importance (opt-in)
 
@@ -1624,9 +1478,6 @@ the memory's read is taught to the cortex, one small lesson at each payment afte
 off at 0, and off a brain is the brain with importance alone, to the bit.
 
 #### Multi-head consolidation
-
-The combination below needs 0.109.0 or later; 0.108.1 and earlier reject several heads with
-strength.
 
 ```python
 import numpy as np
@@ -1828,7 +1679,7 @@ rows still leave the journal and `release_refused` records that the slots kept t
 several streams a moved row leaves and the slots keep their depth. A saved brain keeps its
 journal (`rest/moments`, `rest/keys`, `rest/actions`, `rest/counts`, `rest/drives`, `rest/heats`
 and `rest/shares`, with `rest/votes` for episodic votes, counted under `rest_acts` in its record),
-and names the feature `paid_keys`, which 0.108.1 and earlier refuse by name. `grow` begins the
+and names the feature `paid_keys`. `grow` begins the
 grown brain with an empty journal. Moments of no length (a blank moment) are one moment to the
 journal. Where the learned code's settle of a paid moment's key is refused, the payment joins no
 row.
@@ -2286,7 +2137,7 @@ recognition, as in the bank.
 `brain.longterm` is a `LongTermRecords`: `stores` (one `cd.LongTermMemory` per stream),
 `read_slots` (each head's record at the latest read, -1 for none), `counts` (writes, revisions,
 statements agreed, reads) and `clear()`. `save` keeps every stream's records and turns, in
-checkpoint format `cadence-brain/4`, which 0.96.0 and earlier refuse, and `load` continues the
+checkpoint format `cadence-brain/4`, and `load` continues the
 streams where they stopped. `grow` and `graft` refuse a brain with records, as they refuse a
 message.
 
@@ -2563,8 +2414,7 @@ cells reach one weighs little in it, so give the senses at comparable lengths. A
 its thresholds moves at every moment it learns, and each such moment keys every record again, at
 a cost that grows with the records held: a brain of 1,380 inputs with a code of 256 units keys
 300 records again in tens of milliseconds and 4,096 in about a quarter of a second on a laptop
-CPU. A brain with records on a learned code saves the feature `bound_learned_code`, which 0.106.1
-and earlier refuse by name.
+CPU. A brain with records on a learned code saves the feature `bound_learned_code`.
 
 **A read by a part.** Before every settle the brain reads its records with the code of what its
 senses given by name hold (rows of the whole width are taken as given and not completed). The
@@ -2681,10 +2531,9 @@ of it. `brain.focus.sense` is then `"named"`.
 
 The rule's constants are `cadence.bound.BoundRecords`'s (`HEADS`, `NEAR`, `MATCH`, `AGREE`,
 `MOST`, `ANSWER`, `KNOWN`, `PAY`, `NAMED`). A checkpoint keeps the records and saves as
-`cadence-brain/5` with the feature `bound`, which 0.100.0 refuses by name; `describe()` names
+`cadence-brain/5` with the feature `bound`; `describe()` names
 them under `bound`, `voice` and `question`. A voice and a question take a sense of one field. A
-brain with a question saves the feature `bound_question`, which 0.107.1 and earlier refuse by
-name. `grow`, `graft` and `Lives` refuse a brain with records.
+brain with a question saves the feature `bound_question`. `grow`, `graft` and `Lives` refuse a brain with records.
 
 **What it reads.** In the [symbols chamber](../benchmarks/symbols/README.md) (a brain that
 starts with no words: eight kinds of things in two colours, seventeen words said by a speaker),
@@ -2955,8 +2804,8 @@ activity, as [maturity](reward.md#maturity-opt-in)'s use is. The constants are
 `SynapticMemory(fade=..., fade_keep=depth)` keeps for good the records along a coordinate whose
 depth has reached `fade_keep` ([a record's strength](#a-records-strength-opt-in)); no
 `Brain.compose` setting passes it. `memory_fade` is a construction setting: `retune` refuses it, and `grow`, `graft`, `save` and `load` keep it with
-its sums. A brain with the setting saves checkpoint format `cadence-brain/3`, which 0.95.2 and
-earlier refuse ([checkpoint format](api.md#checkpoint-format)); without it a brain saves the
+its sums. A brain with the setting saves checkpoint format `cadence-brain/3`
+([checkpoint format](api.md#checkpoint-format)); without it a brain saves the
 format it saved before.
 
 **What it does** (#253's declared run, 24 fresh founders of the competing-skills chamber, with
@@ -3679,7 +3528,7 @@ and in a brain `Brain.compose(memory_fade=..., memory_keep=depth)`, keeps the re
 key coordinate whose [fade](#records-that-fade-with-disuse-opt-in) depth has reached it, so they
 stop fading. Repetition sums in its slow matrix, and `salience` raises its slow write rate. A
 brain with either setting saves checkpoint format `cadence-brain/5` with the feature `strength`
-in its record, which 0.99.1 and earlier refuse by the format's name.
+in its record.
 
 **Beside a brain.** The memory's read of a moment's key is held on input coordinates of its own,
 as a recall port is held through a settle, and lessons teach the brain to answer from it:
