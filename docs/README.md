@@ -138,6 +138,7 @@ Then, as your brain needs them:
 | To train on a dataset, a teacher, rewards or another brain | `lesson`, `step`, `targets=`, `weights=` | [Train a brain](teach.md) |
 | The world to pay for good actions | `step(reward=...)`, `live`, `actor_eta` | [Learning from reward](reward.md) |
 | A creature that goes on learning from reward and keeps what it can do | `apical=0.1`, `actor_gamma`, `actor_entropy`, `actor_keep` | [Learning during a continuing life](life.md#learning-during-a-continuing-life) |
+| Several creatures, each a brain of its own, living together | `cd.Lives(inputs, actions, count, arousal=True)`, `live` | [Many lives at once](backends.md#many-lives-at-once) |
 | To teach a creature a skill by lessons before its life begins | `lesson`, `act(greedy=True)` | [A nursery before life](teach.md#a-nursery-before-life) |
 | A memory for a task | the comparison table | [Memory](memory.md) |
 | To read several facts together and learn repeated answers from reward | `recall_heads`, `recall_strength`, `recall_importance`, `recall_consolidation` | [Multiple heads and consolidation](memory.md#multi-head-consolidation) |

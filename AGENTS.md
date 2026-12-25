@@ -13,7 +13,7 @@ guides. Read the owning guide, [numerical contracts](docs/contracts.md) and
 | Task | Read and use |
 | --- | --- |
 | Build a continuing brain | [Quickstart](docs/start.md), [composition](docs/tune.md), [runnable lifecycle](examples/continuing_brain.py) |
-| Manage streams, outcomes and memory | [Continuous interaction](docs/life.md), [memory](docs/memory.md), [episodic memory](docs/memory.md#episodic-memory-what-happened-in-this-situation-before), [recall memory](docs/memory.md#the-recall-memory-in-full), [reward](docs/reward.md), [world model](docs/world-model.md) |
+| Manage streams, outcomes and memory | [A continuing life](docs/life.md), [memory](docs/memory.md), [episodic memory](docs/memory.md#episodic-memory-what-happened-in-this-situation-before), [recall memory](docs/memory.md#the-recall-memory-in-full), [reward](docs/reward.md), [world model](docs/world-model.md) |
 | Diagnose learning or settling work | [Learning](docs/settling.md#learning-the-freenudged-rule), [contracts](docs/contracts.md), [API diagnostics](docs/api.md), [troubleshooting](docs/troubleshooting.md) |
 | Add optional recursive observation | [Composition](docs/tune.md#brain) (`observers=`), [cortical regions](docs/anatomy.md#write-a-cortex) |
 | Plan work or open an issue | [How the project is planned](#how-the-project-is-planned), the [roadmap](https://github.com/muellerberndt/cadence/issues/109) |

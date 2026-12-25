@@ -78,8 +78,8 @@ action for one continuing stream; supply one observation row per call. It needs
 accepted moment, and so do the recall memory's slots. Tune named settings with `compose` or `brain.retune(...)`
 and inspect them with `brain.describe()`
 ([tune and read](https://github.com/muellerberndt/cadence/blob/main/docs/tune.md#defaults-and-expert-overrides)).
-[Continuous interaction](https://github.com/muellerberndt/cadence/blob/main/docs/life.md)
-covers arousal, resets and saved continuation.
+[A continuing life](https://github.com/muellerberndt/cadence/blob/main/docs/life.md)
+covers arousal, ending a life, resets and saved continuation.
 
 For explicit teaching, batched streams or learning from every outcome, use the
 lower-level `step` loop, which works with or without `arousal=True`; its

@@ -24,7 +24,7 @@ assert brain.last_settlement["qualified"]                                  # wha
 ```
 
 `live` takes one stream's observation of shape `(1, inputs)` and returns one action index
-([continuous interaction](life.md) covers `live`, `step` and saving).
+([a continuing life](life.md) covers `live`, `step` and saving).
 
 ## What to use
 
@@ -37,7 +37,7 @@ assert brain.last_settlement["qualified"]                                  # wha
 | A new part on a trained brain | `grow(...)`, `graft(...)` | [grow and combine brains](grow.md) |
 | An action with parts (kind, pitch, octave) | `slots=(3, 2, ...)` | [motor competition](#operating-point-and-motor-competition) |
 | The next `k` actions settled together | `actions=k * menu, slots=k` | [a planning window](#a-planning-window) |
-| Vector senses and several motors, a brain in a body | one motor slot per motor, `live` and `retune` across stages | [one experience step by hand](#one-experience-step-by-hand) |
+| Vector senses and several motors, a brain in a body | one motor slot per motor, `live` and `retune` across stages | [motor competition](#operating-point-and-motor-competition), [retune the same life](#retune-the-same-life) |
 | Pixels and a teacher | image `inputs`, teaching through `step` | [wide inputs](senses.md#image-inputs) |
 | Features of features | several `modules`, `apical`, `teaching="deep"` | [deep brains](#deep-brains) |
 | Modules of several hundred neurons | a new brain's rates follow its width; surprise lessons with `learning_surprise_share=True` | [wide brains](#wide-brains) |
@@ -339,8 +339,11 @@ It takes the same names, validates the whole request before installing anything,
 moment and returns the same brain. Parameters, optimizer history, activity, traces, records,
 random state and pending feedback are kept, and new rates apply from the next learned outcome.
 It raises `ValueError` for a construction setting and for a missing component (arousal
-included); with `recall_address_reward` above zero, also for `recall_address` and
-`recall_address_reward` ([recall memory](memory.md#the-recall-memory-in-full)). To add a part
+included). While a sampled action awaits its outcome with the recall memory's address contrast
+(a `recall_address_reward` or `recall_position_reward` above zero), it also refuses a change of
+`recall_address`, `recall_address_reward`, `recall_position_reward` and, where reward trains the
+position maps, `recall_position_rate`: report the outcome first
+([recall memory](memory.md#the-recall-memory-in-full)). To add a part
 that a construction setting adds (the recall memory or more of its heads, a heard history, an
 efference copy, new output slots) to a trained brain, use `grow`, which returns a new brain;
 `graft` puts trained regions of another brain into it ([grow and combine brains](grow.md)).

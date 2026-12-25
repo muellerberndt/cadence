@@ -171,8 +171,8 @@ Assign every state update to one clock. An environment step has the duration its
 or body declares; solver sweeps and `dt` have none, so measure wall time separately. An
 imagined future has its own step index inside a private branch; its steps simulate
 environment time and count neither as inference on the present nor as new observations.
-[Continuous interaction](life.md#defaults-and-the-thinking-clock) states which events
-advance trace, eligibility, arousal and learning in `Brain`.
+[Defaults and the thinking clock](life.md#defaults-and-the-thinking-clock) states which events
+advance trace, eligibility, arousal and learning in `Brain`, and what each call changes.
 
 A previous-state mixing term adds no inference depth to a one-step read from a zero initial
 state, because that term is zero. More internal steps or a deeper port are a separate

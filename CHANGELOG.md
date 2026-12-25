@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Documentation
+
+- **For builders of a continuing life** ([a continuing life](docs/life.md)): how to end a life
+  under `live` (the next life's first view with `done`; `learn` follows an aroused moment alone,
+  and `live` takes no `bootstrap`), which loop learns when and what to do when a `live` brain
+  stopped learning, and a table of what each call changes. [Start here](docs/start.md) scales
+  readings and rewards and points several creatures to `Lives`. `retune`'s refusal of the recall
+  memory's address settings is stated as the code applies it: while a sampled action with an
+  address contrast awaits its outcome.
+
 ## 1.0.0rc1 - 2026-12-17
 
 The first release candidate for 1.0. Its settings and its 44 top-level names are the interface

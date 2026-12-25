@@ -61,7 +61,14 @@ shape `(rows, inputs)`, and return one action per row.
 Each row is a **stream**: one continuing life, such as one game or one conversation. Row 0 at
 this moment and row 0 at the next moment are the same stream, so keep every row's identity fixed.
 A brain that has acted on a batch of a given size answers batches of that size until `reset()`
-starts new streams. `live` drives one stream; `act`, `step` and `lesson` take any number.
+starts new streams. `live` drives one stream; `act`, `step` and `lesson` take any number. Several
+creatures that each learn for themselves are several brains: `cd.Lives(inputs, actions, count,
+arousal=True)` lives them together, one row per creature
+([many lives at once](backends.md#many-lives-at-once)).
+
+Keep the readings of an observation on like scales, about 0 to 1: divide each by its range, or a
+count to six drowns a fraction beside it. A reading whose size is not its meaning, such as an
+angle, reads better as a [population code](senses.md#continuous-readings-a-population-code).
 
 ```python
 streams = Brain.compose(inputs=4, actions=2, seed=0)
@@ -107,6 +114,7 @@ A brain changes its connections from two signals:
   the answer.
 - **An outcome** scores the brain's own action: the `reward` passed to `live` or `step` belongs to
   the action returned on the call before. Use it when the world, and no teacher, says what is good.
+  Scale it so that an ordinary outcome is about 1; the brain's dopamine saturates at 10.
 
 ```python
 pupil = Brain.compose(inputs=4, actions=2, seed=0)

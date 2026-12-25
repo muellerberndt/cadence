@@ -212,7 +212,17 @@ region's feedback at full strength a trained brain can hold two settled answers 
 ([the settings of a life](life.md#the-settings-of-a-life)).
 
 **A new life begins with a lesson about the last one's end.** Close each life with `learn(reward,
-[True], last)`, never with another act ([pitfalls of a life](life.md#pitfalls-of-a-life)).
+[True], last)` under `step`, and with `live(first, reward=..., done=[True])` on the next life's
+first view under `live`, never with an act on the view that ended it
+([ending a life](life.md#ending-a-life)).
+
+**A brain under `live` stopped learning.** A calm brain answers greedily and learns nothing. Read
+`last_arousal["mode"]` and `brain.arousal.moments`; lengthen `arousal_youth`, give a positive
+`arousal_need`, lower `arousal_threshold` or live through `step`
+([which loop learns](life.md#which-loop-learns)).
+
+**`learn` after `live` raises `RuntimeError`.** The moment was calm: its act keeps no
+eligibility, and only the next `live` takes its outcome ([ending a life](life.md#ending-a-life)).
 
 **Reward comes only at the end of an episode and the values sit in one band.** Read their
 spread across positions beside their mean, and their ranking of positions whose outcomes are

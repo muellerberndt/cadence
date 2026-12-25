@@ -22,7 +22,7 @@ action = creature.live(cues[[0]])                                # sense, settle
 for moment in range(1, 40):
     paid = [1.0 if action[0] == (moment - 1) % 2 else 0.0]       # the world pays the act before
     action = creature.live(cues[[moment % 4]], reward=paid)      # learn from it, act again
-assert creature.last_arousal["mode"] in ("aroused", "routine")   # young brains learn from all
+assert creature.last_arousal["mode"] == "aroused"                # a young brain learns from all
 creature.wait(cues[[1]])                                         # a frame; the outcome is pending
 resumed = Brain.load(creature.save("creature.npz"))              # the same life, saved and loaded
 assert resumed.pending_feedback                                  # the outcome is awaited
@@ -30,10 +30,10 @@ assert resumed.pending_feedback                                  # the outcome i
 
 ## Routine and repair: `live`
 
-`live(observations, *, reward=None, done=None, salience=None, decision_id=None, lesson=None)` follows one
-stream of a brain composed with `arousal=True`. A calm brain answers with the greedy choice of
-one qualified settle and learns nothing: no eligibility phases, no parameter change, no
-associative write, and earlier eligibility fades by one step. Two things rouse it:
+`live(observations, *, reward=None, done=None, salience=None, decision_id=None, lesson=None,
+rest=None)` follows one stream of a brain composed with `arousal=True`. A calm brain answers with
+the greedy choice of one qualified settle and learns nothing: no eligibility phases, no parameter
+change, no associative write, and earlier eligibility fades by one step. Two things rouse it:
 
 - **Surprise**: the outcome contradicts the forecast made before acting, the critic's value of
   the situation. Only outcomes of the brain's own greedy choices can surprise it or move its
@@ -179,6 +179,24 @@ What to expect:
 - In an unchanging world, reward noise rouses the founders for a small share of moments.
 - A routine moment pays one full settle.
 
+### Ending a life
+
+`live(first, reward=[pay], done=[True])` pays the last act as the end of its life and draws the
+next life's first act on `first`, calm or aroused. Never pass the view that ended the life: an act
+drawn on it would open the next life. `learn` follows an aroused moment alone; after a calm one
+it raises `RuntimeError`, since a calm act keeps no eligibility. `live` takes no `bootstrap`, so a
+time limit reported there is learned as an end worth nothing. After an aroused moment,
+`learn(pay, [True], last, bootstrap=brain.value(last))` closes the life as cut instead
+([how a life ends](reward.md#decision-and-reset-contract)).
+
+```python
+runner = Brain.compose(4, 2, modules=(16,), seed=0, arousal=True)
+action = runner.live(cues[[0]])
+action = runner.live(cues[[1]], reward=[0.0])
+action = runner.live(cues[[2]], reward=[-1.0], done=[True])  # cue 2 begins the next life
+assert runner.pending_feedback                               # whose first act awaits its outcome
+```
+
 ## Qualification and refusal
 
 Every action, wait and independent prediction must satisfy the full potential/adaptation
@@ -299,6 +317,19 @@ for life in range(3):
 assert not camper.pending_feedback                # every life was closed
 ```
 
+### Which loop learns
+
+| Loop | Learns from | Learns nothing while |
+| --- | --- | --- |
+| `live` with the founder's arousal | every outcome of its first 100 moments (`arousal_youth`), then the outcomes that surprise it or pay less than its life usually pays | outcomes match its forecasts: it is calm, and answers greedily |
+| `live` at `arousal_threshold=0` | every outcome | never |
+| `step` | every outcome and every label | never |
+
+A brain that stopped learning under `live` reads `routine` in `last_arousal["mode"]`, and
+`brain.arousal.moments` counts its moments in each mode. Where it should go on learning, lengthen
+`arousal_youth`, give a positive `arousal_need`, lower `arousal_threshold` or live through `step`.
+`live(lesson=...)` and `live(rest=...)` teach calm or aroused.
+
 ### The settings of a life
 
 Compose `apical=0.1` and leave the rest alone until the life asks for it.
@@ -376,9 +407,10 @@ A taught spider knows its way and leaves the arousal out: the wider try costs it
 ### Pitfalls of a life
 
 - **Closing a life with another act.** Where a view ends a life, pay the last act with `learn(reward,
-  [True], last)`. `step(last, done=[True])` draws an act on the dying view, and the next life's first
-  outcome pays it ([how a life ends](reward.md#decision-and-reset-contract)). A time limit is no
-  death: add `bootstrap=brain.value(last)`.
+  [True], last)` under `step`, or with the next life's first view under `live` ([ending a
+  life](#ending-a-life)). `step(last, done=[True])` draws an act on the dying view, and the next
+  life's first outcome pays it ([how a life ends](reward.md#decision-and-reset-contract)). A time
+  limit is no death: add `bootstrap=brain.value(last)` to `learn`.
 - **A raised critic rate.** 0.3 is the rate of the composed critic. It overshoots from 1 on.
 - **A higher actor rate with the full feedback.** Above 0.1 without `apical=0.1` a life learns faster
   and forgets what it had ([actor rates](reward.md#actor-rates)).
@@ -663,7 +695,6 @@ same observations again. [Compose a brain](tune.md#brain) covers the wiring.
 | --- | --- | --- |
 | Neural activity | retained | each accepted action and each `wait` |
 | Memories | working trace, heard history, recall memory and associative store on, the rest opt-in | as listed in [memory](memory.md#memory-in-the-composed-brain); `wait` advances the working trace, heard history and recall slots |
-| Reward plasticity and demonstrations | `step`, `learn`, `lesson`, aroused `live` | actual outcomes and supplied labels |
 | Arousal | off unless `arousal=True` | each outcome `live` receives |
 | Observers | none unless requested | the same neural solve |
 | Imagination | explicit call | supplied hypothetical observations |
@@ -672,3 +703,21 @@ same observations again. [Compose a brain](tune.md#brain) covers the wiring.
 A run that must repeat to the bit names `backend="cpu"`. No hidden thread drives the brain; the application owns scheduling. A `step` consumes a real
 transition, so never call it per UI frame; frames before a `live` outcome go to `wait`.
 [Memory](memory.md) describes each store.
+
+### What each call changes
+
+| Call | Weights | Records | Stream: activity, traces, recall slots | Afterwards |
+| --- | --- | --- | --- | --- |
+| `live`, calm | none | the outcome that woke it | advances | its act awaits its outcome, which only `live` takes |
+| `live`, aroused, and `step` | from the outcome, and from `step`'s labels | the outcome | advances | its act awaits its outcome |
+| `act`, sampled | none | none | advances | its act awaits its outcome, in place of any other |
+| `act`, greedy | none | none | advances | no outcome is awaited |
+| `learn` | from the outcome | the outcome | settles the next state and writes no moment | no outcome is awaited |
+| `lesson` | from the labels, the recall memory's address with them | the taught rows, where the episodic records keep demonstrations | unchanged | refused while a sampled act awaits its outcome |
+| `wait` | none | none | advances | the awaited outcome stays awaited |
+| `predict`, `value`, `imagine` | none | none | unchanged | unchanged |
+
+Records are the associative store's and the episodic records' (which outcomes they take:
+[what is written](memory.md#how-it-works)). `live(lesson=...)` teaches as `lesson` does, calm or
+aroused. `rest` teaches the cortex and writes no moment; `reset` clears the streams and keeps the
+weights and records ([reset and save](#reset-and-save)).
