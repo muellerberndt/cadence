@@ -4,7 +4,7 @@
 
 # Cadence
 
-[**Web demos**](https://cadence.floatingpragma.ai/) · [Demo code](https://github.com/muellerberndt/cadence-demos) · [Pragma Research](https://floatingpragma.ai/) · [Documentation](https://github.com/muellerberndt/cadence/blob/main/docs/README.md) · [Paper](https://philpapers.org/rec/MUECAP-2) · [PyPI](https://pypi.org/project/cadence-net/) · [Contact](mailto:info@floatingpragma.ai)
+[**Web demos**](https://cadence.floatingpragma.ai/) · [Demo code](https://github.com/muellerberndt/cadence-demos) · [Pragma Research](https://floatingpragma.ai/) · [Documentation](https://github.com/muellerberndt/cadence/blob/main/docs/README.md) · [Paper](https://philpapers.org/rec/MUECAP-2) · [PyPI](https://pypi.org/project/cadence-net/) · [Contact](mailto:info@floatingpragma.ai) · [Repair-network theory](https://philpapers.org/rec/MUEAAS-2)
 
 [![CI](https://github.com/muellerberndt/cadence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muellerberndt/cadence/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](https://github.com/muellerberndt/cadence/blob/main/LICENSE)
