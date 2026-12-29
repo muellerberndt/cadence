@@ -14,6 +14,13 @@
 Cadence is a Python library for brains that learn during interaction. It draws on biological
 ideas such as local plasticity, with connections that can change while the brain keeps running.
 
+Cadence is our working model of how AGI will learn and of how a brain does it. It belongs to
+[repair-network theory](https://philpapers.org/rec/MUEAAS-2) together with
+[Observer Patch Holography](https://github.com/FloatingPragma/observer-patch-holography), our model of the
+computation that runs the Universe. In a brain the neurons are the nodes and the synapses are the edges; in
+OPH the observers are the nodes and their overlapping observations are the edges. The two networks share
+mathematics and remain different networks.
+
 ## Install
 
 ```sh
